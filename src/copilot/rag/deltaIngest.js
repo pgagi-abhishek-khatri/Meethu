@@ -10,6 +10,8 @@ const fs = require("fs");
 const path = require("path");
 const { docStanding } = require("./docPrecedence");
 const { normalizeTitle } = require("../core/okf/featureRegistry");
+const { chunkText } = require("./chunker");
+const { RAG } = require("./config");
 
 // ---------------------------------------------------------------------------
 // A. Content Normalization and Cryptographic Hashing
@@ -108,7 +110,10 @@ function slugify(text) {
  * Collapses consecutive duplicate headings (common in DOCX-to-Markdown output) so
  * empty stub headings are omitted and sub-sections inherit their true parent heading.
  */
-function extractSections(rawText, { sourceDocumentId = "doc", sourceFilename = "document" } = {}) {
+function extractSections(
+  rawText,
+  { sourceDocumentId = "doc", sourceFilename = "document", maxSectionChars = 0 } = {}
+) {
   const text = String(rawText || "")
     .replace(/\r\n?/g, "\n")
     .replace(/\0/g, "");
@@ -167,19 +172,52 @@ function extractSections(rawText, { sourceDocumentId = "doc", sourceFilename = "
       ? `sec_${sectionIndex}_${slugify(headingTitle)}`
       : `sec_${sectionIndex}_body`;
 
-    sections.push({
-      section_id: sectionId,
+    const base = {
       section_title: headingTitle,
       parent_section_id: parent ? parent.section_id : null,
       hierarchy,
+      source_document_id: sourceDocumentId,
+      source_filename: sourceFilename,
+      page: currentPage,
+    };
+    // A section far bigger than a chunk is one blob to embed and quote; split it so each piece is searchable on its own
+    // and keeps the heading line (and with it the context) in its text.
+    if (maxSectionChars > 0 && fullText.length > maxSectionChars) {
+      const headingLine = currentHeading ? `${"#".repeat(currentHeading.level || 1)} ${headingTitle}\n\n` : "";
+      const pieces = chunkText(bodyText, {
+        target: Math.max(200, maxSectionChars - headingLine.length - 40),
+        overlap: 60,
+        min: 120,
+      });
+      if (pieces.length > 1) {
+        pieces.forEach((piece, n) => {
+          const pieceBody = piece.text.trim();
+          const pieceFull = `${headingLine}${pieceBody}`;
+          const h = computeContentHash(pieceFull, pieceBody);
+          sections.push({
+            ...base,
+            section_id: `${sectionId}_p${n + 1}`,
+            original_text: pieceFull,
+            body_text: pieceBody,
+            normalized_text: h.normalized_text,
+            content_hash: h.content_hash,
+            body_hash: h.body_hash,
+            extraction_order: sectionIndex++,
+          });
+        });
+        currentLines = [];
+        return;
+      }
+    }
+
+    sections.push({
+      ...base,
+      section_id: sectionId,
       original_text: fullText,
       body_text: bodyText,
       normalized_text,
       content_hash,
       body_hash,
-      source_document_id: sourceDocumentId,
-      source_filename: sourceFilename,
-      page: currentPage,
       extraction_order: sectionIndex++,
     });
 
@@ -626,6 +664,7 @@ function createDeltaIngest({
     reason = null,
     autoIndexUnmatched = Boolean(options.autoIndexUnmatched),
     embedder: callEmbedder = null,
+    maxSectionChars = Math.round(RAG.chunkChars * 1.5), // a longer section is split into sub-sections
   }) {
     const activeEmbedder = callEmbedder || embedder;
     const t0 = now();
@@ -686,6 +725,7 @@ function createDeltaIngest({
       const sections = extractSections(rawText, {
         sourceDocumentId: ingestionId,
         sourceFilename: sourceName,
+        maxSectionChars,
       });
       metrics.parse_ms = now() - tParse;
       summary.total_sections = sections.length;

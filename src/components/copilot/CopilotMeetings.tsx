@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import MeetingIntelligence from "./MeetingIntelligence";
 import { ArrowLeft, Copy, MessageSquareText, Search, Trash2 } from "../icons";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -280,6 +281,7 @@ export default function CopilotMeetings({
         title="Meetings"
         description="Every meeting the copilot listened to, with its summary, cards and full transcript. Kept on this computer."
       />
+      <MeetingIntelligence tone="panel" />
       {list.length > 0 && (
         <div className="flex gap-2">
           <div className="relative flex-1">

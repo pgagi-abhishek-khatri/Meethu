@@ -86,7 +86,7 @@ test(
     await ing.ingest(f);
     const row = store.rag.file(f.id);
     assert.equal(row.status, "ready");
-    assert.equal(row.summary, "Summary of plans.md");
+    assert.equal(row.summary, "Oyaara plans and refunds. Prices and the refund rule."); // from the profile, no separate summarize call
     assert.ok(row.chunk_count >= 2);
     assert.equal(row.tokens > 0, true);
     assert.deepEqual(
@@ -115,7 +115,7 @@ test(
       clients: fakeClients(),
       catalogMode: "summary",
     });
-    assert.match(summaryMode.catalog([pid]), /plans\.md: Summary of plans\.md/);
+    assert.match(summaryMode.catalog([pid]), /plans\.md: Oyaara plans and refunds\. Prices and the refund rule\./);
     const out = await r.retrieve({ query: "what is the refund policy", projectIds: [pid] });
     assert.match(out.text, /\[plans\.md · Refund\]/);
     assert.match(out.text, /14 days/);
@@ -137,7 +137,9 @@ test(
     const f = write("a.md", "# Price\n\nBasic costs twenty dollars.");
     await ing.ingest(f);
     assert.deepEqual(calls, [1]);
-    await ing.ingest(f); // retry after an edit that changed nothing
+    await ing.ingest(f); // unchanged bytes: nothing is read or embedded again
+    assert.deepEqual(calls, [1]);
+    await ing.ingest({ ...f, force: true }); // a forced re-read still re-embeds nothing, the vectors are cached
     assert.deepEqual(calls, [1, 0]);
     assert.equal(store.rag.chunkCount(pid), 1);
     store.projects.removeFile(f.id);
@@ -218,7 +220,7 @@ test("the project list carries each file's status for the page", sqlite, async (
   const after = store.projects.list().find((p) => p.id === pid).files[0];
   assert.equal(after.status, "ready");
   assert.equal(after.chunks, 1);
-  assert.equal(after.summary, "Summary of a.md");
+  assert.equal(after.summary, "Oyaara plans and refunds. Prices and the refund rule.");
   store.close();
 });
 
@@ -297,4 +299,31 @@ test("removeFile deletes all chunks and FTS rows (count is 0)", sqlite, () => {
   assert.equal(rag.chunkCount(10), 0);
   for (const w of ["zebrafish", "narwhal", "plain"])
     assert.equal(rag.keyword(10, w, 5, { includeInactive: true }).length, 0, w);
+});
+
+test("the file name and heading are searchable by keyword, while the stored passage stays clean", sqlite, async () => {
+  const { store, pid, write } = setup();
+  const ing = createIngestor({ rag: store.rag, clients: fakeClients(), media: { available: () => false } });
+  const f = write("onboarding-handbook.md", "# Safety Rules\n\nWear a helmet on site. Report any near miss to the foreman the same day.");
+  await ing.ingest(f);
+  const byName = store.rag.keyword(pid, "onboarding handbook", 5);
+  assert.equal(byName.length, 1, "the file name finds it");
+  const byHeading = store.rag.keyword(pid, "safety rules", 5);
+  assert.equal(byHeading.length, 1, "the heading finds it");
+  const chunk = store.rag.chunk(byName[0].id ?? byName[0]);
+  assert.doesNotMatch(chunk.text, /onboarding-handbook/);
+  store.close();
+});
+
+test("two identical sections in one file are shown once", sqlite, async () => {
+  const { store, pid, write } = setup();
+  const ing = createIngestor({ rag: store.rag, clients: fakeClients(), media: { available: () => false } });
+  const block = "# Configuration Checklist\n\nSet the API key and the region before the first run, then restart the worker.";
+  const f = write("setup.md", `${block}\n\n# Other\n\nSomething else entirely about invoices and billing cycles that is long enough to keep.\n\n${block}`);
+  await ing.ingest(f);
+  const r = createRetriever({ rag: store.rag, clients: fakeClients() });
+  const out = await r.retrieve({ query: "configuration checklist api key region", projectIds: [pid] });
+  const shown = (out.text.match(/Set the API key and the region/g) || []).length;
+  assert.equal(shown, 1);
+  store.close();
 });

@@ -39,6 +39,15 @@ const LOCAL_CODE_VECTORLESS_PATTERNS = [
   /\b(?:local\s+)?(?:commit|git)\s+(?:log|history)\b/i,
 ];
 
+// "What changed recently", latest commits, open or merged PRs: answered from history() on demand, never from the card.
+const RECENT_CHANGE_PATTERNS = [
+  /\b(?:what(?:'s|\s+has|\s+have)?\s+(?:changed|been\s+changed|is\s+new)|anything\s+new)\b[^?.!]*\b(?:recent(?:ly)?|lately|last|this\s+week|today|yesterday|since)\b/i,
+  /\b(?:recent|latest|last(?:\s+\d+)?)\s+(?:commits?|changes?|prs?|pull\s+requests?|merges?)\b/i,
+  /\b(?:open|merged|recent|latest)\s+(?:prs?|pull\s+requests?)\b|\bwhat\s+(?:prs?|pull\s+requests?)\b/i,
+  /\b(?:who|when)\s+(?:last\s+)?(?:changed|touched|modified)\b/i,
+];
+LOCAL_CODE_VECTORLESS_PATTERNS.push(...RECENT_CHANGE_PATTERNS);
+
 // Queries for non-code project documents (meeting notes, transcripts, PDFs).
 const RAG_SEMANTIC_PATTERNS = [
   /\b(?:meeting\s+notes|transcript|discussed\s+in\s+meeting|who\s+said)\b/i,
@@ -50,4 +59,5 @@ module.exports = {
   GIT_CANONICAL_PATTERNS,
   LOCAL_CODE_VECTORLESS_PATTERNS,
   RAG_SEMANTIC_PATTERNS,
+  RECENT_CHANGE_PATTERNS,
 };

@@ -3,6 +3,7 @@ import { FolderOpen, Plus, Trash2, X } from "../icons";
 import { ConfirmDialog } from "../ui/dialog";
 import type { Project, CopilotSettings } from "./copilotApi";
 import { RecentsList } from "./PastMeetings";
+import MeetingIntelligence from "./MeetingIntelligence";
 
 interface Props {
   summary: string;
@@ -147,6 +148,9 @@ export default function ContextView({ summary, settings, onSettings, phase, onPi
       </section>
 
       {summary && <SummaryBlock summary={summary} />}
+
+      {/* Keyed by phase so a meeting that just ended shows up as soon as its notes are written. */}
+      <MeetingIntelligence key={phase} tone="window" />
 
       <section>
         <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">

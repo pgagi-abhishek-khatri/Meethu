@@ -28,6 +28,9 @@ const gitLocalAdapter = require("../../helpers/connectors/gitLocalAdapter");
 const { backfillProfiles } = require("../rag/profileBackfill");
 const { repoFingerprint } = require("../rag/repoFingerprint");
 const { resolveRegisteredRepo, checkDroppedFile } = require("../core/validation/pathPolicy");
+const { recentChangeEvidence } = require("../rag/historyLookup");
+const { createMeetingMemory } = require("./meetingMemory");
+const { isRecentChangeQuery } = require("../core/trigger/recentChange");
 
 const NOT_REPLAYED = new Set([
   "partial",
@@ -328,6 +331,8 @@ function createCopilot({
           pickProject();
         } else if (sessionId) {
           store.endSession(sessionId, e.summary);
+          const ended = sessionId;
+          meetingMemory.record(ended).catch((error) => logError("Could not save the meeting's memory", error));
           void behavior.maybeUpdate(); // a meeting just ended: a good time, if enough feedback has piled up
         }
         break;
@@ -490,11 +495,32 @@ function createCopilot({
     return { ...r, activeBranch };
   };
 
+  // Past meetings: a ledger per ended meeting (a model writes it when a key is set, rules otherwise) and the block a
+  // question about earlier meetings is given. Reads and writes copilot.db only.
+  const meetingMemory = createMeetingMemory({
+    store,
+    getLlm: () => {
+      const st = settings.engine();
+      return st.apiKey
+        ? createOpenRouterLlm({ apiKey: st.apiKey, model: st.summaryModel || DEFAULT_SUMMARY_MODEL, timeoutMs: 30000 })
+        : null;
+    },
+    log: (record) => ragLog(record),
+  });
+
+  // Meetings recorded before memory existed get their ledger in the background, once.
+  meetingMemory.backfill().catch((error) => logError("Could not backfill meeting memory", error));
+
+  let localCodeApi = null; // the engine's code lane, also read by query-intelligence
   const engine = createEngine({
     env,
     logDir,
     panel: sink,
     getSettings: () => engineSettings(),
+    memory: {
+      // The meeting on now is left out: it is the one being asked about.
+      recall: async ({ query }) => meetingMemory.recall({ query, projectId, excludeSessionId: sessionId }),
+    },
     // Files the search has not read yet (still indexing, or it failed) are inlined the old way.
     onSignal: (kind, line) => {
       behavior.note(kind, line);
@@ -511,13 +537,13 @@ function createCopilot({
       retrieve: (o) => retriever.retrieve({ ...o, projectIds: projectIds() }),
       log: (record) => ragLog(record), // the engine's sufficiency verdict joins the search's own records
     },
-    localCode: {
+    localCode: (localCodeApi = {
       hasRepos: () => localCodeRepos().length > 0,
       catalogPrefix: () => {
         const repos = localCodeRepos();
         if (!repos.length) return "";
         const sections = [
-          "Connected local code repositories (Tier 0 Static Router Prefix — escalate via tools to Tier 1 cards / Tier 2 slices):",
+          "Connected local code repositories (Tier 0 Static Router Prefix — for more detail, ask for a deeper pass with NEED: deep(...)):",
         ];
         for (const r of repos) {
           const exists = fs.existsSync(r.path);
@@ -559,7 +585,7 @@ function createCopilot({
         const repos = localCodeRepos();
         if (!repos.length) return "";
         const sections = [
-          "Connected local code repositories (Tier 0 Router Card — always-loaded fast index; escalate via tools to Tier 1 cards / Tier 2 slices):",
+          "Connected local code repositories (Tier 0 Router Card — always-loaded fast index; for more detail, ask for a deeper pass with NEED: deep(...)):",
         ];
         for (const r of repos) {
           const exists = fs.existsSync(r.path);
@@ -587,9 +613,11 @@ function createCopilot({
         for (const r of repos) {
           const synth = await freshSynth(r.path);
           if (!synth) continue;
-          const res = synth.analyze(query, { topK: deep ? 8 : 6, deep });
+          const res = synth.analyze(query, { topK: deep ? 8 : 3, deep });
+          // Commit and PR text is never on the card: it is read from git (and gh) only for a question about changes.
+          const recent = isRecentChangeQuery(query) ? await recentChangeEvidence(synth.codeIndex?.tools, query) : "";
           if (res?.markdown) {
-            sections.push(res.markdown);
+            sections.push(recent ? `${res.markdown}\n\n${recent}` : res.markdown);
             for (const hit of res.evidence?.codeHits || []) {
               if (hit.relPath && !files.includes(hit.relPath)) files.push(hit.relPath);
             }
@@ -603,7 +631,7 @@ function createCopilot({
         if (!synth?.codeIndex?.readFileSlices) return [];
         return synth.codeIndex.readFileSlices(sliceRequests);
       },
-    },
+    }),
     okf:
       okfRegistry && okfRouter
         ? {
@@ -630,6 +658,7 @@ function createCopilot({
       web: !!q.web,
       threadId: str(q.threadId, 40) || "main",
       quote: str(q.quote, 1200),
+      scope: str(q.scope, 12) || "auto", // auto | docs | meetings | code (anything else is auto)
       skippedId: str(q.skippedId, 20),
       attachment: q.attachment
         ? {
@@ -656,6 +685,44 @@ function createCopilot({
   });
   handle("cancel", (id) => engine.cancel(str(id, 40)));
   handle("rerun", (id) => engine.rerun(str(id, 40)));
+  // The last 10 meetings' ledgers (decisions, commitments, requirements, open issues), newest first.
+  handle("intelligence-get", () => ({ ledgers: store.memory.recent({ limit: 10, projectId }) }));
+  // Read-only lookup for the main app's chat: documents, past meetings and the connected repo, nothing written.
+  const INTEL_MAX_CHARS = 8000;
+  handle("query-intelligence", async (q = {}) => {
+    const query = str(q.query, 500).trim();
+    if (!query) return { ok: false, error: "empty_query" };
+    const scope = ["docs", "meetings", "code"].includes(q.scope) ? q.scope : "auto";
+    const parts = [];
+    const sources = [];
+    try {
+      if ((scope === "auto" || scope === "docs") && retriever.hasIndex(projectIds())) {
+        const r = await retriever.retrieve({ query, projectIds: projectIds(), deep: false, why: "chat", minScore: 0 });
+        if (r?.text) {
+          parts.push(r.text);
+          for (const u of r.used ?? []) if (u.file) sources.push({ kind: "docs", name: u.file, where: u.where ?? null });
+        }
+      }
+      if (scope === "auto" || scope === "meetings") {
+        const block = meetingMemory.recall({ query, projectId });
+        if (block) {
+          parts.push(block);
+          sources.push({ kind: "meetings", name: "Last 10 meetings" });
+        }
+      }
+      if ((scope === "auto" || scope === "code") && localCodeApi?.hasRepos()) {
+        const res = await localCodeApi.search(query, { deep: false });
+        if (res?.passages) {
+          parts.push(res.passages);
+          for (const f of res.files ?? []) sources.push({ kind: "code", name: f });
+        }
+      }
+    } catch (error) {
+      logError("Intelligence lookup failed", error);
+      return { ok: false, error: "lookup_failed" };
+    }
+    return { ok: true, scope, text: parts.join("\n\n").slice(0, INTEL_MAX_CHARS), sources: sources.slice(0, 20) };
+  });
   handle("transcribe-audio", async (audioData, mimeType = "audio/webm") => {
     const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
     let buffer = null;

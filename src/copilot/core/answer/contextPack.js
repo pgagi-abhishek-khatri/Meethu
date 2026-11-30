@@ -67,6 +67,48 @@ const newest = (lines, budget) => {
   return kept;
 };
 
+// Marks a cut so the model never reads a clipped sentence as a finished one.
+const TRUNCATED = " […]";
+
+// Cuts at a sentence end (else a line end, else a word) inside the budget and says so; a text that fits is returned as is.
+function clipText(text, max) {
+  const t = String(text ?? "");
+  if (t.length <= max) return t;
+  const head = t.slice(0, Math.max(0, max - TRUNCATED.length));
+  const floor = Math.floor(head.length * 0.5); // do not give up more than half the budget to find a clean edge
+  const sentence = Math.max(
+    head.lastIndexOf(". "),
+    head.lastIndexOf("? "),
+    head.lastIndexOf("! "),
+    head.lastIndexOf(".\n"),
+    head.lastIndexOf("?\n"),
+    head.lastIndexOf("!\n")
+  );
+  let cut = sentence >= floor ? sentence + 1 : -1;
+  if (cut < 0) {
+    const line = head.lastIndexOf("\n");
+    if (line >= floor) cut = line;
+  }
+  if (cut < 0) {
+    const word = head.lastIndexOf(" ");
+    cut = word >= floor ? word : head.length;
+  }
+  return head.slice(0, cut).trimEnd() + TRUNCATED;
+}
+
+// Gives each passage header "[file · where]" a stable id, in order: "[S1 · file · where]". The model tags a bullet with
+// the id it used and the parser reads it back. An all-caps banner such as "[PRECEDENCE REMINDER ...]" or "[AUTHORITATIVE EVIDENCE: ...]" is guidance, not a passage.
+function numberPassages(text) {
+  let count = 0;
+  const numbered = String(text ?? "").replace(
+    /(^|\n)\[(?![A-Z][A-Z ]{3,}[:\]])(?!S\d+ ·)([^\]\n]+)\](?=\n)/g,
+    (_, pre, head) => `${pre}[S${++count} · ${head}]`
+  );
+  return { text: numbered, count };
+}
+
+const tag = (name, body) => `<${name}>\n${body}\n</${name}>`;
+
 // contextSeconds 0 = no limit (the summary covers the past).
 function transcriptLines(transcript, { now, contextSeconds }, budget) {
   const from = contextSeconds > 0 ? now - contextSeconds * 1000 : -Infinity;
@@ -825,34 +867,48 @@ function buildAnswerMessages({
   reference = "", // project files that are not indexed (small ones, inlined)
   behavior = "", // learned guide on how the copilot should behave (global)
   catalog = "", // one line per indexed project file or Tier 0 static prefix
+  repoCard = "", // connected repo's Tier 0 router card; has its own budget so the doc catalog cannot cut it
   catalogVolatile = "", // volatile git/dirty state kept after static prefix for KV cache reuse
   passages = "", // the matching pieces of those files for this moment, already worded
+  meetingMemory = "", // the last meetings' decisions, commitments and matching excerpts; only for a question about earlier meetings
   caveat = "", // one line after the question, e.g. when the files only partly cover it
   evidenceResolution = null, // Phase 6 & 7: structured Evidence Precedence Resolver result
   temporalContext = null, // Phase 7: optional direct temporal context assembly
   budget = ANSWER_BUDGET,
 }) {
-  // Static prefix ordered FIRST (instructions -> behavior -> static catalog) for KV prompt-cache reuse across turns.
+  // Most stable first, so a provider's prompt cache keeps the card prefix when only the lighter blocks change:
+  // doc catalog and repo card (change when files or the repo do), then the user's instructions and the learned behaviour
+  // guide (change when the user edits them or gives feedback), then this meeting, then what differs on every turn.
   const parts = [];
+  if (catalog) parts.push(tag("catalog", clipText(catalog, budget.catalog)));
+  if (repoCard) parts.push(tag("repo_card", clipText(repoCard, budget.repoCard)));
   if (instructions)
     parts.push(
-      `The USER's standing instructions (follow them unless they conflict with the reply format):\n${clip(instructions, budget.instructions)}`
+      tag(
+        "instructions",
+        `The USER's standing instructions (follow them unless they conflict with the reply format):\n${clipText(instructions, budget.instructions)}`
+      )
     );
   if (behavior)
     parts.push(
-      `How the USER wants this copilot to behave (learned from their feedback; applies to every project and meeting):\n${clip(behavior, budget.behavior)}`
+      tag(
+        "behavior",
+        `How the USER wants this copilot to behave (learned from their feedback; applies to every project and meeting):\n${clipText(behavior, budget.behavior)}`
+      )
     );
-  if (catalog) parts.push(clip(catalog, budget.catalog));
-  if (meeting.title) parts.push(`Meeting: ${clip(oneLine(meeting.title), budget.meeting)}`);
+  if (meeting.title) parts.push(tag("meeting", `Meeting: ${clip(oneLine(meeting.title), budget.meeting)}`));
   if (plan)
     parts.push(
-      `The USER's notes for this meeting (agenda, to-dos, goals):\n${clip(plan, budget.plan)}`
+      tag("plan", `The USER's notes for this meeting (agenda, to-dos, goals):\n${clipText(plan, budget.plan)}`)
     );
   if (reference)
     parts.push(
-      `Reference files the USER attached (use when relevant, name the file when you rely on it):\n${clip(reference, budget.reference)}`
+      tag(
+        "reference",
+        `Reference files the USER attached (use when relevant, name the file when you rely on it):\n${clipText(reference, budget.reference)}`
+      )
     );
-  if (catalogVolatile) parts.push(clip(catalogVolatile, 600));
+  if (catalogVolatile) parts.push(tag("repo_state", clipText(catalogVolatile, budget.catalogVolatile)));
 
   let effectivePassages = passages;
   if (temporalContext && typeof temporalContext.text === "string") {
@@ -871,22 +927,29 @@ function buildAnswerMessages({
     }
   }
 
-  if (effectivePassages) parts.push(clip(effectivePassages, budget.passages));
+  const numbered = numberPassages(effectivePassages);
+  if (numbered.text) parts.push(tag("passages", clipText(numbered.text, budget.passages)));
+
+  if (meetingMemory) parts.push(tag("past_meetings", clipText(meetingMemory, budget.meetingMemory)));
 
   if (summary)
-    parts.push(`Summary of the meeting so far:\n${clip(oneLine(summary), budget.summary)}`);
+    parts.push(tag("summary", `Summary of the meeting so far:\n${clipText(oneLine(summary), budget.summary)}`));
   const lines = transcriptLines(transcript, { now, contextSeconds }, budget.transcript);
-  if (lines.length) parts.push(`Recent transcript, oldest first:\n${lines.join("\n")}`);
+  if (lines.length) parts.push(tag("transcript", `Recent transcript, oldest first:\n${lines.join("\n")}`));
   const cards = newest(
     thread.map(
-      (c) => `- ${c.title ? c.title + ": " : ""}${clip(oneLine(c.body ?? c.gist ?? ""), 300)}`
+      (c) => {
+        const answer = `${c.title ? c.title + ": " : ""}${clipText(oneLine(c.body ?? c.gist ?? ""), 300)}`;
+        // The question is kept so a follow-up ("how does it handle caching?") can be read against what was asked.
+        return c.question ? `- Q: ${clipText(oneLine(c.question), 160)}\n  A: ${answer}` : `- ${answer}`;
+      }
     ),
     budget.thread
   );
   if (cards.length)
-    parts.push(`Earlier cards in this thread (do not repeat them):\n${cards.join("\n")}`);
+    parts.push(tag("thread", `Earlier cards in this thread (do not repeat them):\n${cards.join("\n")}`));
   parts.push(
-    `${proactive ? "Help with" : "The USER asks"}:\n${clip(oneLine(focus), budget.focus)}`
+    tag("question", `${proactive ? "Help with" : "The USER asks"}:\n${clip(oneLine(focus), budget.focus)}`)
   );
   if (caveat) parts.push(caveat);
 
@@ -895,7 +958,7 @@ function buildAnswerMessages({
   if (proactive) parts.push(PROACTIVE_CHECK);
 
   return [
-    { role: "system", content: buildSystemPrompt({ deliverable, web, proactive, deep }) },
+    { role: "system", content: buildSystemPrompt({ deliverable, web, proactive, deep, cited: numbered.count > 0, needDeep: numbered.count > 0 || Boolean(repoCard) }) },
     { role: "user", content: parts.join("\n\n") },
   ];
 }

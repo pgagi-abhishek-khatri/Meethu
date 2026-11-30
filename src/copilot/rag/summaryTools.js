@@ -1,5 +1,6 @@
 // Tier 2 On-Demand Lookup Tools (V2 Spec §4.2):
-// feature(id), find(term), symbol(name), endpoint(path), file(path, lineStart, lineEnd), doc(path, section)
+// feature(id), find(term), symbol(name), endpoint(path), file(path, lineStart, lineEnd), doc(path, section),
+// history({kind: recent|commit|file|symbol|prs, ...}): recent changes, fetched only when asked (see historyLookup.js)
 const { countTokens } = require("./tokenizer");
 
 function createSummaryTools({
@@ -13,6 +14,7 @@ function createSummaryTools({
   glossary = [],
   files = [],
   readFileSlices = null,
+  history: historyLookup = null,
 } = {}) {
   const cardByFid = new Map();
   const cardBySlug = new Map();
@@ -158,6 +160,13 @@ function createSummaryTools({
     };
   }
 
+  // Async: it runs git (and gh when signed in) on demand; the card never carries commit or PR text.
+  async function history({ kind, ...opts } = {}) {
+    if (!historyLookup) return { found: false, reason: "no_repo_history" };
+    const run = { recent: historyLookup.recent, commit: historyLookup.commit, file: historyLookup.file, symbol: historyLookup.symbol, prs: historyLookup.prs }[kind];
+    return run ? run(opts) : { found: false, reason: "unknown_kind", kinds: ["recent", "commit", "file", "symbol", "prs"] };
+  }
+
   return {
     feature,
     find,
@@ -165,6 +174,7 @@ function createSummaryTools({
     endpoint,
     file,
     doc,
+    history,
   };
 }
 

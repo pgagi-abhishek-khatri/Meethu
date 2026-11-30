@@ -5,6 +5,7 @@ import { getNoteTool } from "./getNoteTool";
 import { createNoteTool } from "./createNoteTool";
 import { updateNoteTool } from "./updateNoteTool";
 import { listFoldersTool } from "./listFoldersTool";
+import { searchProjectIntelligenceTool } from "./copilotIntelligenceTool";
 import { clipboardTool } from "./clipboardTool";
 import { webSearchTool } from "./webSearchTool";
 import { calendarTool } from "./calendarTool";
@@ -35,6 +36,8 @@ interface ToolRegistrySettings {
   connectors?: ConnectorToolSettings;
   /** Leaves out update_note, for a turn that must not change any note. */
   keepNotesUnchanged?: boolean;
+  /** The Live Meeting Copilot bridge is present: offers read-only search over its documents, meetings and repo. */
+  projectIntelligence?: boolean;
 }
 
 export function createToolRegistry(settings: ToolRegistrySettings): ToolRegistry {
@@ -49,6 +52,7 @@ export function createToolRegistry(settings: ToolRegistrySettings): ToolRegistry
   if (!settings.keepNotesUnchanged) registry.register(updateNoteTool);
   registry.register(listFoldersTool);
   registry.register(clipboardTool);
+  if (settings.projectIntelligence) registry.register(searchProjectIntelligenceTool);
 
   if (settings.vocabulary) {
     const snippets = settings.vocabulary.getSnippets();

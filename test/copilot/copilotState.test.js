@@ -273,3 +273,30 @@ test("replay events suppress endedLive for historical ended meetings while live 
   assert.equal(s.endedLive, false);
 });
 
+
+test("a done card keeps its grounding, passage refs, bullet sources and NEED request", () => {
+  const grounding = { route: "rag", lanes: { docs: true, meetings: false, code: false, okf: false }, files: ["plans.md"], sufficiency: "thin", crag: { retried: true, adopted: false } };
+  const s = run([
+    { type: "session", state: "start" },
+    { type: "card_start", id: "j1", threadId: "main", web: false, proactive: false, focus: "q" },
+    {
+      type: "card_done",
+      id: "j1",
+      threadId: "main",
+      title: "T",
+      body: "- A\n- B",
+      confidence: "low",
+      grounding,
+      passageRefs: { S1: "plans.md · p.1" },
+      bulletSources: [["S1"], []],
+      need: { kind: "deep", reason: "upload limit" },
+    },
+  ]);
+  const c = s.cards[0];
+  assert.deepEqual(c.grounding, grounding);
+  assert.deepEqual(c.passageRefs, { S1: "plans.md · p.1" });
+  assert.deepEqual(c.bulletSources, [["S1"], []]);
+  assert.deepEqual(c.need, { kind: "deep", reason: "upload limit" });
+  const again = run([{ type: "card_done", id: "j1", threadId: "main", title: "T", body: "x", confidence: "low" }], s);
+  assert.equal(again.cards[0].grounding, undefined, "a card_done without them clears them: the last event wins");
+});

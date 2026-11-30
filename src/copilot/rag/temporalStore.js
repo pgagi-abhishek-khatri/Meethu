@@ -299,7 +299,9 @@ function createTemporalStore(
         valid_to
       );
       insertedId = Number(res.lastInsertRowid);
-      q.insertFts.run(insertedId, text);
+      // Same contextual header as the legacy path: searchable, never part of the stored text.
+      const ftsHeader = meta.contextual_title || [meta.source, meta.heading].filter(Boolean).join(" · ");
+      q.insertFts.run(insertedId, ftsHeader ? `${ftsHeader}\n${text}` : text);
     })();
     notifyMutate(project_id);
 

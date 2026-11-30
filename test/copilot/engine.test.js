@@ -765,7 +765,7 @@ function fakeRag({ index = true, result = null } = {}) {
     retrieve: async (o) => (
       calls.retrieve.push(o),
       result ?? {
-        text: "Passages from the USER's project files:\n\n[contract.pdf · p.4]\nRefunds within 14 days.",
+        text: "Passages from the USER's project files:\n\n[contract.pdf · p.4]\nRefunds within 14 days. The refund is paid to the original payment method within five working days of the cancellation, and any invoice already issued for the month is credited in full.",
         used: [{ file: "contract.pdf", where: "p.4", score: 0.8 }],
         skipped: null,
         ms: 12,
@@ -861,7 +861,14 @@ test("sufficiency: a kept passage below the bar is thin, never a gap card", asyn
 
 test("sufficiency: a short matching passage keeps the answer and asks to say what the files lack", async () => {
   const main = fakeMain();
-  const rag = fakeRag(); // one close hit, passage under 200 chars
+  const rag = fakeRag({
+    result: {
+      text: "Passages from the USER's project files:\n\n[contract.pdf · p.4]\nRefunds within 14 days.",
+      used: [{ file: "contract.pdf", where: "p.4", score: 0.8 }],
+      skipped: null,
+      ms: 12,
+    },
+  }); // one close hit, passage under 200 chars
   const { service } = setup({}, main, { rag });
   service.ask({ text: "What is the refund period?" });
   await tick();
@@ -1145,4 +1152,266 @@ test("a replacement similar to the running job still runs and cancels the old on
   await clock.advance(3000);
   assert.equal(main.calls.length, 2);
   assert.equal(main.calls[0].aborted, true);
+});
+
+// ---- Phase 4: a connected repo must not turn the document search off
+const fakeCode = (route = "local_vectorless") => ({
+  okf: {
+    registry: { hasBundle: () => true },
+    router: {
+      classifyQuery: () => ({ route, matched_doc_ids: [] }),
+      routeContext: async ({ ragResult }) => ({
+        route,
+        passages: ragResult?.text || "",
+        files: [],
+        classification: { confidence: 1, reason: "test", matched_doc_ids: [], matched_signals: [], classifier_version: "t" },
+        latencyMs: 1,
+        fallback: null,
+        provenance: null,
+      }),
+    },
+  },
+  localCode: {
+    hasRepos: () => true,
+    catalogPrefix: () => "Connected local code repositories:\n- app (/repo)",
+    catalogVolatile: () => "",
+    search: async () => ({ passages: "[src/rag.js]\nfunction retrieve() {}", files: ["src/rag.js"] }),
+  },
+});
+
+test("a repo and documents together: the document search keeps its vectors (not forced vectorless)", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const { service } = setup({}, main, { rag, ...fakeCode("local_vectorless") });
+  service.ask({ text: "How does RAG work in our retrieve function?" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 1, "the documents are still searched");
+  assert.notEqual(rag.calls.retrieve[0].vectorless, true);
+});
+
+test("a typed question about concepts with a repo attached still searches documents", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const { service } = setup({}, main, { rag, ...fakeCode("rag") });
+  service.ask({ text: "How does RAG work?" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 1);
+  assert.notEqual(rag.calls.retrieve[0].vectorless, true);
+  assert.match(main.calls[0].messages[1].content, /Refunds within 14 days/);
+});
+
+test("a typed follow-up is searched with the previous question, but the model sees it as typed", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const { service } = setup({}, main, { rag });
+  service.ask({ text: "How does the ingestion pipeline chunk PDFs?" });
+  await tick();
+  main.calls[0].finish("TITLE: PDF chunking\n- Sections are split by heading.\nCONFIDENCE: high");
+  await tick();
+  service.ask({ text: "how does it handle caching?" });
+  await tick();
+  const second = rag.calls.retrieve.at(-1);
+  assert.match(second.query, /ingestion pipeline chunk PDFs/);
+  assert.match(second.query, /handle caching/);
+  const user = main.calls[1].messages[1].content;
+  assert.match(user, /The USER asks:\nhow does it handle caching\?/);
+  assert.match(user, /Q: How does the ingestion pipeline chunk PDFs\?/);
+});
+
+// ---- Phase 5: past-meeting memory and one corrective retrieval pass
+const traceRecords = (logDir) => {
+  const dir = path.join(logDir, "sessions");
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .flatMap((f) => fs.readFileSync(path.join(dir, f), "utf8").trim().split("\n"))
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
+};
+const fakeMemory = (text = "Past meetings (newest first; earlier sessions, not this call):\n- 2026-11-24 \"Acme kickoff\": Go with the annual plan") => {
+  const calls = [];
+  return { calls, recall: async (o) => (calls.push(o), text) };
+};
+
+test("memory is added to a typed question that is about earlier meetings, and only then", async () => {
+  const main = fakeMain();
+  const memory = fakeMemory();
+  const { service } = setup({}, main, { memory });
+  service.ask({ text: "What did we decide last time about the plan?" });
+  await tick();
+  assert.equal(memory.calls.length, 1);
+  assert.match(memory.calls[0].query, /decide last time/);
+  assert.match(main.calls[0].messages[1].content, /<past_meetings>[\s\S]*annual plan/);
+  main.calls[0].finish();
+  await tick();
+  service.ask({ text: "What is the refund period?" });
+  await tick();
+  assert.equal(memory.calls.length, 1, "an ordinary question does not recall");
+  assert.doesNotMatch(main.calls[1].messages[1].content, /past_meetings/);
+});
+
+test("a failing past-meeting lookup never blocks the card", async () => {
+  const main = fakeMain();
+  const failing = { recall: async () => { throw new Error("db locked"); } };
+  const { service } = setup({}, main, { memory: failing });
+  service.ask({ text: "Remind me what the client asked for in the previous call" });
+  await tick();
+  assert.equal(main.calls.length, 1, "the model is still called");
+  assert.doesNotMatch(main.calls[0].messages[1].content, /past_meetings/);
+});
+
+const GOOD = {
+  text: "Passages from the USER's project files:\n\n[contract.pdf · p.4]\nRefunds within 14 days. The refund is paid to the original payment method within five working days of the cancellation, and any invoice already issued for the month is credited in full.",
+  used: [{ file: "contract.pdf", where: "p.4", score: 0.8 }],
+  skipped: null,
+  ms: 12,
+};
+const sequencedRag = (...results) => {
+  const rag = fakeRag();
+  let i = 0;
+  rag.retrieve = async (o) => (rag.calls.retrieve.push(o), results[Math.min(i++, results.length - 1)]);
+  return rag;
+};
+
+test("CRAG: a typed question the files could not answer gets one corrective pass, traced as crag_retry", async () => {
+  const main = fakeMain();
+  const rag = sequencedRag(EMPTY_RETRIEVAL, GOOD);
+  const { service, logDir } = setup({ COPILOT_LOG: "1" }, main, { rag });
+  service.ask({ text: "What is the refund period?" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 2);
+  assert.equal(rag.calls.retrieve[1].why, "crag");
+  assert.equal(rag.calls.retrieve[1].deep, true, "the corrective pass searches wider");
+  assert.match(main.calls[0].messages[1].content, /Refunds within 14 days/, "the second pass's passages reach the model");
+  const retry = traceRecords(logDir).find((r) => r.type === "crag_retry");
+  assert.ok(retry, "crag_retry is emitted");
+  assert.equal(retry.before, "none");
+  const result = traceRecords(logDir).find((r) => r.type === "crag_result");
+  assert.equal(result.adopted, true);
+  assert.equal(result.after, "enough");
+});
+
+test("CRAG runs at most once, even when the second pass finds nothing either", async () => {
+  const main = fakeMain();
+  const rag = sequencedRag(EMPTY_RETRIEVAL, EMPTY_RETRIEVAL, GOOD);
+  const { service, logDir } = setup({ COPILOT_LOG: "1" }, main, { rag });
+  service.ask({ text: "What is the refund period?" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 2);
+  assert.equal(main.calls.length, 1, "the card is still answered, with the usual 'files do not cover it' caveat");
+  assert.equal(traceRecords(logDir).find((r) => r.type === "crag_result").adopted, false);
+});
+
+test("CRAG does not run when the first pass was enough, or for a card nobody asked for", async () => {
+  const main = fakeMain();
+  const rag = sequencedRag(GOOD);
+  const { service, logDir } = setup({ COPILOT_LOG: "1" }, main, { rag });
+  service.ask({ text: "What is the refund period?" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 1);
+  assert.equal(traceRecords(logDir).some((r) => r.type === "crag_retry"), false);
+
+  const rag2 = sequencedRag(EMPTY_RETRIEVAL, GOOD);
+  const { clock, service: s2, logDir: dir2 } = setup({ COPILOT_LOG: "1" }, fakeMain(), { rag: rag2 });
+  say(s2, "system", "What does the contract say about the refund period?");
+  await clock.advance(5000);
+  await tick();
+  assert.equal(rag2.calls.retrieve.length, 1, "a proactive card keeps its single search (it becomes gap questions)");
+  assert.equal(traceRecords(dir2).some((r) => r.type === "crag_retry"), false);
+});
+
+// ---- Phase 6: the card says where its answer came from
+const doneCard = (events) => events.find((e) => e.type === "card_done");
+
+test("a typed answer carries its grounding: route, lanes, files, sufficiency and no corrective pass", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const { events, service } = setup({}, main, { rag });
+  service.ask({ text: "What is the refund period?" });
+  await tick();
+  main.calls[0].finish();
+  await tick();
+  const g = doneCard(events).grounding;
+  assert.deepEqual(g.lanes, { docs: true, meetings: false, code: false, okf: false });
+  assert.deepEqual(g.files, ["contract.pdf"]);
+  assert.equal(g.sufficiency, "enough");
+  assert.deepEqual(g.crag, { retried: false, adopted: false });
+  assert.equal(g.route, "rag");
+});
+
+test("grounding records past meetings, the repo and a corrective pass", async () => {
+  const main = fakeMain();
+  const rag = sequencedRag(EMPTY_RETRIEVAL, GOOD);
+  const memory = fakeMemory();
+  const { events, service } = setup({}, main, { rag, memory, ...fakeCode("rag") });
+  service.ask({ text: "What did we decide last time about the refund period?" });
+  await tick();
+  main.calls[0].finish();
+  await tick();
+  const g = doneCard(events).grounding;
+  assert.equal(g.lanes.meetings, true);
+  assert.equal(g.crag.retried, true);
+  assert.equal(g.crag.adopted, true);
+});
+
+test("an answer with no project search has no grounding to show", async () => {
+  const main = fakeMain();
+  const { events, service } = setup({}, main, { rag: fakeRag({ index: false }) });
+  service.ask({ text: "What is the refund period?" });
+  await tick();
+  main.calls[0].finish();
+  await tick();
+  assert.equal("grounding" in doneCard(events), false);
+});
+
+// ---- Phase 6: the scope selector steers which places a typed question looks in
+test("scope: docs only searches the documents, even for a question about earlier meetings", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const memory = fakeMemory();
+  const code = fakeCode("local_vectorless");
+  let codeCalls = 0;
+  code.localCode.search = async () => (codeCalls++, null);
+  const { service } = setup({}, main, { rag, memory, ...code });
+  service.ask({ text: "What did we decide last time about the refund period?", scope: "docs" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 1);
+  assert.equal(memory.calls.length, 0);
+  assert.equal(codeCalls, 0);
+});
+
+test("scope: meetings recalls past meetings for any question and leaves documents and code alone", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const memory = fakeMemory();
+  const { service } = setup({}, main, { rag, memory });
+  service.ask({ text: "What is the refund period?", scope: "meetings" });
+  await tick();
+  assert.equal(memory.calls.length, 1);
+  assert.equal(rag.calls.retrieve.length, 0);
+  assert.match(main.calls[0].messages[1].content, /<past_meetings>/);
+});
+
+test("scope: code searches the repo and nothing else", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const memory = fakeMemory();
+  const code = fakeCode("local_vectorless");
+  let codeCalls = 0;
+  code.localCode.search = async () => (codeCalls++, { passages: "[src/rag.js]\nfunction retrieve() {}", files: ["src/rag.js"] });
+  const { service } = setup({}, main, { rag, memory, ...code });
+  service.ask({ text: "What is the refund period?", scope: "code" });
+  await tick();
+  assert.equal(codeCalls, 1);
+  assert.equal(rag.calls.retrieve.length, 0);
+  assert.equal(memory.calls.length, 0);
+});
+
+test("scope: an unknown value behaves like auto", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const { service } = setup({}, main, { rag, memory: fakeMemory() });
+  service.ask({ text: "What is the refund period?", scope: "everything" });
+  await tick();
+  assert.equal(rag.calls.retrieve.length, 1);
 });

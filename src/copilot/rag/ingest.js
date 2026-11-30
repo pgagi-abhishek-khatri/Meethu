@@ -10,7 +10,7 @@ const { readText, readOffice, splitPdf } = require("./extract");
 const { convertCodeToMarkdown, chunkCodeAst } = require("./codeExtract");
 const { mediaPart } = require("./embedClient");
 const { pool } = require("./openrouter");
-const { buildProfile } = require("./profileBuilder");
+const { buildProfile, summaryOf } = require("./profileBuilder");
 const { PROFILE_VERSION } = require("./profile");
 const { docStanding } = require("./docPrecedence");
 
@@ -97,6 +97,20 @@ function createIngestor({
       set({ kind, bytes: stat.size, status: "reading", stage: "Reading", error: null, note: null });
       const hash = await sha256(file.path);
       rec("read", { kind, bytes: stat.size });
+
+      // Same bytes as the last successful index (the hash is only saved on success), already chunked, and the profile is
+      // current: nothing a model would read has changed, so the three reads (PDF text, summary, profile) are not repeated.
+      const prev = rag.file(file.id);
+      if (
+        !file.force &&
+        prev?.hash === hash &&
+        prev.chunk_count > 0 &&
+        prev.indexed_at &&
+        (kind === "code" || cfg.skipProfile || prev.profile_v >= PROFILE_VERSION)
+      ) {
+        set({ status: "ready", stage: null, error: null });
+        return rec("unchanged", { chunks: prev.chunk_count });
+      }
 
       // ---- prepare: chunks = [{ text, meta, native?: {...} }] and the text the summary reads
       let chunks = [];
@@ -253,17 +267,16 @@ function createIngestor({
       });
       const dims = cl?.embed?.dims ?? null;
       const docText = chunks.map((c) => c.text).join("\n\n");
-      const summaryP = isVectorlessCode
-        ? Promise.resolve(extractedRawText.slice(0, 1200))
-        : cl.analyze
-            .summarize({ name: file.name, kind, text: docText })
-            .then((r) => (bill(r), r.summary))
-            .catch(
-              (e) => (
-                rec("summary_failed", { error: e.message }),
-                docText.slice(0, 500).replace(/\s+/g, " ")
-              )
-            );
+      const summarizeCall = () =>
+        cl.analyze
+          .summarize({ name: file.name, kind, text: docText })
+          .then((r) => (bill(r), r.summary))
+          .catch(
+            (e) => (
+              rec("summary_failed", { error: e.message }),
+              docText.slice(0, 500).replace(/\s+/g, " ")
+            )
+          );
 
       // Skip slow LLM JSON profiling when OKF delta ingestion is active or for vectorless code files.
       const wantsProfile =
@@ -284,6 +297,14 @@ function createIngestor({
             .catch((e) => (rec("profile_failed", { error: e.message }), null))
         : Promise.resolve(null);
 
+      // The profile already reads the whole file and holds a brief and an abstract, so a second full read for a
+      // summary only runs when there is no profile (switched off, or it failed).
+      const summaryP = isVectorlessCode
+        ? Promise.resolve(extractedRawText.slice(0, 1200))
+        : wantsProfile
+          ? profileP.then((profile) => (profile ? summaryOf(profile) : summarizeCall()))
+          : summarizeCall();
+
       // Deterministic zero-LLM contextual header (document standing + heading) for higher retrieval recall
       const standing = docStanding({ name: file.name });
       const standingTag = [standing.phase ? `phase ${standing.phase}` : null, standing.label]
@@ -303,6 +324,7 @@ function createIngestor({
             meta: c.meta,
             embed: "lexical",
             hash: sha1(`lexical|${titleOf(c)}|${c.text}`),
+            ftsHeader: titleOf(c),
             vec: null,
           })),
           null
@@ -339,6 +361,7 @@ function createIngestor({
           approved: true,
           autoIndexUnmatched: true,
           embedder: cl.embed,
+          maxSectionChars: Math.round(cfg.chunkChars * 1.5),
         });
         if (deltaRes && deltaRes.status === "success") {
           const [summary, profile] = await settleAll([summaryP, profileP]);
@@ -454,6 +477,7 @@ function createIngestor({
           meta: c.meta,
           embed: c.embed ?? "text",
           hash: c.hash ?? null,
+          ftsHeader: titleOf(c),
           vec: c.vec,
         })),
         dims

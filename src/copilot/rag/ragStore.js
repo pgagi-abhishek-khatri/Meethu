@@ -238,7 +238,9 @@ function createRagStore(db, { addColumn, now = Date.now } = {}) {
               c.vec ? toBuffer(c.vec) : null
             ).lastInsertRowid
           );
-          q.insertFts.run(id, c.text);
+          // The file name, standing and heading are searchable too ("onboarding handbook" finds a chunk whose body never
+          // says it); the stored text, and so the passage shown to the model, stays clean.
+          q.insertFts.run(id, c.ftsHeader ? `${c.ftsHeader}\n${c.text}` : c.text);
         });
       })();
       invalidateMatrices(projectId);

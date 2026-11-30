@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld("copilot", {
   resume: () => call("resume"),
   togglePause: () => call("pause-toggle"),
   rerun: (id) => call("rerun", id),
+  getIntelligence: () => call("intelligence-get"),
+  queryIntelligence: (q) => call("query-intelligence", q),
   cancel: (id) => call("cancel", id),
   createThread: (title) => call("thread-create", title),
   renameThread: (id, title) => call("thread-rename", id, title),

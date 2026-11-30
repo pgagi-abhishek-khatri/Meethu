@@ -69,6 +69,8 @@ contextBridge.exposeInMainWorld("copilot", {
   ask: (q) => copilotCall("ask", q),
   transcribeAudio: (audioData, mimeType) => copilotCall("transcribe-audio", audioData, mimeType),
   rerun: (id) => copilotCall("rerun", id),
+  getIntelligence: () => copilotCall("intelligence-get"),
+  queryIntelligence: (q) => copilotCall("query-intelligence", q),
   cancel: (id) => copilotCall("cancel", id),
   getSettings: () => copilotCall("settings-get"),
   updateSettings: (patch) => copilotCall("settings-update", patch),

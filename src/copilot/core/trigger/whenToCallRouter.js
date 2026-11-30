@@ -130,8 +130,10 @@ function semanticSignalMatch(query, context = {}) {
     scoreDocRag += 2.0;
   }
 
-  // General coding questions without repo context
-  if (/\b(?:how\s+to|implement|example|syntax|algorithm)\b/.test(qLower) && scoreLocalCode === 0) {
+  // General coding questions with nothing in the workspace to read: with project documents or a repo attached, "how to
+  // reduce our retrieval cost" is about them, so it must be searched, not answered from memory.
+  const hasWorkspace = Boolean(context.projectFiles?.length || context.hasIndex || context.localCodeMode);
+  if (!hasWorkspace && /\b(?:how\s+to|implement|example|syntax|algorithm)\b/.test(qLower) && scoreLocalCode === 0) {
     signals.push("signal:general_coding");
     scoreDirect += 2.0;
   }
@@ -176,17 +178,20 @@ function semanticSignalMatch(query, context = {}) {
     };
   }
 
-  if (context.localCodeMode) {
+  const hasProject = Boolean(context.projectFiles?.length || context.hasIndex);
+
+  // A repo is the fallback only when there are no documents to search; otherwise an unmatched query would pay for
+  // code evidence (~2k tokens a card) and, via the vectorless flag, lose the document search.
+  if (context.localCodeMode && !hasProject) {
     return {
       route: ROUTES.LOCAL_CODE_VECTORLESS,
       confidence: 0.75,
       tier: "tier2_local_fallback",
       signals,
-      rationale: "Active local code analysis context: routing to vectorless local search",
+      rationale: "Local code is the only source: routing to vectorless local search",
     };
   }
 
-  const hasProject = Boolean(context.projectFiles?.length || context.hasIndex);
   return {
     route: hasProject ? ROUTES.RAG_SEMANTIC : ROUTES.DIRECT_ANSWER,
     confidence: 0.65,

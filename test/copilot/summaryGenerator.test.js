@@ -316,7 +316,7 @@ export function processRefund(chargeId: string, amount: number) {
 
     const bundleRes = await invoke("code-summary-bundle", repo);
     assert.equal(bundleRes.ok, true);
-    assert.ok(bundleRes.files["00_index.md"].includes("Layer A"));
+    assert.ok(bundleRes.files["00_router.md"].includes("## Vocabulary"));
     assert.ok(bundleRes.files["90_coverage.md"].includes("File Accounting"));
 
     const sliceRes = await invoke("code-read-slices", repo, [{ relPath: "src/services/payments.ts", lineStart: 2, lineEnd: 5 }]);
@@ -326,7 +326,7 @@ export function processRefund(chargeId: string, amount: number) {
     const jobId = await invoke("ask", { text: "what are the refund rules in payments?" });
     assert.ok(jobId);
     await new Promise((r) => setTimeout(r, 100));
-    assert.match(calls[0], /Layer A Context Index/);
+    assert.match(calls[0], /## Vocabulary/);
     assert.match(calls[0], /ERR_INVALID_REFUND_AMOUNT/);
 
     await invoke("rerun", jobId);

@@ -11,6 +11,15 @@ export interface Source {
   snippet?: string;
 }
 
+// Where an answer came from, built while the engine searched (src/copilot/main/engine.js, prepare).
+export interface Grounding {
+  route: string; // rag | okf | local_vectorless | mixed | none ...
+  lanes: { docs: boolean; meetings: boolean; code: boolean; okf: boolean };
+  files: string[];
+  sufficiency: "enough" | "thin" | "none";
+  crag: { retried: boolean; adopted: boolean }; // a second, wider search ran (and its result was used)
+}
+
 export interface Card {
   id: string;
   threadId: string;
@@ -42,6 +51,10 @@ export interface Card {
   deepened?: boolean; // a high-effort answer was already asked for this card
   skippedFollowups?: boolean;
   skippedGaps?: boolean;
+  grounding?: Grounding;
+  passageRefs?: Record<string, string>; // "S1" -> "plans.md · p.1"
+  bulletSources?: string[][]; // the passage tags each bullet rests on, in bullet order
+  need?: { kind: "deep"; reason: string }; // the card could not answer from what it had and asks for a deeper pass
 }
 
 export interface Segment {
@@ -340,6 +353,10 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
           truncated: !!e.truncated,
           followups: e.followups ?? [],
           gaps: e.gaps ?? [],
+          grounding: e.grounding,
+          passageRefs: e.passageRefs,
+          bulletSources: e.bulletSources,
+          need: e.need,
         })),
       };
     case "card_error":
