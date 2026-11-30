@@ -697,7 +697,7 @@ function ProjectDetail({
 
       <Files p={p} run={run} pendingRef={pendingRef} onClearPendingRef={onClearPendingRef} />
 
-      <CopilotCodePanel embedded />
+      <CopilotCodePanel embedded projectId={p.id} />
 
       <Block
         title="Context"

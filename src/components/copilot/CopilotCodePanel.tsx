@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   Code2,
@@ -13,10 +15,26 @@ import {
 } from "../icons";
 import { Button } from "../ui/button";
 import { ConfirmDialog } from "../ui/dialog";
+import { blurBehindOverlays } from "../ui/overlayBlur";
 import { useToast } from "../ui/useToast";
 import { cn } from "../lib/utils";
 import { PaneHeader, Block } from "./CopilotPane";
 import type { LocalCodeRepo, SingleCodeContextResult, SummaryBundleResult } from "./copilotApi";
+
+const NO_DRAG_STYLE: CSSProperties = { WebkitAppRegion: "no-drag" } as CSSProperties;
+
+type CodeBridge = NonNullable<NonNullable<Window["copilot"]>["code"]>;
+type ScopedCodeApi = Omit<CodeBridge, "listRepos" | "pickRepo" | "refreshRepo" | "removeRepo"> & {
+  listRepos(projectId?: number | null): Promise<LocalCodeRepo[]>;
+  pickRepo(
+    projectId?: number | null
+  ): Promise<{ ok: boolean; canceled?: boolean; repo?: LocalCodeRepo | null; error?: string }>;
+  refreshRepo(
+    repoDir: string,
+    projectId?: number | null
+  ): Promise<{ ok: boolean; repo?: LocalCodeRepo | null; error?: string }>;
+  removeRepo(id: number, projectId?: number | null): Promise<boolean>;
+};
 
 const SECTION_TABS: { key: string; label: string }[] = [
   { key: "00_router.md", label: "Router Card (Tier 0)" },
@@ -46,7 +64,12 @@ function CopyButton({ text, label = "Copy .md" }: { text: string; label?: string
     setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <Button size="sm" variant="outline" className="h-7 gap-1.5 px-2.5 text-xs" onClick={handleCopy}>
+    <Button
+      size="sm"
+      variant="outline"
+      className="h-7 gap-1.5 px-2.5 text-xs touch-manipulation cursor-pointer"
+      onClick={handleCopy}
+    >
       {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
       {copied ? "Copied" : label}
     </Button>
@@ -54,16 +77,22 @@ function CopyButton({ text, label = "Copy .md" }: { text: string; label?: string
 }
 
 function SingleContextPreviewModal({
+  repoKey,
   contextFile,
   summaryBundle,
+  loadingBundle = false,
+  bundleError = null,
   onClose,
   onDownload,
   onExportFolder,
   downloading,
   exporting,
 }: {
+  repoKey?: string | null;
   contextFile: SingleCodeContextResult | null;
   summaryBundle?: SummaryBundleResult | null;
+  loadingBundle?: boolean;
+  bundleError?: string | null;
   onClose: () => void;
   onDownload: () => void;
   onExportFolder?: () => void;
@@ -71,45 +100,84 @@ function SingleContextPreviewModal({
   exporting?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<string>("00_router.md");
+  const isOpen = Boolean(contextFile && contextFile.markdown);
+  const effectiveRepoKey = isOpen ? (repoKey ?? contextFile?.fileName ?? "__open__") : null;
+
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const prevRepoKeyRef = useRef<string | null>(null);
+  const userPickedTabRef = useRef(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!contextFile) return;
-    setActiveTab(
-      summaryBundle?.files?.["00_router.md"]
-        ? "00_router.md"
-        : summaryBundle?.files?.["00_index.md"]
-          ? "00_index.md"
-          : "__full__"
-    );
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [contextFile, summaryBundle, onClose]);
+  }, [isOpen]);
 
-  if (!contextFile || !contextFile.markdown) return null;
+  useEffect(() => {
+    if (!isOpen || !effectiveRepoKey) {
+      prevRepoKeyRef.current = null;
+      userPickedTabRef.current = false;
+      return;
+    }
+    const hasRouterCard =
+      Boolean(summaryBundle?.ok) && summaryBundle?.files?.["00_router.md"] !== undefined;
+    if (prevRepoKeyRef.current !== effectiveRepoKey) {
+      prevRepoKeyRef.current = effectiveRepoKey;
+      userPickedTabRef.current = false;
+      setActiveTab(hasRouterCard ? "00_router.md" : "__full__");
+      return;
+    }
+    if (!userPickedTabRef.current && hasRouterCard) {
+      setActiveTab("00_router.md");
+    }
+  }, [isOpen, effectiveRepoKey, summaryBundle]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab, effectiveRepoKey]);
+
+  if (!isOpen || !contextFile || !contextFile.markdown || typeof document === "undefined") {
+    return null;
+  }
 
   const hasBundle = Boolean(summaryBundle?.ok && summaryBundle.files);
   const activeText =
-    activeTab !== "__full__" && hasBundle && summaryBundle?.files?.[activeTab]
+    activeTab !== "__full__" && hasBundle && summaryBundle?.files?.[activeTab] !== undefined
       ? summaryBundle.files[activeTab]
       : contextFile.markdown;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+      style={NO_DRAG_STYLE}
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 sm:p-4",
+        blurBehindOverlays && "backdrop-blur-xs"
+      )}
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={contextFile.fileName || "Repository Context"}
+        style={NO_DRAG_STYLE}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[90vh] w-[92vw] max-w-6xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl dark:border-white/15 dark:bg-[#141720]"
+        className="flex h-[90vh] w-[95vw] max-w-6xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl sm:w-[92vw] dark:border-white/15 dark:bg-[#141720]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5 dark:border-white/10">
-          <div className="flex min-w-0 items-center gap-2">
+        <div
+          style={NO_DRAG_STYLE}
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2.5 sm:gap-3 sm:px-4 dark:border-white/10"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
             <FileText size={15} className="shrink-0 text-muted-foreground" />
             <span className="truncate text-sm font-medium text-foreground">
               {contextFile.fileName || "context.md"}
@@ -126,13 +194,13 @@ function SingleContextPreviewModal({
               </span>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             <CopyButton text={activeText} />
             {onExportFolder && (
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 gap-1.5 px-2.5 text-xs"
+                className="h-7 gap-1.5 px-2.5 text-xs touch-manipulation cursor-pointer"
                 disabled={exporting}
                 onClick={onExportFolder}
               >
@@ -143,7 +211,7 @@ function SingleContextPreviewModal({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 gap-1.5 px-2.5 text-xs"
+              className="h-7 gap-1.5 px-2.5 text-xs touch-manipulation cursor-pointer"
               disabled={downloading}
               onClick={onDownload}
             >
@@ -153,7 +221,7 @@ function SingleContextPreviewModal({
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="h-7 w-7 touch-manipulation cursor-pointer"
               title="Close preview"
               onClick={onClose}
             >
@@ -162,14 +230,24 @@ function SingleContextPreviewModal({
           </div>
         </div>
         {hasBundle && (
-          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/50 px-4 py-1.5 dark:border-white/10">
+          <div
+            role="tablist"
+            aria-label="Summary sections"
+            style={NO_DRAG_STYLE}
+            className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border/50 px-3 py-1.5 sm:px-4 dark:border-white/10"
+          >
             {SECTION_TABS.map((t) => (
               <button
                 key={t.key}
                 type="button"
-                onClick={() => setActiveTab(t.key)}
+                role="tab"
+                aria-selected={activeTab === t.key}
+                onClick={() => {
+                  userPickedTabRef.current = true;
+                  setActiveTab(t.key);
+                }}
                 className={cn(
-                  "shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
+                  "shrink-0 touch-manipulation cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
                   activeTab === t.key
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
@@ -180,13 +258,25 @@ function SingleContextPreviewModal({
             ))}
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
+        {!hasBundle && loadingBundle && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-1.5 text-[11px] text-muted-foreground dark:border-white/10">
+            <Loader2 size={12} className="animate-spin" />
+            Loading tiered summary sections… (showing Full .md)
+          </div>
+        )}
+        {!hasBundle && !loadingBundle && bundleError && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-border/50 bg-amber-500/5 px-4 py-1.5 text-[11px] text-amber-600 dark:border-white/10 dark:text-amber-400">
+            <span>Tiered summary sections unavailable ({bundleError}). Showing Full .md.</span>
+          </div>
+        )}
+        <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
           <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-foreground/90">
             {activeText}
           </pre>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -370,15 +460,27 @@ function buildFallbackContextFromModules(
   };
 }
 
-export default function CopilotCodePanel({ embedded = false }: { embedded?: boolean }) {
-  const api = window.copilot?.code;
+export default function CopilotCodePanel({
+  embedded = false,
+  projectId = null,
+}: {
+  embedded?: boolean;
+  projectId?: number | null;
+}) {
+  const api = window.copilot?.code as ScopedCodeApi | undefined;
   const { toast } = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const [repos, setRepos] = useState<LocalCodeRepo[]>([]);
   const [contextMap, setContextMap] = useState<Record<string, SingleCodeContextResult>>({});
   const [bundleMap, setBundleMap] = useState<Record<string, SummaryBundleResult>>({});
   const [errorMap, setErrorMap] = useState<Record<string, string>>({});
   const [loadingPaths, setLoadingPaths] = useState<Record<string, boolean>>({});
+  const [loadingBundlePaths, setLoadingBundlePaths] = useState<Record<string, boolean>>({});
+  const [bundleErrorMap, setBundleErrorMap] = useState<Record<string, string>>({});
   const [refreshingPath, setRefreshingPath] = useState<string | null>(null);
   const [downloadingPath, setDownloadingPath] = useState<string | null>(null);
   const [exportingPath, setExportingPath] = useState<string | null>(null);
@@ -386,9 +488,40 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
   const [previewRepoPath, setPreviewRepoPath] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<LocalCodeRepo | null>(null);
 
+  const projectIdRef = useRef<number | null>(projectId);
+  const loadRequestIdRef = useRef(0);
+
+  useEffect(() => {
+    projectIdRef.current = projectId;
+    loadRequestIdRef.current += 1;
+    setRepos([]);
+    setContextMap({});
+    setBundleMap({});
+    setErrorMap({});
+    setLoadingPaths({});
+    setLoadingBundlePaths({});
+    setBundleErrorMap({});
+    setRefreshingPath(null);
+    setDownloadingPath(null);
+    setExportingPath(null);
+    setPicking(false);
+    setPreviewRepoPath(null);
+    setConfirmRemove(null);
+  }, [projectId]);
+
+  const handleClosePreview = useCallback(() => {
+    setPreviewRepoPath(null);
+  }, []);
+
   const fetchContextForRepo = useCallback(
-    async (repo: LocalCodeRepo): Promise<SingleCodeContextResult | null> => {
+    async (repo: LocalCodeRepo, reqId?: number): Promise<SingleCodeContextResult | null> => {
       if (!api) return null;
+      const requestProjectId = projectIdRef.current;
+      const isStale = () =>
+        reqId !== undefined
+          ? loadRequestIdRef.current !== reqId
+          : projectIdRef.current !== requestProjectId;
+
       setLoadingPaths((prev) => ({ ...prev, [repo.path]: true }));
       setErrorMap((prev) => {
         if (!(repo.path in prev)) return prev;
@@ -401,6 +534,7 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
         try {
           if (typeof api.getContextFile === "function") {
             const res = await api.getContextFile(repo.path);
+            if (isStale()) return null;
             if (res?.ok) {
               setContextMap((prev) => ({ ...prev, [repo.path]: res }));
               return res;
@@ -408,12 +542,14 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
             if (res?.error) lastError = res.error;
           }
         } catch (err) {
+          if (isStale()) return null;
           lastError = err instanceof Error ? err.message : null;
           // Fallback when running against a dev Electron main before restart
         }
         try {
           if (typeof api.modules === "function") {
             const modRes = await api.modules(repo.path);
+            if (isStale()) return null;
             if (modRes?.ok && modRes.modules) {
               const fallback = buildFallbackContextFromModules(repo, modRes.modules);
               setContextMap((prev) => ({ ...prev, [repo.path]: fallback }));
@@ -421,15 +557,19 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
             }
           }
         } catch (err) {
+          if (isStale()) return null;
           lastError = lastError || (err instanceof Error ? err.message : null);
         }
+        if (isStale()) return null;
         setErrorMap((prev) => ({
           ...prev,
           [repo.path]: lastError || "Could not load repository context from disk.",
         }));
         return null;
       } finally {
-        setLoadingPaths((prev) => ({ ...prev, [repo.path]: false }));
+        if (!isStale()) {
+          setLoadingPaths((prev) => ({ ...prev, [repo.path]: false }));
+        }
       }
     },
     [api]
@@ -437,18 +577,21 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
 
   const loadRepos = useCallback(async () => {
     if (!api) return;
+    const reqId = ++loadRequestIdRef.current;
     try {
-      const list = await api.listRepos();
+      const list = await api.listRepos(projectId);
+      if (loadRequestIdRef.current !== reqId) return;
       setRepos(list);
-      await Promise.all(list.map((r) => fetchContextForRepo(r)));
+      await Promise.all(list.map((r) => fetchContextForRepo(r, reqId)));
     } catch (err) {
-      toast({
+      if (loadRequestIdRef.current !== reqId) return;
+      toastRef.current({
         title: "Could not load repositories",
         description: err instanceof Error ? err.message : "Failed to list local repositories.",
         variant: "destructive",
       });
     }
-  }, [api, fetchContextForRepo, toast]);
+  }, [api, fetchContextForRepo, projectId]);
 
   useEffect(() => {
     void loadRepos();
@@ -456,9 +599,11 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
 
   const handlePickRepo = async () => {
     if (!api) return;
+    const requestProjectId = projectId;
     setPicking(true);
     try {
-      const res = await api.pickRepo();
+      const res = await api.pickRepo(requestProjectId);
+      if (projectIdRef.current !== requestProjectId) return;
       if (res.canceled) return;
       if (!res.ok || !res.repo) {
         toast({
@@ -469,26 +614,32 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
         return;
       }
       await loadRepos();
+      if (projectIdRef.current !== requestProjectId) return;
       toast({
         title: "Repository ready",
         description: `${res.repo.name}-context.md built offline (${res.repo.stats?.codeModules ?? 0} modules).`,
       });
     } catch (err) {
+      if (projectIdRef.current !== requestProjectId) return;
       toast({
         title: "Could not add repository",
         description: err instanceof Error ? err.message : "Failed to index selected folder.",
         variant: "destructive",
       });
     } finally {
-      setPicking(false);
+      if (projectIdRef.current === requestProjectId) {
+        setPicking(false);
+      }
     }
   };
 
   const handleRefreshRepo = async (repo: LocalCodeRepo) => {
     if (!api) return;
+    const requestProjectId = projectId;
     setRefreshingPath(repo.path);
     try {
-      const res = await api.refreshRepo(repo.path);
+      const res = await api.refreshRepo(repo.path, requestProjectId);
+      if (projectIdRef.current !== requestProjectId) return;
       if (!res?.ok) {
         toast({
           title: "Could not rebuild repository",
@@ -503,33 +654,116 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
           prev.map((item) => (item.id === nextRepo.id || item.path === repo.path ? nextRepo : item))
         );
       }
+      setBundleMap((prev) => {
+        if (!(repo.path in prev) && !(nextRepo.path in prev)) return prev;
+        const next = { ...prev };
+        delete next[repo.path];
+        delete next[nextRepo.path];
+        return next;
+      });
+      setBundleErrorMap((prev) => {
+        if (!(repo.path in prev) && !(nextRepo.path in prev)) return prev;
+        const next = { ...prev };
+        delete next[repo.path];
+        delete next[nextRepo.path];
+        return next;
+      });
       await fetchContextForRepo(nextRepo);
+      if (projectIdRef.current !== requestProjectId) return;
+      if (typeof api.getSummaryBundle === "function") {
+        setLoadingBundlePaths((prev) => ({ ...prev, [nextRepo.path]: true }));
+        try {
+          const bundle = await api.getSummaryBundle(nextRepo.path);
+          if (projectIdRef.current === requestProjectId) {
+            if (bundle?.ok) {
+              setBundleMap((prev) => ({ ...prev, [nextRepo.path]: bundle }));
+            } else {
+              setBundleErrorMap((prev) => ({
+                ...prev,
+                [nextRepo.path]:
+                  bundle?.error || "Tiered summary sections unavailable; showing Full .md.",
+              }));
+            }
+          }
+        } catch (err) {
+          if (projectIdRef.current === requestProjectId) {
+            setBundleErrorMap((prev) => ({
+              ...prev,
+              [nextRepo.path]:
+                err instanceof Error
+                  ? err.message
+                  : "Tiered summary sections failed to load; showing Full .md.",
+            }));
+          }
+        } finally {
+          if (projectIdRef.current === requestProjectId) {
+            setLoadingBundlePaths((prev) => ({ ...prev, [nextRepo.path]: false }));
+          }
+        }
+      }
       toast({
         title: "Repository updated",
         description: `${nextRepo.name}-context.md rebuilt from local disk.`,
       });
     } catch (err) {
+      if (projectIdRef.current !== requestProjectId) return;
       toast({
         title: "Could not rebuild repository",
         description: err instanceof Error ? err.message : "Failed to rebuild context file.",
         variant: "destructive",
       });
     } finally {
-      setRefreshingPath(null);
+      if (projectIdRef.current === requestProjectId) {
+        setRefreshingPath(null);
+      }
     }
   };
 
   const handlePreviewRepo = async (repo: LocalCodeRepo) => {
-    if (typeof api?.getSummaryBundle === "function" && !bundleMap[repo.path]) {
-      void api.getSummaryBundle(repo.path).then((b) => {
-        if (b?.ok) setBundleMap((prev) => ({ ...prev, [repo.path]: b }));
-      }).catch(() => {});
+    if (!api) return;
+    const requestProjectId = projectId;
+    if (typeof api.getSummaryBundle === "function" && !bundleMap[repo.path]) {
+      setLoadingBundlePaths((prev) => ({ ...prev, [repo.path]: true }));
+      setBundleErrorMap((prev) => {
+        if (!(repo.path in prev)) return prev;
+        const next = { ...prev };
+        delete next[repo.path];
+        return next;
+      });
+      void api
+        .getSummaryBundle(repo.path)
+        .then((b) => {
+          if (projectIdRef.current !== requestProjectId) return;
+          if (b?.ok) {
+            setBundleMap((prev) => ({ ...prev, [repo.path]: b }));
+          } else {
+            setBundleErrorMap((prev) => ({
+              ...prev,
+              [repo.path]: b?.error || "Tiered summary sections unavailable; showing Full .md.",
+            }));
+          }
+        })
+        .catch((err) => {
+          if (projectIdRef.current !== requestProjectId) return;
+          setBundleErrorMap((prev) => ({
+            ...prev,
+            [repo.path]:
+              err instanceof Error
+                ? err.message
+                : "Tiered summary sections failed to load; showing Full .md.",
+          }));
+        })
+        .finally(() => {
+          if (projectIdRef.current !== requestProjectId) return;
+          setLoadingBundlePaths((prev) => ({ ...prev, [repo.path]: false }));
+        });
     }
     if (contextMap[repo.path]?.markdown) {
       setPreviewRepoPath(repo.path);
       return;
     }
     const fetched = await fetchContextForRepo(repo);
+    if (projectIdRef.current !== requestProjectId) return;
     if (fetched?.markdown) {
       setPreviewRepoPath(repo.path);
     } else {
@@ -686,11 +920,18 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
           if (!confirmRemove || !api) return;
           const targetId = confirmRemove.id;
           const targetPath = confirmRemove.path;
+          const targetProjectId = projectId;
           setConfirmRemove(null);
           void api
-            .removeRepo(targetId)
+            .removeRepo(targetId, targetProjectId)
             .then(() => {
+              if (projectIdRef.current !== targetProjectId) return;
               setContextMap((prev) => {
+                const next = { ...prev };
+                delete next[targetPath];
+                return next;
+              });
+              setBundleMap((prev) => {
                 const next = { ...prev };
                 delete next[targetPath];
                 return next;
@@ -700,9 +941,16 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
                 delete next[targetPath];
                 return next;
               });
+              setBundleErrorMap((prev) => {
+                const next = { ...prev };
+                delete next[targetPath];
+                return next;
+              });
+              setPreviewRepoPath((prev) => (prev === targetPath ? null : prev));
               return loadRepos();
             })
             .catch((err) => {
+              if (projectIdRef.current !== targetProjectId) return;
               toast({
                 title: "Could not remove repository",
                 description: err instanceof Error ? err.message : "Failed to remove repository.",
@@ -713,9 +961,12 @@ export default function CopilotCodePanel({ embedded = false }: { embedded?: bool
       />
 
       <SingleContextPreviewModal
+        repoKey={previewRepoPath}
         contextFile={previewRepoPath ? contextMap[previewRepoPath] ?? null : null}
         summaryBundle={previewRepoPath ? bundleMap[previewRepoPath] ?? null : null}
-        onClose={() => setPreviewRepoPath(null)}
+        loadingBundle={previewRepoPath !== null && Boolean(loadingBundlePaths[previewRepoPath])}
+        bundleError={previewRepoPath ? bundleErrorMap[previewRepoPath] ?? null : null}
+        onClose={handleClosePreview}
         onDownload={() => {
           const target = repos.find((r) => r.path === previewRepoPath);
           if (target) void handleDownloadRepo(target);
