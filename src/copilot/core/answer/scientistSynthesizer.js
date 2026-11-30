@@ -6,12 +6,16 @@ const path = require("path");
 const { classifyIntent, ROUTES } = require("../trigger/whenToCallRouter");
 const { getGitRegistry } = require("../okf/gitRegistry");
 const gitLocalAdapter = require("../../../helpers/connectors/gitLocalAdapter");
-const { createLocalCodeIndex, createLocalCodeIndexAsync } = require("../../rag/vectorlessCodeSearch");
+const {
+  createLocalCodeIndex,
+  createLocalCodeIndexAsync,
+} = require("../../rag/vectorlessCodeSearch");
 
 function parseBranchCompare(query) {
-  const m = /\b(?:compare|diff)\s+(?:branch\s+)?([a-z0-9_.\-/]+)\s+(?:with|to|against)\s+(?:branch\s+)?([a-z0-9_.\-/]+)/i.exec(
-    query
-  );
+  const m =
+    /\b(?:compare|diff)\s+(?:branch\s+)?([a-z0-9_.\-/]+)\s+(?:with|to|against)\s+(?:branch\s+)?([a-z0-9_.\-/]+)/i.exec(
+      query
+    );
   if (!m) return null;
   return { head: m[1], base: m[2] };
 }
@@ -97,7 +101,10 @@ function createScientistSynthesizer({
     const qLower = String(query || "").toLowerCase();
     for (const g of codeIndex.glossary || []) {
       const sp = g.spoken.toLowerCase();
-      if (sp.length >= 4 && (qLower.includes(sp) || g.mishearings.some((m) => qLower.includes(m.toLowerCase())))) {
+      if (
+        sp.length >= 4 &&
+        (qLower.includes(sp) || g.mishearings.some((m) => qLower.includes(m.toLowerCase())))
+      ) {
         searchQuery += ` ${g.target}`;
       }
     }
@@ -112,7 +119,12 @@ function createScientistSynthesizer({
       // Stage 2a: Exact symbol definitions (fixes exact identifier localization across large repos)
       const idents = String(query || "").match(/[A-Za-z_][A-Za-z0-9_]{3,}/g) || [];
       for (const idTok of idents) {
-        if (/^(?:where|what|which|when|does|defined|locate|located|handle|handles|exact|control|flow|files|with|from|this|that|about|system|module|feature|project)$/i.test(idTok)) continue;
+        if (
+          /^(?:where|what|which|when|does|defined|locate|located|handle|handles|exact|control|flow|files|with|from|this|that|about|system|module|feature|project)$/i.test(
+            idTok
+          )
+        )
+          continue;
         const symRes = tools.symbol(idTok, { limit: 6 });
         for (const m of symRes.matches || []) {
           if (m.symbol.toLowerCase() !== idTok.toLowerCase()) continue;
@@ -128,13 +140,15 @@ function createScientistSynthesizer({
             lineEnd: m.endLine || m.line || 1,
             score: m.symbol.toLowerCase() === idTok.toLowerCase() ? 250 : 120,
             matchedTerms: [m.symbol],
-            text: modObj?.markdown || `Symbol \`${m.symbol}\` (${m.kind}) at ${m.relPath}:L${m.line}`,
+            text:
+              modObj?.markdown || `Symbol \`${m.symbol}\` (${m.kind}) at ${m.relPath}:L${m.line}`,
           });
         }
       }
 
       // Stage 2b: Endpoint / IPC route lookup
-      const epTokens = String(query || "").match(/(?:\/[A-Za-z0-9_./{}-]{3,}|[a-z0-9_-]+:[a-z0-9_-]+)/gi) || [];
+      const epTokens =
+        String(query || "").match(/(?:\/[A-Za-z0-9_./{}-]{3,}|[a-z0-9_-]+:[a-z0-9_-]+)/gi) || [];
       for (const ep of epTokens) {
         const epRes = tools.endpoint(ep, { limit: 5 });
         for (const c of epRes.contracts || []) {
@@ -182,7 +196,9 @@ function createScientistSynthesizer({
 
     const isOverviewOnly =
       directHits.length === 0 &&
-      /\b(?:system overview|primary stack|architecture|what are the components|routing rules)\b/i.test(query) &&
+      /\b(?:system overview|primary stack|architecture|what are the components|routing rules)\b/i.test(
+        query
+      ) &&
       !/\b[a-z0-9_./-]+\.[a-z]{1,5}\b/i.test(query);
 
     let bm25Result = { hits: [], ms: 0 };
@@ -201,7 +217,10 @@ function createScientistSynthesizer({
       });
     } else {
       const bm25Need = Math.max(topK, topK - directHits.length + 2);
-      bm25Result = codeIndex.search(searchQuery, { topK: bm25Need, maxChunksPerFile: deep ? 2 : 1 });
+      bm25Result = codeIndex.search(searchQuery, {
+        topK: bm25Need,
+        maxChunksPerFile: deep ? 2 : 1,
+      });
     }
 
     codeHits.push(...directHits);
@@ -214,22 +233,22 @@ function createScientistSynthesizer({
     }
     if (codeHits.length > topK) codeHits.length = topK;
 
-    // On Deep path, enrich top hits with bounded Lstart-Lend slices + dependency closure
+    // The summary only says where to look: always read the real code of the top hits (bounded slices),
+    // and on the deep path read more of it plus the top file's direct dependencies.
     let deepSlices = [];
-    if (deep && codeHits.length > 0 && typeof codeIndex.readFileSlices === "function") {
-      const sliceReqs = codeHits.slice(0, 5).map((h) => ({
+    if (codeHits.length > 0 && typeof codeIndex.readFileSlices === "function") {
+      const sliceReqs = codeHits.slice(0, deep ? 5 : 3).map((h) => ({
         relPath: h.relPath,
         lineStart: h.lineStart,
         lineEnd: Math.max(h.lineEnd || h.lineStart, h.lineStart + 45),
       }));
-      // Add direct dependency closure neighbors if budget allows
       const topFile = codeHits[0]?.relPath;
-      if (topFile && codeIndex.graph?.outEdges?.has(topFile)) {
+      if (deep && topFile && codeIndex.graph?.outEdges?.has(topFile)) {
         for (const dep of [...codeIndex.graph.outEdges.get(topFile)].slice(0, 2)) {
           sliceReqs.push({ relPath: dep, lineStart: 1, lineEnd: 50 });
         }
       }
-      deepSlices = codeIndex.readFileSlices(sliceReqs, { maxTokens: 3200 });
+      deepSlices = codeIndex.readFileSlices(sliceReqs, { maxTokens: deep ? 3200 : 1800 });
     }
 
     const missingSymbols =
@@ -315,7 +334,9 @@ const FAST_PREVIEW_CHARS = 600;
 function extractExplicitIdentifiers(query) {
   const text = String(query ?? "");
   const found = new Set();
-  for (const m of text.matchAll(/\b[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+\b|\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b|\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b|\b[\w./-]+\.(?:js|jsx|ts|tsx|py|go|rs|java|kt|swift|rb|md|json|ya?ml|sql|sh)\b/g)) {
+  for (const m of text.matchAll(
+    /\b[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+\b|\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b|\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b|\b[\w./-]+\.(?:js|jsx|ts|tsx|py|go|rs|java|kt|swift|rb|md|json|ya?ml|sql|sh)\b/g
+  )) {
     found.add(m[0]);
   }
   return [...found];
@@ -341,7 +362,9 @@ function renderScientistReport({
   lines.push(`# Scientist Code & Repository Analysis`);
   lines.push(`- **Query**: \`${query}\``);
   lines.push(`- **Local Repository**: \`${repoDir}\``);
-  lines.push(`- **Active Branch**: \`${gitRegistry.activeBranch}\` (Local Branches Tracked: ${gitRegistry.branches.size})`);
+  lines.push(
+    `- **Active Branch**: \`${gitRegistry.activeBranch}\` (Local Branches Tracked: ${gitRegistry.branches.size})`
+  );
   lines.push(`- **Router Decision**: \`${intent.route}\` (${intent.tier}, ${intent.latencyMs}ms)`);
   lines.push(
     `- **Security & Efficiency Telemetry**: **Vector Calls: \`0\`** | **GitHub API Calls: \`0\`** | **Embedding Tokens: \`0\`** | **Query Time: \`${totalMs}ms\`**`
@@ -351,18 +374,24 @@ function renderScientistReport({
   lines.push(`## 1. Executive Ground Truth (Deterministic Local Git / OKF)`);
   if (gitFacts.length > 0) {
     for (const fact of gitFacts) {
-      lines.push(`- **${fact.type}** (\`${fact.id}\`, authority: ${fact.authority}): \`${JSON.stringify(fact.data)}\``);
+      lines.push(
+        `- **${fact.type}** (\`${fact.id}\`, authority: ${fact.authority}): \`${JSON.stringify(fact.data)}\``
+      );
     }
   } else {
     lines.push(`- **Active Branch**: \`${gitRegistry.activeBranch}\``);
-    lines.push(`- **Indexed Code Modules**: ${codeStats.codeModules} files (${codeStats.indexedDocuments} AST/MD units)`);
+    lines.push(
+      `- **Indexed Code Modules**: ${codeStats.codeModules} files (${codeStats.indexedDocuments} AST/MD units)`
+    );
   }
 
   if (branchComparison || commitMatches.length > 0) {
     lines.push("");
     lines.push(`## 2. Local Commit & Diff Decomposition`);
     if (branchComparison) {
-      lines.push(`### Branch Comparison: \`${branchComparison.base}\` ... \`${branchComparison.head}\``);
+      lines.push(
+        `### Branch Comparison: \`${branchComparison.base}\` ... \`${branchComparison.head}\``
+      );
       lines.push(
         `- **Files Changed**: ${branchComparison.stats.filesChanged} (Kept: ${branchComparison.stats.keptFiles}, Filtered Noise/Lockfiles: ${branchComparison.stats.droppedFiles.length})`
       );
@@ -391,15 +420,20 @@ function renderScientistReport({
     lines.push(`- No matching source code blocks found for query terms.`);
   } else {
     for (const hit of codeHits) {
-      lines.push(`### \`${hit.relPath}\` (${hit.type}, BM25 score: ${hit.score}, L${hit.lineStart}${hit.lineEnd ? `-L${hit.lineEnd}` : ""})`);
+      lines.push(
+        `### \`${hit.relPath}\` (${hit.type}, BM25 score: ${hit.score}, L${hit.lineStart}${hit.lineEnd ? `-L${hit.lineEnd}` : ""})`
+      );
       lines.push(`- Matched terms: \`${hit.matchedTerms.join("`, `")}\``);
-      const preview = hit.text.length > previewChars ? hit.text.slice(0, previewChars).trimEnd() + "\n..." : hit.text;
+      const preview =
+        hit.text.length > previewChars
+          ? hit.text.slice(0, previewChars).trimEnd() + "\n..."
+          : hit.text;
       lines.push("```markdown\n" + preview + "\n```");
     }
   }
 
   if (deepSlices.length > 0) {
-    lines.push("", `## 4. Deep Bounded File Slices`);
+    lines.push("", `## 4. Source Code Read From The Files`);
     for (const sl of deepSlices) {
       lines.push(`### \`${sl.relPath}\` (L${sl.lineStart}-L${sl.lineEnd})`);
       lines.push("```\n" + sl.text.slice(0, 2000) + "\n```");

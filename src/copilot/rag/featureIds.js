@@ -6,7 +6,11 @@ const os = require("os");
 const path = require("path");
 
 function repoSlugKey(absRoot) {
-  return crypto.createHash("sha256").update(path.resolve(String(absRoot || ""))).digest("hex").slice(0, 16);
+  return crypto
+    .createHash("sha256")
+    .update(path.resolve(String(absRoot || "")))
+    .digest("hex")
+    .slice(0, 16);
 }
 
 function loadFeatureIdState(cacheDir, absRoot) {
@@ -41,7 +45,9 @@ function computeFeatureInputHash(feature) {
     status: feature.status,
     desc: feature.description,
     files: (feature.files || []).map((f) => `${f.relPath}:${f.role}:${f.estTokens}:${f.dirty}`),
-    contracts: (feature.contracts || []).map((c) => `${c.method}:${c.normPath}:${c.callers?.length || 0}`),
+    contracts: (feature.contracts || []).map(
+      (c) => `${c.method}:${c.normPath}:${c.callers?.length || 0}`
+    ),
     docs: (feature.docs || []).map((d) => `${d.relPath}:${d.rules?.length || 0}`),
   });
   return crypto.createHash("sha256").update(payload).digest("hex").slice(0, 16);

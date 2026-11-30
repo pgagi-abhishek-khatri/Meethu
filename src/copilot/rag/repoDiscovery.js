@@ -36,12 +36,37 @@ const DEFAULT_IGNORE_DIRS = new Set([
 ]);
 
 const CORE_PRIORITY_DIRS = new Set([
-  "src", "app", "apps", "packages", "core", "server", "backend", "api",
-  "services", "helpers", "lib", "copilot", "main", "components", "rag", "okf",
+  "src",
+  "app",
+  "apps",
+  "packages",
+  "core",
+  "server",
+  "backend",
+  "api",
+  "services",
+  "helpers",
+  "lib",
+  "copilot",
+  "main",
+  "components",
+  "rag",
+  "okf",
 ]);
 const LOW_PRIORITY_DIRS = new Set([
-  "scripts", "test", "tests", "__tests__", "docs", "examples", "alembic",
-  "migrations", "locales", "i18n", "openwhispr-mobile", "android", "ios",
+  "scripts",
+  "test",
+  "tests",
+  "__tests__",
+  "docs",
+  "examples",
+  "alembic",
+  "migrations",
+  "locales",
+  "i18n",
+  "openwhispr-mobile",
+  "android",
+  "ios",
 ]);
 
 function dirPriorityTier(name, parentTier = 1) {
@@ -179,13 +204,17 @@ function parseGitmodules(repoRoot) {
         else if (kv[1] === "url") cur.url = sanitizeRemoteUrl(kv[2].trim());
       }
     }
-    return modules.filter((m) => m.path).map((m) => {
-      const subDir = path.join(repoRoot, m.path);
-      const initialized = fs.existsSync(path.join(subDir, ".git"));
-      const pinnedSha = gitSync(repoRoot, ["ls-tree", "HEAD", m.path])?.split(/\s+/)?.[2] || null;
-      const checkedOutSha = initialized ? gitSync(subDir, ["rev-parse", "--short", "HEAD"]) : null;
-      return { ...m, initialized, pinnedSha: pinnedSha?.slice(0, 8) || null, checkedOutSha };
-    });
+    return modules
+      .filter((m) => m.path)
+      .map((m) => {
+        const subDir = path.join(repoRoot, m.path);
+        const initialized = fs.existsSync(path.join(subDir, ".git"));
+        const pinnedSha = gitSync(repoRoot, ["ls-tree", "HEAD", m.path])?.split(/\s+/)?.[2] || null;
+        const checkedOutSha = initialized
+          ? gitSync(subDir, ["rev-parse", "--short", "HEAD"])
+          : null;
+        return { ...m, initialized, pinnedSha: pinnedSha?.slice(0, 8) || null, checkedOutSha };
+      });
   } catch {
     return [];
   }
@@ -197,7 +226,11 @@ function expandUntrackedDir(baseDir, relDir, outSet, cap = 500) {
   while (stack.length > 0 && added < cap) {
     const cur = stack.pop();
     let entries;
-    try { entries = fs.readdirSync(cur, { withFileTypes: true }); } catch { continue; }
+    try {
+      entries = fs.readdirSync(cur, { withFileTypes: true });
+    } catch {
+      continue;
+    }
     for (const ent of entries) {
       if (ent.isSymbolicLink() || DEFAULT_IGNORE_DIRS.has(ent.name)) continue;
       const full = path.join(cur, ent.name);
@@ -281,7 +314,8 @@ function collectGitMetadata(dir) {
   // Per-file last-changed commit revision & churn count (single deep git log pass)
   const fileLastRev = new Map();
   const fileCommitCount = new Map();
-  const revLog = gitSync(gitRoot, ["log", "-n", "3000", "--format=@@REV@@%h", "--name-only", "--"], 8000) || "";
+  const revLog =
+    gitSync(gitRoot, ["log", "-n", "3000", "--format=@@REV@@%h", "--name-only", "--"], 8000) || "";
   let curSha = null;
   for (const rawLine of revLog.split("\n")) {
     const line = rawLine.trim();
@@ -377,7 +411,9 @@ function detectWorkspacePackages(rootDir) {
 }
 
 function expandWorkspaceGlob(rootDir, pattern, ecosystem, addPkg) {
-  const clean = String(pattern || "").replace(/\/\*$/, "").replace(/^\.\//, "");
+  const clean = String(pattern || "")
+    .replace(/\/\*$/, "")
+    .replace(/^\.\//, "");
   if (!clean || clean.startsWith("!")) return;
   const target = path.join(rootDir, clean);
   if (pattern.endsWith("/*") || pattern.endsWith("/**")) {
@@ -444,10 +480,16 @@ function* discoverRepoSteps(
 ) {
   const absRoot = path.resolve(String(rootDir || ""));
   const absOut = outputDir ? path.resolve(String(outputDir)) : null;
-  const roots = [absRoot, ...(Array.isArray(extraRoots) ? extraRoots : []).map((r) => path.resolve(String(r)))].filter((r) =>
-    fs.existsSync(r)
+  const roots = [
+    absRoot,
+    ...(Array.isArray(extraRoots) ? extraRoots : []).map((r) => path.resolve(String(r))),
+  ].filter((r) => fs.existsSync(r));
+  const rawIncludeStrings = (Array.isArray(extraIncludes) ? extraIncludes : []).map((p) =>
+    String(p || "")
+      .replace(/\\/g, "/")
+      .replace(/^\.\//, "")
+      .replace(/^\/+/, "")
   );
-  const rawIncludeStrings = (Array.isArray(extraIncludes) ? extraIncludes : []).map((p) => String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, ""));
   const includeRules = rawIncludeStrings.map((p) => globToRegex(p)).filter(Boolean);
   const isExplicitlyIncluded = (relFromRoot, relFromComp, isDir) => {
     for (const inc of includeRules) {
@@ -460,7 +502,9 @@ function* discoverRepoSteps(
     }
     return false;
   };
-  const globalExcludeRules = (Array.isArray(extraExcludes) ? extraExcludes : []).map((p) => parseIgnoreFile(p)).flat();
+  const globalExcludeRules = (Array.isArray(extraExcludes) ? extraExcludes : [])
+    .map((p) => parseIgnoreFile(p))
+    .flat();
 
   const components = new Map(); // id -> component metadata
   const files = [];
@@ -479,19 +523,24 @@ function* discoverRepoSteps(
   const seenWorktrees = new Set();
   const seenDirInodes = new Set();
 
-  const absOutRel = absOut && absOut.startsWith(`${absRoot}${path.sep}`)
-    ? path.relative(absRoot, absOut).replace(/\\/g, "/")
-    : null;
+  const absOutRel =
+    absOut && absOut.startsWith(`${absRoot}${path.sep}`)
+      ? path.relative(absRoot, absOut).replace(/\\/g, "/")
+      : null;
 
   const registerComponent = (compDir, parentId = null, kind = "repo", customName = null) => {
     const absComp = path.resolve(compDir);
     const relFromRoot = path.relative(absRoot, absComp).replace(/\\/g, "/") || ".";
-    const id = relFromRoot === "." ? (path.basename(absComp) || "root") : relFromRoot;
+    const id = relFromRoot === "." ? path.basename(absComp) || "root" : relFromRoot;
     if (components.has(id)) return components.get(id);
     const gitMeta = collectGitMetadata(absComp);
     if (absOutRel && gitMeta.dirtyFiles?.size) {
       for (const df of [...gitMeta.dirtyFiles]) {
-        if (df === absOutRel || df.startsWith(`${absOutRel}/`) || df.startsWith(`${absOutRel}/`.replace(/^\.\//, ""))) {
+        if (
+          df === absOutRel ||
+          df.startsWith(`${absOutRel}/`) ||
+          df.startsWith(`${absOutRel}/`.replace(/^\.\//, ""))
+        ) {
           gitMeta.dirtyFiles.delete(df);
         }
       }
@@ -523,7 +572,11 @@ function* discoverRepoSteps(
 
   for (const r of roots) {
     const rootComp = registerComponent(r, null, "root");
-    const queues = [[{ dir: r, component: rootComp, rules: [...globalExcludeRules], tier: 1 }], [], []];
+    const queues = [
+      [{ dir: r, component: rootComp, rules: [...globalExcludeRules], tier: 1 }],
+      [],
+      [],
+    ];
 
     while (queues[0].length > 0 || queues[1].length > 0 || queues[2].length > 0) {
       const qIdx = queues[0].length > 0 ? 0 : queues[1].length > 0 ? 1 : 2;
@@ -539,7 +592,11 @@ function* discoverRepoSteps(
       try {
         const real = fs.realpathSync(dir);
         const st = fs.statSync(real);
-        if (real !== absRoot && !real.startsWith(`${absRoot}${path.sep}`) && !roots.some((rt) => real === rt || real.startsWith(`${rt}${path.sep}`))) {
+        if (
+          real !== absRoot &&
+          !real.startsWith(`${absRoot}${path.sep}`) &&
+          !roots.some((rt) => real === rt || real.startsWith(`${rt}${path.sep}`))
+        ) {
           coverage.outOfRootSymlinks += 1;
           continue;
         }
@@ -564,7 +621,11 @@ function* discoverRepoSteps(
         const isSubmodule = component.submodules?.some(
           (s) => path.resolve(component.absDir, s.path) === path.resolve(dir)
         );
-        activeComp = registerComponent(dir, component.id, isSubmodule ? "submodule" : "nested_repo");
+        activeComp = registerComponent(
+          dir,
+          component.id,
+          isSubmodule ? "submodule" : "nested_repo"
+        );
         rules = [...globalExcludeRules]; // reset ignore rules at repo boundary
       }
 
@@ -585,7 +646,11 @@ function* discoverRepoSteps(
       try {
         entries = fs.readdirSync(dir, { withFileTypes: true });
       } catch (err) {
-        coverage.failed.push({ relPath: path.relative(absRoot, dir).replace(/\\/g, "/") || ".", reason: err?.message || "readdir_failed", componentId: activeComp.id });
+        coverage.failed.push({
+          relPath: path.relative(absRoot, dir).replace(/\\/g, "/") || ".",
+          reason: err?.message || "readdir_failed",
+          componentId: activeComp.id,
+        });
         continue;
       }
       entries.sort((a, b) => a.name.localeCompare(b.name));
@@ -601,13 +666,20 @@ function* discoverRepoSteps(
           if (entry.isSymbolicLink()) {
             try {
               const real = fs.realpathSync(fullPath);
-              if (!real.startsWith(`${absRoot}${path.sep}`) && !roots.some((rt) => real.startsWith(`${rt}${path.sep}`))) {
+              if (
+                !real.startsWith(`${absRoot}${path.sep}`) &&
+                !roots.some((rt) => real.startsWith(`${rt}${path.sep}`))
+              ) {
                 coverage.outOfRootSymlinks += 1;
                 continue;
               }
               isDir = fs.statSync(real).isDirectory();
             } catch {
-              coverage.failed.push({ relPath: relFromRoot, reason: "broken_symlink", componentId: activeComp.id });
+              coverage.failed.push({
+                relPath: relFromRoot,
+                reason: "broken_symlink",
+                componentId: activeComp.id,
+              });
               continue;
             }
           }
@@ -641,7 +713,9 @@ function* discoverRepoSteps(
               component: activeComp,
               rules: nextRules,
               tier: subTier,
-              rescuedByInclude: Boolean(frame.rescuedByInclude || (wouldExclude && explicitlyIncluded)),
+              rescuedByInclude: Boolean(
+                frame.rescuedByInclude || (wouldExclude && explicitlyIncluded)
+              ),
             });
             continue;
           }
@@ -654,10 +728,18 @@ function* discoverRepoSteps(
         }
 
         // Secret deny-list BEFORE ignore/read checks
-        if (isSecretFilePath(relFromRoot, extraSecretPatterns) || isSecretFilePath(relFromComp, extraSecretPatterns)) {
+        if (
+          isSecretFilePath(relFromRoot, extraSecretPatterns) ||
+          isSecretFilePath(relFromComp, extraSecretPatterns)
+        ) {
           coverage.filesFound += 1;
           coverage.secretsNotRead.push({ relPath: relFromRoot, componentId: activeComp.id });
-          coverage.skipped.push({ relPath: relFromRoot, reason: "secret_denied", kind: "secret", componentId: activeComp.id });
+          coverage.skipped.push({
+            relPath: relFromRoot,
+            reason: "secret_denied",
+            kind: "secret",
+            componentId: activeComp.id,
+          });
           continue;
         }
 
@@ -677,13 +759,22 @@ function* discoverRepoSteps(
         try {
           stat = fs.statSync(fullPath);
         } catch (err) {
-          coverage.failed.push({ relPath: relFromRoot, reason: err?.message || "stat_failed", componentId: activeComp.id });
+          coverage.failed.push({
+            relPath: relFromRoot,
+            reason: err?.message || "stat_failed",
+            componentId: activeComp.id,
+          });
           continue;
         }
 
         const specialKind = classifySpecialFile(relFromComp, stat.size, { extraSecretPatterns });
         if (files.length >= maxFiles && specialKind !== "lockfile" && specialKind !== "config") {
-          coverage.skipped.push({ relPath: relFromRoot, reason: "max_files_cap", kind: specialKind, componentId: activeComp.id });
+          coverage.skipped.push({
+            relPath: relFromRoot,
+            reason: "max_files_cap",
+            kind: specialKind,
+            componentId: activeComp.id,
+          });
           continue;
         }
 
@@ -726,7 +817,9 @@ function* discoverRepoSteps(
       .filter((other) => comp.relDir === "." || other.relDir.startsWith(`${comp.relDir}/`))
       .map((other) => `${other.relDir}/`);
     for (const df of [...comp.dirtyFiles]) {
-      const cleanDf = String(df || "").replace(/\\/g, "/").replace(/^\.\//, "");
+      const cleanDf = String(df || "")
+        .replace(/\\/g, "/")
+        .replace(/^\.\//, "");
       const inChild = childPrefixes.some((pfx) => cleanDf.startsWith(pfx));
       const inOut = absOutRel && (cleanDf === absOutRel || cleanDf.startsWith(`${absOutRel}/`));
       const firstSeg = cleanDf.split("/")[0];

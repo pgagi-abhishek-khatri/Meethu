@@ -21,7 +21,9 @@ const build = (targetTokens) =>
     features,
     accountedTotal: 3000,
     totalDiscovered: 3000,
-    keyFacts: [{ text: "Refunds cannot exceed the original charge amount in any case", fid: "F03" }],
+    keyFacts: [
+      { text: "Refunds cannot exceed the original charge amount in any case", fid: "F03" },
+    ],
     vocabulary: ["refund", "charge", "tenant", "invoice"],
     targetTokens,
     failOnCap: false,
@@ -29,7 +31,10 @@ const build = (targetTokens) =>
 
 test("the card honours router_target instead of only the hard cap", () => {
   const card = build(1200);
-  assert.ok(countTokens(card.markdown) <= 1200 * 1.1, `card is ${countTokens(card.markdown)} tokens`);
+  assert.ok(
+    countTokens(card.markdown) <= 1200 * 1.1,
+    `card is ${countTokens(card.markdown)} tokens`
+  );
 });
 
 test("key facts survive a feature-heavy repo", () => {

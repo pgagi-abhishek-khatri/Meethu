@@ -3,7 +3,10 @@ import type { MeetingLedger, MeetingLedgerItem } from "./copilotApi";
 
 type Tone = "panel" | "window"; // the control panel's theme, or the copilot window's dark one
 
-const SECTIONS: { key: "requirements" | "decisions" | "commitments" | "openIssues"; label: string }[] = [
+const SECTIONS: {
+  key: "requirements" | "decisions" | "commitments" | "openIssues";
+  label: string;
+}[] = [
   { key: "requirements", label: "Requirements" },
   { key: "decisions", label: "Decisions" },
   { key: "commitments", label: "Commitments" },
@@ -37,7 +40,15 @@ function Items({ items, tone }: { items: MeetingLedgerItem[]; tone: Tone }) {
   );
 }
 
-function Ledger({ ledger, tone, defaultOpen }: { ledger: MeetingLedger; tone: Tone; defaultOpen: boolean }) {
+function Ledger({
+  ledger,
+  tone,
+  defaultOpen,
+}: {
+  ledger: MeetingLedger;
+  tone: Tone;
+  defaultOpen: boolean;
+}) {
   const st = STYLE[tone];
   return (
     <details open={defaultOpen} className={`${st.card} px-3 py-2`}>
@@ -52,7 +63,9 @@ function Ledger({ ledger, tone, defaultOpen }: { ledger: MeetingLedger; tone: To
       {SECTIONS.map(({ key, label }) =>
         ledger[key]?.length ? (
           <div key={key} className="mt-1.5">
-            <div className={`text-[10px] font-semibold uppercase tracking-wide ${st.muted}`}>{label}</div>
+            <div className={`text-[10px] font-semibold uppercase tracking-wide ${st.muted}`}>
+              {label}
+            </div>
             <Items items={ledger[key]} tone={tone} />
           </div>
         ) : null
@@ -92,7 +105,8 @@ export default function MeetingIntelligence({ tone = "panel" }: { tone?: Tone })
       {!failed && ledgers === null && <p className={st.muted}>Loading…</p>}
       {!failed && ledgers?.length === 0 && (
         <p className={st.muted}>
-          No past meetings yet. Decisions, commitments and open issues appear here after a meeting ends.
+          No past meetings yet. Decisions, commitments and open issues appear here after a meeting
+          ends.
         </p>
       )}
       {ledgers?.map((l, i) => (

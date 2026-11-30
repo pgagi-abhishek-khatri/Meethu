@@ -8,7 +8,9 @@ const DUPLICATE_JACCARD = 0.85;
 const PER_SECTION = 2;
 
 const SMALL = new Set(
-  "the and for are but not you your what which when where why how does did this that these those with from into about per has have was were will can its our their there here than then also any all".split(" ")
+  "the and for are but not you your what which when where why how does did this that these those with from into about per has have was were will can its our their there here than then also any all".split(
+    " "
+  )
 );
 
 const words = (text) =>
@@ -18,7 +20,9 @@ const words = (text) =>
     .split(" ")
     .filter(Boolean);
 
-const queryTerms = (query) => [...new Set(words(query).filter((w) => w.length >= 3 && !SMALL.has(w)))];
+const queryTerms = (query) => [
+  ...new Set(words(query).filter((w) => w.length >= 3 && !SMALL.has(w))),
+];
 
 function jaccard(a, b) {
   if (!a.size || !b.size) return 0;

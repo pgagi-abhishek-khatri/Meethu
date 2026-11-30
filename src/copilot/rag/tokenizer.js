@@ -12,7 +12,8 @@ try {
   encodeFn = null;
 }
 
-const SUBWORD_RE = /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}{1,7}| ?\p{N}{1,3}| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
+const SUBWORD_RE =
+  /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}{1,7}| ?\p{N}{1,3}| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
 
 function countTokens(text) {
   const s = String(text ?? "");

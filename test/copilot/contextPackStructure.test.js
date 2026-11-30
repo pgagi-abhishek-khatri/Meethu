@@ -3,11 +3,17 @@ const assert = require("node:assert/strict");
 const { buildAnswerMessages } = require("../../src/copilot/core/answer/contextPack");
 const { ANSWER_BUDGET } = require("../../src/copilot/config/budgets");
 
-const base = { deliverable: "quick_answer", focus: "OTHER-1: what is the refund rule?", meeting: { title: "Sync" }, transcript: [] };
+const base = {
+  deliverable: "quick_answer",
+  focus: "OTHER-1: what is the refund rule?",
+  meeting: { title: "Sync" },
+  transcript: [],
+};
 const build = (extra = {}) => buildAnswerMessages({ ...base, ...extra });
 const userOf = (extra) => build(extra)[1].content;
 
-const PASSAGES = "[plans.md · p.1 · built]\nRefunds within 14 days.\n\n[other.md · Refund]\nGold costs 99 dollars.\n\n[PRECEDENCE REMINDER: trust the built spec.]";
+const PASSAGES =
+  "[plans.md · p.1 · built]\nRefunds within 14 days.\n\n[other.md · Refund]\nGold costs 99 dollars.\n\n[PRECEDENCE REMINDER: trust the built spec.]";
 
 test("passage headers get stable ids S1, S2 in order; reminders are not passages", () => {
   const u = userOf({ passages: PASSAGES });
@@ -15,7 +21,11 @@ test("passage headers get stable ids S1, S2 in order; reminders are not passages
   assert.match(u, /\[S2 · other\.md · Refund\]/);
   assert.doesNotMatch(u, /\[S3/);
   assert.match(u, /\[PRECEDENCE REMINDER/);
-  assert.equal(userOf({ passages: PASSAGES }), userOf({ passages: PASSAGES }), "same input, same ids");
+  assert.equal(
+    userOf({ passages: PASSAGES }),
+    userOf({ passages: PASSAGES }),
+    "same input, same ids"
+  );
 });
 
 test("the system prompt asks for tags and NEED only when passages were numbered", () => {
@@ -53,9 +63,16 @@ test("a block within budget is left as it is, with no marker", () => {
 });
 
 test("catalog and repo card come before the user's instructions and behavior", () => {
-  const u = userOf({ catalog: "CATALOG", repoCard: "REPOCARD", instructions: "INSTR", behavior: "BEHAV" });
+  const u = userOf({
+    catalog: "CATALOG",
+    repoCard: "REPOCARD",
+    instructions: "INSTR",
+    behavior: "BEHAV",
+  });
   const at = (s) => u.indexOf(s);
-  assert.ok(at("CATALOG") < at("REPOCARD") && at("REPOCARD") < at("INSTR") && at("INSTR") < at("BEHAV"));
+  assert.ok(
+    at("CATALOG") < at("REPOCARD") && at("REPOCARD") < at("INSTR") && at("INSTR") < at("BEHAV")
+  );
 });
 
 test("changing the behavior guide leaves everything before it byte-identical (cache prefix)", () => {
@@ -69,7 +86,7 @@ test("changing the behavior guide leaves everything before it byte-identical (ca
 test("past-meeting memory sits in its own tag after the passages and before the meeting so far", () => {
   const u = userOf({
     passages: PASSAGES,
-    meetingMemory: "Past meetings (newest first)\n- 2026-11-24 \"Kickoff\": Go with the annual plan",
+    meetingMemory: 'Past meetings (newest first)\n- 2026-11-24 "Kickoff": Go with the annual plan',
     summary: "so far",
   });
   assert.match(u, /<past_meetings>\nPast meetings[\s\S]*annual plan\n<\/past_meetings>/);
@@ -79,7 +96,9 @@ test("past-meeting memory sits in its own tag after the passages and before the 
 });
 
 test("past-meeting memory is held to its own budget", () => {
-  const u = userOf({ meetingMemory: "Past meetings. " + "x".repeat(ANSWER_BUDGET.meetingMemory * 2) });
+  const u = userOf({
+    meetingMemory: "Past meetings. " + "x".repeat(ANSWER_BUDGET.meetingMemory * 2),
+  });
   const body = /<past_meetings>\n([\s\S]*?)\n<\/past_meetings>/.exec(u)[1];
   assert.ok(body.length <= ANSWER_BUDGET.meetingMemory);
 });

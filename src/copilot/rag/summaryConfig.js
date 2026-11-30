@@ -36,7 +36,9 @@ const DEFAULT_CONFIG = {
 // Minimal deterministic YAML subset parser (handles flat/nested maps, inline arrays [a, b], and bullet lists).
 function parseSimpleYaml(text) {
   const result = {};
-  const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = String(text || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
   const stack = [{ indent: -1, obj: result, key: null }];
 
   const parseScalar = (val) => {
@@ -45,7 +47,8 @@ function parseSimpleYaml(text) {
     if (v === "true") return true;
     if (v === "false") return false;
     if (/^-?\d+(?:\.\d+)?$/.test(v)) return Number(v);
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))
+      return v.slice(1, -1);
     if (v.startsWith("[") && v.endsWith("]")) {
       return v
         .slice(1, -1)
@@ -79,7 +82,11 @@ function parseSimpleYaml(text) {
       const itemVal = parseScalar(trimmed.slice(2));
       if (Array.isArray(parent.obj)) {
         parent.obj.push(itemVal);
-      } else if (!Array.isArray(parent.obj) && stack.length > 1 && Object.keys(parent.obj).length === 0) {
+      } else if (
+        !Array.isArray(parent.obj) &&
+        stack.length > 1 &&
+        Object.keys(parent.obj).length === 0
+      ) {
         // Convert empty nested map to array when first child is a YAML bullet (`key:\n  - val`)
         const holder = stack[stack.length - 2];
         const arr = [itemVal];
@@ -94,7 +101,10 @@ function parseSimpleYaml(text) {
 
     const colon = trimmed.indexOf(":");
     if (colon <= 0) continue;
-    const key = trimmed.slice(0, colon).trim().replace(/^['"]|['"]$/g, "");
+    const key = trimmed
+      .slice(0, colon)
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
     const rest = trimmed.slice(colon + 1).trim();
 
     if (!rest) {

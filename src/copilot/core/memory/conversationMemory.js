@@ -4,7 +4,8 @@
 const MAX_QUERY_CHARS = 320;
 const MAX_PREVIOUS_CHARS = 200;
 
-const REFERENCE = /\b(?:it|its|it's|that|this|they|them|their|those|these|there|the\s+(?:other|same)\s+one|same)\b/i;
+const REFERENCE =
+  /\b(?:it|its|it's|that|this|they|them|their|those|these|there|the\s+(?:other|same)\s+one|same)\b/i;
 const OPENER = /^\s*(?:(?:and|also|but|so)\b|(?:what|how)\s+about\b|why\b|then\b)/i;
 const STRIP_SPEAKER = /^\s*(?:USER|OTHER-?\d*|NEARBY-?\d*)\s*:\s*/i;
 
@@ -23,7 +24,10 @@ function contextualizeQuery({ query, threadTurns = [] } = {}) {
   const original = String(query ?? "");
   const prev = [...(threadTurns || [])].reverse().find((t) => t && (t.question || t.title));
   if (!prev || !isFollowUp(original)) return { query: original, rewritten: false };
-  const basis = String(prev.question || prev.title).replace(/\s+/g, " ").trim().slice(0, MAX_PREVIOUS_CHARS);
+  const basis = String(prev.question || prev.title)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_PREVIOUS_CHARS);
   const own = original.replace(STRIP_SPEAKER, "").replace(/\s+/g, " ").trim();
   return { query: `${basis} ${own}`.slice(0, MAX_QUERY_CHARS), rewritten: true, basis };
 }

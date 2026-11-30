@@ -149,7 +149,10 @@ export default function CopilotSettingsTab({ embedded = false }: { embedded?: bo
               max={100}
               value={Math.round(s.opacity * 100)}
               onChange={(e) => {
-                const opacity = Math.min(1, Math.max(0.3, Math.round(Number(e.target.value)) / 100));
+                const opacity = Math.min(
+                  1,
+                  Math.max(0.3, Math.round(Number(e.target.value)) / 100)
+                );
                 update({ opacity });
               }}
               className="w-36 accent-primary cursor-pointer"
@@ -158,9 +161,7 @@ export default function CopilotSettingsTab({ embedded = false }: { embedded?: bo
           <SettingsRow label="Solid only on hover or when a card arrives">
             <Toggle
               checked={s.fadeWhenIdle}
-              onChange={(fadeWhenIdle) =>
-                update({ fadeWhenIdle, opacity: fadeWhenIdle ? 0.5 : 1 })
-              }
+              onChange={(fadeWhenIdle) => update({ fadeWhenIdle, opacity: fadeWhenIdle ? 0.5 : 1 })}
             />
           </SettingsRow>
         </SettingsGroup>

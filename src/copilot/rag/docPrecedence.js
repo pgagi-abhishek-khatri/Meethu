@@ -55,12 +55,14 @@ const monthIndex = (m) => MONTHS.findIndex((x) => x.startsWith(m.toLowerCase().s
 function findDate(text) {
   const s = String(text ?? "");
   const iso = /\b(20\d\d)-(\d\d)-(\d\d)\b/.exec(s);
-  const dmy = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_RE})[a-z]*\\.?,?\\s+(20\\d\\d)\\b`, "i").exec(
-    s
-  );
-  const mdy = new RegExp(`\\b(${MONTH_RE})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)\\b`, "i").exec(
-    s
-  );
+  const dmy = new RegExp(
+    `\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_RE})[a-z]*\\.?,?\\s+(20\\d\\d)\\b`,
+    "i"
+  ).exec(s);
+  const mdy = new RegExp(
+    `\\b(${MONTH_RE})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)\\b`,
+    "i"
+  ).exec(s);
   const my = new RegExp(`\\b(${MONTH_RE})[a-z]*\\.?,?\\s+(20\\d\\d)\\b`, "i").exec(s);
   const found = [
     iso && { at: iso.index, t: Date.UTC(+iso[1], +iso[2] - 1, +iso[3]), day: true },
@@ -119,8 +121,7 @@ function precedenceOrder(rows) {
     .map((row) => ({ name: row.name, ...docStanding(row) }))
     .filter((s) => s.rank != null)
     .sort(
-      (a, b) =>
-        b.rank - a.rank || (b.date ?? 0) - (a.date ?? 0) || (b.phase ?? 0) - (a.phase ?? 0)
+      (a, b) => b.rank - a.rank || (b.date ?? 0) - (a.date ?? 0) || (b.phase ?? 0) - (a.phase ?? 0)
     );
 }
 
@@ -131,13 +132,7 @@ function standingMap(rows) {
 }
 
 const describe = (s) =>
-  [
-    s.phase ? `phase ${s.phase}` : null,
-    s.label,
-    s.dateText || null,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  [s.phase ? `phase ${s.phase}` : null, s.label, s.dateText || null].filter(Boolean).join(", ");
 
 // The short tag that follows a passage's file name: "what was built, 28 Sep 2026".
 const passageTag = (s) => (s ? describe(s) : "");
@@ -155,4 +150,12 @@ function precedenceNote(standings) {
   );
 }
 
-module.exports = { KINDS, docStanding, precedenceOrder, standingMap, precedenceNote, passageTag, findDate };
+module.exports = {
+  KINDS,
+  docStanding,
+  precedenceOrder,
+  standingMap,
+  precedenceNote,
+  passageTag,
+  findDate,
+};

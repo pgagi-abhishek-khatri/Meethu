@@ -21,7 +21,13 @@ test("parseAnswer: narration before TITLE (web search) is dropped", () => {
   const a = parseAnswer(
     "I'll search for the current rule.\nLet me check.\n\nTITLE: Rule\nBody here.\nCONFIDENCE: high"
   );
-  assert.deepEqual(a, { title: "Rule", body: "Body here.", confidence: "high", followups: [], gaps: [] });
+  assert.deepEqual(a, {
+    title: "Rule",
+    body: "Body here.",
+    confidence: "high",
+    followups: [],
+    gaps: [],
+  });
   assert.equal(parseAnswer("Still searching…").body, "Still searching…"); // nothing to cut yet
 });
 
@@ -73,7 +79,7 @@ test("context pack: order, window and budgets", () => {
     focus: "OTHER-2: what is RAG?",
   });
   assert.equal(sys.role, "system");
-  assert.match(sys.content, /Explain the term/);
+  assert.match(sys.content, /Explain it so someone who does not know the project/);
   assert.match(sys.content, /Web search is on/);
   assert.match(sys.content, /CONFIDENCE: <high\|medium\|low>/);
   const u = user.content;
@@ -240,8 +246,8 @@ test("runner: card events, confidence defaults to low, cancel is silent afterwar
   assert.equal(await h2.done, null);
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_cancel"]
-  ); // never shown (proactive, no words yet); no error event after a cancel
+    ["card_start", "card_cancel"]
+  ); // shown at once as "working"; no error event after a cancel
   void release;
 });
 
@@ -293,9 +299,9 @@ test("runner: a proactive SKIP shows no card; an asked one never skips; web card
     .done;
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_skip"]
+    ["card_start", "card_skip"]
   );
-  assert.equal(events[0].shown, false);
+  assert.equal(events.at(-1).shown, true); // stays as a one-line "skipped: <reason>"
   assert.equal(r.skipped, true);
 
   events.length = 0;
@@ -444,12 +450,12 @@ test("narration running straight into TITLE on the same line is cut", () => {
   assert.equal(a.confidence, "medium");
 });
 
-test("parseAnswer: FOLLOWUPS become chips, never body; partial line stays hidden; glued TITLE is cut", () => {
+test("parseAnswer: a FOLLOWUPS line is never body and never shown; partial line stays hidden; glued TITLE is cut", () => {
   const a = parseAnswer(
     "TITLE: Rank\n- r=8 is common\n- alpha 2x rank\nFOLLOWUPS: Which layers? | What about QLoRA?\nCONFIDENCE: high"
   );
   assert.equal(a.body, "- r=8 is common\n- alpha 2x rank");
-  assert.deepEqual(a.followups, ["Which layers?", "What about QLoRA?"]);
+  assert.deepEqual(a.followups, [], "follow-up questions are no longer offered");
   assert.equal(parseAnswer("TITLE: X\n- a\nFOLLOW").body, "- a");
   assert.equal(parseAnswer("TITLE: X\n- a\nFOLLOWUPS: Which la").body, "- a");
   assert.equal(
@@ -494,9 +500,9 @@ test("runner: a proactive card never shows a SKIP prefix, and a late SKIP remove
   }).done;
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_skip"]
+    ["card_start", "card_skip"]
   );
-  assert.equal(events[0].shown, false);
+  assert.equal(events.at(-1).shown, true); // stays as a one-line "skipped: <reason>"
 
   // A card that streamed and then came back empty is taken away again (the window removes it on card_skip/error).
   events.length = 0;
@@ -544,28 +550,27 @@ test("runner: a streamed proactive card cut off by the token cap stays, marked t
   assert.equal(r.skipped, true);
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_skip"]
+    ["card_start", "card_skip"]
   );
 });
 
-test("parseAnswer: GAPS line gives up to 2 questions and stays out of the body", () => {
+test("parseAnswer: a stray GAPS line is dropped, never shown as body or as questions", () => {
   const a = parseAnswer("TITLE: x\n- a\nGAPS: Which plan? | By when? | Third one?");
-  assert.deepEqual(a.gaps, ["Which plan?", "By when?"]);
+  assert.deepEqual(a.gaps, []);
   assert.equal(a.body, "- a");
   assert.equal(parseAnswer("TITLE: x\n- a\nGA").body, "- a");
   assert.equal(parseAnswer("TITLE: x\n- a\nGAPS: Which pl").body, "- a");
   assert.deepEqual(parseAnswer("TITLE: x\n- a").gaps, []);
 });
 
-test("buildSystemPrompt: gap_questions says not to answer; skip rule covers repeats", () => {
+test("buildSystemPrompt: never asks for questions back (FOLLOWUPS / GAPS); skip rule covers repeats", () => {
   const { buildSystemPrompt } = require("../../src/copilot/prompts/main");
-  const p = buildSystemPrompt({ deliverable: "gap_questions" });
-  assert.match(p, /Do not answer\. Name what is missing/);
-  assert.match(p, /GAPS: <question> \| <question>/);
+  const p = buildSystemPrompt({ deliverable: "quick_answer" });
+  assert.doesNotMatch(p, /GAPS|FOLLOWUPS|Do not answer\. Name what is missing/);
   assert.match(p, /Earlier cards/);
 });
 
-test("runner: guarantees completed sentences and properly punctuated followups and gaps", async () => {
+test("runner: guarantees completed sentences in the body; questions back are dropped", async () => {
   const events = [];
   const mk = (text) =>
     createAnswerRunner({ model: async () => ({ text, sources: [] }), emit: (e) => events.push(e) });
@@ -576,17 +581,22 @@ FOLLOWUPS: What is current latency | Can we scale
 GAPS: Which region is affected: | What tier is this.
 CONFIDENCE: high`;
   const card = await mk(text).run({ id: "sc1", proactive: false, focus: "f", context: {} }).done;
-  assert.equal(
-    card.body,
-    "- Service is operating within normal thresholds.\n- Latency improved."
-  );
-  assert.deepEqual(card.followups, [
-    "What is current latency?",
-    "Can we scale?",
-  ]);
-  assert.deepEqual(card.gaps, [
-    "Which region is affected?",
-    "What tier is this?",
-  ]);
+  assert.equal(card.body, "- Service is operating within normal thresholds.\n- Latency improved.");
+  assert.deepEqual(card.followups, []);
+  assert.deepEqual(card.gaps, []);
 });
 
+test("parseAnswer: grouped tags count as each passage, and a looping answer is cut at 9 bullets", () => {
+  const a = parseAnswer(
+    "TITLE: Plan\n- Builds on the logs [S1, S4].\n- Then this [S2][S3]\n" +
+      Array.from({ length: 30 }, (_, i) => `- loop ${i}`).join("\n") +
+      "\nCONFIDENCE: high"
+  );
+  assert.equal(a.body.split("\n").length, 9);
+  assert.equal(a.body.split("\n")[0], "- Builds on the logs.");
+  assert.deepEqual(a.bulletSources.slice(0, 2), [
+    ["S1", "S4"],
+    ["S2", "S3"],
+  ]);
+  assert.equal(a.confidence, "high");
+});

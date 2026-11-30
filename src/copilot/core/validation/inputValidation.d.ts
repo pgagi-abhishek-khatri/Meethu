@@ -2,7 +2,8 @@ export interface ValidationResult {
   valid: boolean;
   kind?: "question" | "sentence";
   formattedText?: string;
-  reason?: "empty" | "too_short" | "filler_only" | "irrelevant" | "incomplete" | "incorrect_structure";
+  reason?:
+    "empty" | "too_short" | "filler_only" | "irrelevant" | "incomplete" | "incorrect_structure";
   message?: string;
 }
 

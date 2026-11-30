@@ -34,7 +34,10 @@ const KIND_PRIORITY = {
   event: 28,
 };
 
-function buildSymbolIndex(modules = [], { contracts = [], flags = [], graph = null, maxSymbols = Infinity } = {}) {
+function buildSymbolIndex(
+  modules = [],
+  { contracts = [], flags = [], graph = null, maxSymbols = Infinity } = {}
+) {
   const entries = [];
   const seen = new Set();
 
@@ -54,12 +57,26 @@ function buildSymbolIndex(modules = [], { contracts = [], flags = [], graph = nu
 
     for (const c of s.classes || []) {
       if (c.exported !== false) {
-        push(c.name, c.kind || "class", mod.relPath, c.line, c.endLine || c.line, (KIND_PRIORITY[c.kind] || KIND_PRIORITY.class) + modScore);
+        push(
+          c.name,
+          c.kind || "class",
+          mod.relPath,
+          c.line,
+          c.endLine || c.line,
+          (KIND_PRIORITY[c.kind] || KIND_PRIORITY.class) + modScore
+        );
       }
     }
     for (const t of s.types || []) {
       if (t.exported !== false) {
-        push(t.name, t.kind || "type", mod.relPath, t.line, t.endLine || t.line, (KIND_PRIORITY[t.kind] || KIND_PRIORITY.type) + modScore);
+        push(
+          t.name,
+          t.kind || "type",
+          mod.relPath,
+          t.line,
+          t.endLine || t.line,
+          (KIND_PRIORITY[t.kind] || KIND_PRIORITY.type) + modScore
+        );
       }
     }
     for (const f of s.functions || []) {
@@ -70,20 +87,45 @@ function buildSymbolIndex(modules = [], { contracts = [], flags = [], graph = nu
     }
     for (const k of s.constants || []) {
       if (k.exported !== false) {
-        push(k.name, "constant", mod.relPath, k.line, k.endLine || k.line, KIND_PRIORITY.constant + modScore);
+        push(
+          k.name,
+          "constant",
+          mod.relPath,
+          k.line,
+          k.endLine || k.line,
+          KIND_PRIORITY.constant + modScore
+        );
       }
     }
-    const evList = (s.talksTo?.eventEntries && s.talksTo.eventEntries.length > 0) ? s.talksTo.eventEntries : (s.talksTo?.events || []);
+    const evList =
+      s.talksTo?.eventEntries && s.talksTo.eventEntries.length > 0
+        ? s.talksTo.eventEntries
+        : s.talksTo?.events || [];
     for (const ev of evList) {
       const evName = typeof ev === "string" ? ev : ev?.name;
       const evLine = typeof ev === "object" && ev?.line ? ev.line : 1;
-      if (evName) push(evName, "event", mod.relPath, evLine, evLine, KIND_PRIORITY.event + Math.floor(modScore / 2));
+      if (evName)
+        push(
+          evName,
+          "event",
+          mod.relPath,
+          evLine,
+          evLine,
+          KIND_PRIORITY.event + Math.floor(modScore / 2)
+        );
     }
   }
 
   for (const c of contracts) {
     if (c.path && c.handlerFile) {
-      push(`${c.method || "RPC"} ${c.path}`, "route", c.handlerFile, c.handlerLine || 1, c.handlerLine || 1, KIND_PRIORITY.route + 20);
+      push(
+        `${c.method || "RPC"} ${c.path}`,
+        "route",
+        c.handlerFile,
+        c.handlerLine || 1,
+        c.handlerLine || 1,
+        KIND_PRIORITY.route + 20
+      );
     }
   }
 
@@ -95,7 +137,12 @@ function buildSymbolIndex(modules = [], { contracts = [], flags = [], graph = nu
 
   // Sort by priority descending first so budgeted trimming preserves high-value symbols across A-Z,
   // with alphabetical tie-breaking for determinism.
-  entries.sort((a, b) => b.priority - a.priority || a.symbol.localeCompare(b.symbol) || a.relPath.localeCompare(b.relPath));
+  entries.sort(
+    (a, b) =>
+      b.priority - a.priority ||
+      a.symbol.localeCompare(b.symbol) ||
+      a.relPath.localeCompare(b.relPath)
+  );
   if (Number.isFinite(maxSymbols)) {
     const sliced = entries.slice(0, maxSymbols);
     sliced.totalDiscovered = entries.length;

@@ -7,6 +7,7 @@
 //     runs only marks the scheduler dirty (one follow-up call), nothing is queued per segment
 // Pure apart from the injected clock and timers, so it is tested with a fake clock.
 const { questionish } = require("../transcript/utterances");
+const { looksUnfinished, isHoldingReply } = require("../transcript/turnShape");
 
 // Latency budget (docs/copilot/LATENCY_1S_PLAN.md, Phase 1): a FINAL already lands at a pause (Soniox endpoint,
 // or its 4 s finalize during long speech), so these waits only batch what arrives together. The old values
@@ -23,6 +24,9 @@ const DEFAULT_TRIGGER_CONFIG = {
   turnGapMs: 600, // quiet time (no partial or final from that voice) that ends a turn
   questionTurnGapMs: 150, // a question mark means they handed over: a shorter wait
   maxTurnWaitMs: 8000, // a long monologue is still looked at this often
+  // A line that trails off ("…the changes I expected from the.") is a pause mid-thought, not the end of a turn:
+  // wait this long for the speaker to go on before D1 is asked. Words arriving meanwhile restart the wait.
+  unfinishedTurnGapMs: 1800,
 };
 
 const FILLER =
@@ -43,7 +47,7 @@ function createScheduler({
     rechecks: 0,
     partialsIgnored: 0,
     turnWaits: 0,
-    skipped: { filler: 0, too_short: 0 },
+    skipped: { filler: 0, too_short: 0, holding: 0 },
   };
   let timer = null;
   let pendingSince = null; // when the first unprocessed triggering segment arrived
@@ -57,11 +61,14 @@ function createScheduler({
   let lastActivityAt = -Infinity; // last partial or final from the voice that is pending
   let pendingSource = null; // who the pending text is from ("mic" | "system")
   let turnEnded = false; // another voice started: the pending speaker is done, no need to wait
+  let trailing = false; // the pending speaker's last line trailed off mid-thought
 
   // "context" = keep it for the transcript but do not call D1 for it.
   function classify(seg) {
     const n = words(seg.text);
     if (FILLER.test(seg.text.trim())) return { trigger: false, reason: "filler" };
+    // "Okay, I'm checking." answers nothing and asks nothing: it never asks D1 (so it can never redo a card either).
+    if (isHoldingReply(seg.text)) return { trigger: false, reason: "holding" };
     if (n < cfg.minWords && !seg.text.includes("?")) return { trigger: false, reason: "too_short" };
     return { trigger: true };
   }
@@ -87,8 +94,12 @@ function createScheduler({
     }
     // The speaker is still going: let them finish (capped, so a monologue does not starve everything).
     if (!turnEnded && !recheckPending) {
-      const quiet =
-        lastActivityAt + (questionPending ? cfg.questionTurnGapMs : cfg.turnGapMs) - now();
+      const turnGap = trailing
+        ? cfg.unfinishedTurnGapMs
+        : questionPending
+          ? cfg.questionTurnGapMs
+          : cfg.turnGapMs;
+      const quiet = lastActivityAt + turnGap - now();
       if (quiet > 0 && (pendingSince == null || now() - pendingSince < cfg.maxTurnWaitMs)) {
         stats.turnWaits++;
         return arm(quiet, false);
@@ -103,6 +114,7 @@ function createScheduler({
     recheckPending = false;
     pendingSince = null;
     turnEnded = false;
+    trailing = false;
     lastStartedAt = now();
     stats.fired++;
     let result;
@@ -151,7 +163,10 @@ function createScheduler({
       lastActivityAt = now();
       pendingSince ??= now();
       questionPending ||= questionish(seg.text);
-      arm(questionish(seg.text) ? cfg.questionDebounceMs : cfg.debounceMs);
+      trailing = looksUnfinished(seg.text);
+      // A trailing line waits past the batch cap (the turn check in fire() still bounds it by maxTurnWaitMs).
+      if (trailing) arm(cfg.unfinishedTurnGapMs, false);
+      else arm(questionish(seg.text) ? cfg.questionDebounceMs : cfg.debounceMs);
       return c;
     },
     // Words still being spoken never call D1, but they show whether the pending speaker has finished.

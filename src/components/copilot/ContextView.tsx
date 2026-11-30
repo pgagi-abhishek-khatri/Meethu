@@ -35,9 +35,7 @@ export default function ContextView({ summary, settings, onSettings, phase, onPi
   const [name, setName] = useState("");
   const [plan, setPlan] = useState(settings?.plan ?? "");
   const [confirmTarget, setConfirmTarget] = useState<
-    | { type: "project"; project: Project }
-    | { type: "file"; file: Project["files"][number] }
-    | null
+    { type: "project"; project: Project } | { type: "file"; file: Project["files"][number] } | null
   >(null);
   useEffect(() => setPlan(settings?.plan ?? ""), [settings?.plan]);
 
@@ -69,19 +67,28 @@ export default function ContextView({ summary, settings, onSettings, phase, onPi
           Projects for this meeting
         </h3>
         <p className="mb-2 text-[11px] text-slate-500">
-          Ticked projects give the copilot their files as background. Text, Markdown and CSV files
-          are read now; PDF and Word search comes later.
+          The copilot uses the chosen project's files and code. Pick it before or during the
+          meeting.
         </p>
         <ul className="space-y-1.5">
+          <li className="flex items-center gap-2 px-2 text-slate-400">
+            <input
+              type="radio"
+              name="copilot-meeting-project"
+              checked={!projects.some((p) => p.active)}
+              onChange={() => void act(() => window.copilot?.sessionProject.set(null, false))}
+              className="accent-emerald-400"
+            />
+            None
+          </li>
           {projects.map((p) => (
             <li key={p.id} className="rounded-xl border border-white/10 bg-white/[0.04] p-2">
               <div className="flex items-center gap-2">
                 <input
-                  type="checkbox"
+                  type="radio"
+                  name="copilot-meeting-project"
                   checked={p.active}
-                  onChange={(e) =>
-                    void act(() => window.copilot?.projects.setActive(p.id, e.target.checked))
-                  }
+                  onChange={() => void act(() => window.copilot?.sessionProject.set(p.id, false))}
                   className="accent-emerald-400"
                 />
                 <span className="flex-1 font-medium text-slate-100">{p.name}</span>

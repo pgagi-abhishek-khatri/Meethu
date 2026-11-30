@@ -1,5 +1,7 @@
 // Splits the model's reply (TITLE / body / CONFIDENCE, see prompts/main.js) into card parts.
 // Tolerant: works on a half-streamed reply, and a reply that ignored the format becomes a plain body.
+const MAX_BULLETS = 9;
+
 function parseAnswer(text) {
   const skip = /^\s*SKIP\b:?[ \t]*(.*)/i.exec(String(text ?? ""));
   if (skip) return { skip: true, reason: skip[1].trim(), title: "", body: "", confidence: null };
@@ -78,26 +80,39 @@ function parseAnswer(text) {
   rest = rest.replace(/(?:^|\n)[ \t]*\**N(?:E(?:E(?:D:?)?)?)?\**[ \t]*$/i, "");
   // [S2] tags name the numbered passage a bullet rests on. They leave the text (the words are spoken aloud) and come
   // back per bullet, so the card can show where each point came from. A tag still streaming is hidden.
+  // A group tag ("[S1, S4]" or "[S1][S4]") counts as each of its passages.
   let bulletSources;
-  const TAG = /\s*\[S(\d+)\]/g;
+  const TAG = /\s*\[S\d+(?:\s*[,;]\s*S?\d+)*\]/g;
+  const ids = (line) =>
+    [...line.matchAll(/\[(S\d+(?:\s*[,;]\s*S?\d+)*)\]/g)].flatMap((m) =>
+      m[1].split(/\s*[,;]\s*/).map((t) => (t.startsWith("S") ? t : `S${t}`))
+    );
   if (TAG.test(rest)) {
     bulletSources = [];
     rest = rest
       .split("\n")
       .map((line) => {
         if (!/^\s*-\s/.test(line)) return line.replace(TAG, "");
-        bulletSources.push([...line.matchAll(/\[S(\d+)\]/g)].map((m) => `S${m[1]}`));
+        bulletSources.push(ids(line));
         return line.replace(TAG, "").trimEnd();
       })
       .join("\n");
   }
-  rest = rest.replace(/[ \t]*\[S?\d*$/, "");
+  rest = rest.replace(/[ \t]*\[S?[\d,\sS]*$/, "");
+  // A model that starts looping ("- We can …" forty times) is cut at MAX_BULLETS: no card needs more.
+  let seen = 0;
+  const lines = rest.split("\n");
+  const cut = lines.findIndex((l) => /^\s*-\s/.test(l) && ++seen > MAX_BULLETS);
+  if (cut >= 0) {
+    rest = lines.slice(0, cut).join("\n");
+    if (bulletSources) bulletSources = bulletSources.slice(0, MAX_BULLETS);
+  }
   return {
     title,
     body: rest.trim(),
     confidence,
-    followups,
-    gaps,
+    followups: [],
+    gaps: [],
     ...(need ? { need } : {}),
     ...(bulletSources ? { bulletSources } : {}),
   };

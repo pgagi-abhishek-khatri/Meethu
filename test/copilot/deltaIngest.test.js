@@ -129,7 +129,11 @@ The system shall ingest real-time voice streams via WebRTC with a maximum latenc
     assert.equal(res2.summary.modified_features, 0);
     assert.equal(res2.summary.embeddings_created, 0);
     assert.equal(res2.summary.embeddings_reused, 1);
-    assert.equal(embedder.getCallCount(), 1, "Embedder must NOT be called on identical re-ingestion");
+    assert.equal(
+      embedder.getCallCount(),
+      1,
+      "Embedder must NOT be called on identical re-ingestion"
+    );
 
     const activeAfter = temporalStore.getActiveFeatureChunks("proj_a", "feat:ingestion_pipeline");
     assert.equal(activeAfter.length, 1, "No duplicate chunks created");
@@ -169,10 +173,20 @@ Core copilot loop orchestrating decider and context pack.
       effectiveAt: 1000,
     });
 
-    assert.equal(embedder.getCallCount(), 1, "Baseline 2 sections must be embedded in 1 batched call");
+    assert.equal(
+      embedder.getCallCount(),
+      1,
+      "Baseline 2 sections must be embedded in 1 batched call"
+    );
     assert.equal(embedder.getEmbeddedTexts().length, 2, "Both baseline sections were embedded");
-    const activePipelineV1 = temporalStore.getActiveFeatureChunks("proj_b", "feat:ingestion_pipeline")[0];
-    const activeCopilotV1 = temporalStore.getActiveFeatureChunks("proj_b", "feat:copilot_orchestration")[0];
+    const activePipelineV1 = temporalStore.getActiveFeatureChunks(
+      "proj_b",
+      "feat:ingestion_pipeline"
+    )[0];
+    const activeCopilotV1 = temporalStore.getActiveFeatureChunks(
+      "proj_b",
+      "feat:copilot_orchestration"
+    )[0];
 
     // Second document: Copilot is unchanged, Ingestion Pipeline is modified to 2,000 req/sec
     const updatedDoc = `
@@ -202,7 +216,10 @@ Core copilot loop orchestrating decider and context pack.
     assert.equal(embedder.getEmbeddedTexts().length, 3, "Only 1 additional text embedded");
 
     // Verify Ingestion Pipeline is superseded and has v2 active
-    const activePipelineV2 = temporalStore.getActiveFeatureChunks("proj_b", "feat:ingestion_pipeline")[0];
+    const activePipelineV2 = temporalStore.getActiveFeatureChunks(
+      "proj_b",
+      "feat:ingestion_pipeline"
+    )[0];
     assert.notEqual(activePipelineV2.id, activePipelineV1.id);
     assert.equal(activePipelineV2.version, "2.0.0");
     assert.equal(activePipelineV2.lifecycle_status, "active");
@@ -214,7 +231,10 @@ Core copilot loop orchestrating decider and context pack.
     assert.equal(histV1[0].version, activePipelineV1.version);
 
     // Verify Copilot Orchestration remains completely untouched
-    const activeCopilotV2 = temporalStore.getActiveFeatureChunks("proj_b", "feat:copilot_orchestration")[0];
+    const activeCopilotV2 = temporalStore.getActiveFeatureChunks(
+      "proj_b",
+      "feat:copilot_orchestration"
+    )[0];
     assert.equal(activeCopilotV2.id, activeCopilotV1.id, "Copilot orchestration chunk unchanged");
   });
 
@@ -265,8 +285,15 @@ Upgraded copilot loop with sub-millisecond dispatch.
     assert.equal(res.summary.modified_features, 1);
 
     // CRITICAL: Ingestion Pipeline was omitted from partialDoc, but MUST still be active in project!
-    const activePipeline = temporalStore.getActiveFeatureChunks("proj_c", "feat:ingestion_pipeline");
-    assert.equal(activePipeline.length, 1, "Omitted baseline requirement must be preserved as active");
+    const activePipeline = temporalStore.getActiveFeatureChunks(
+      "proj_c",
+      "feat:ingestion_pipeline"
+    );
+    assert.equal(
+      activePipeline.length,
+      1,
+      "Omitted baseline requirement must be preserved as active"
+    );
     assert.equal(activePipeline[0].lifecycle_status, "active");
   });
 
@@ -367,9 +394,17 @@ Status: Deprecated. This requirement is deprecated and retired in favor of exter
       ],
     };
 
-    const { db, ragStore, temporalStore, featureRegistry } = setupTestContext({ mockRegistryData: mockData });
+    const { db, ragStore, temporalStore, featureRegistry } = setupTestContext({
+      mockRegistryData: mockData,
+    });
     const embedder = createMockEmbedder();
-    const deltaIngest = createDeltaIngest({ db, ragStore, temporalStore, featureRegistry, embedder });
+    const deltaIngest = createDeltaIngest({
+      db,
+      ragStore,
+      temporalStore,
+      featureRegistry,
+      embedder,
+    });
 
     // Section title matches 'telemetry', which is ambiguous across stream_alpha and stream_beta
     const doc = `
@@ -397,7 +432,13 @@ Detailed telemetry requirement.
   test("Scenario F: Unmatched feature is retained as candidate without creating arbitrary IDs", async () => {
     const { db, ragStore, temporalStore, featureRegistry } = setupTestContext();
     const embedder = createMockEmbedder();
-    const deltaIngest = createDeltaIngest({ db, ragStore, temporalStore, featureRegistry, embedder });
+    const deltaIngest = createDeltaIngest({
+      db,
+      ragStore,
+      temporalStore,
+      featureRegistry,
+      embedder,
+    });
 
     const doc = `
 # Quantum Entanglement Synchronization Layer
@@ -424,7 +465,13 @@ Specialized quantum networking requirements.
   test("Scenario G: Formatting-only changes produce identical hash and are UNCHANGED", async () => {
     const { db, ragStore, temporalStore, featureRegistry } = setupTestContext();
     const embedder = createMockEmbedder();
-    const deltaIngest = createDeltaIngest({ db, ragStore, temporalStore, featureRegistry, embedder });
+    const deltaIngest = createDeltaIngest({
+      db,
+      ragStore,
+      temporalStore,
+      featureRegistry,
+      embedder,
+    });
 
     const docOriginal = `# Data Ingestion Pipeline Architecture
 System must support 100 concurrent streams with <50ms latency.`;
@@ -453,7 +500,11 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
     assert.equal(res.summary.modified_features, 0);
     assert.equal(res.summary.embeddings_reused, 1);
     assert.equal(res.summary.embeddings_created, 0);
-    assert.equal(embedder.getCallCount(), 1, "Zero new embeddings generated for formatting-only changes");
+    assert.equal(
+      embedder.getCallCount(),
+      1,
+      "Zero new embeddings generated for formatting-only changes"
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -473,7 +524,13 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
     // Integration test with deltaIngest
     const { db, ragStore, temporalStore, featureRegistry } = setupTestContext();
     const embedder = createMockEmbedder();
-    const deltaIngest = createDeltaIngest({ db, ragStore, temporalStore, featureRegistry, embedder });
+    const deltaIngest = createDeltaIngest({
+      db,
+      ragStore,
+      temporalStore,
+      featureRegistry,
+      embedder,
+    });
 
     await deltaIngest.processDocument({
       projectId: "proj_h",
@@ -520,7 +577,10 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
       approved: true,
     });
 
-    const activeBefore = temporalStore.getActiveFeatureChunks("proj_i", "feat:ingestion_pipeline")[0];
+    const activeBefore = temporalStore.getActiveFeatureChunks(
+      "proj_i",
+      "feat:ingestion_pipeline"
+    )[0];
     assert.ok(activeBefore);
 
     // Attempt modification with a failing embedder
@@ -545,7 +605,10 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
     assert.match(res.errors[0], /Simulated embedding network failure/);
 
     // Verify baseline chunk remains active and was NOT superseded
-    const activeAfter = temporalStore.getActiveFeatureChunks("proj_i", "feat:ingestion_pipeline")[0];
+    const activeAfter = temporalStore.getActiveFeatureChunks(
+      "proj_i",
+      "feat:ingestion_pipeline"
+    )[0];
     assert.equal(activeAfter.id, activeBefore.id);
     assert.equal(activeAfter.lifecycle_status, "active");
     assert.equal(activeAfter.valid_to, null);
@@ -581,7 +644,10 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
       approved: true,
     });
 
-    const activeBefore = temporalStore.getActiveFeatureChunks("proj_j", "feat:ingestion_pipeline")[0];
+    const activeBefore = temporalStore.getActiveFeatureChunks(
+      "proj_j",
+      "feat:ingestion_pipeline"
+    )[0];
 
     // Attempt modification using failing temporal store
     const deltaIngestFailing = createDeltaIngest({
@@ -603,7 +669,10 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
     assert.ok(res.errors[0].includes("Simulated SQLite constraint failure"));
 
     // Predecessor must still be active and unchanged
-    const activeAfter = temporalStore.getActiveFeatureChunks("proj_j", "feat:ingestion_pipeline")[0];
+    const activeAfter = temporalStore.getActiveFeatureChunks(
+      "proj_j",
+      "feat:ingestion_pipeline"
+    )[0];
     assert.equal(activeAfter.id, activeBefore.id);
     assert.equal(activeAfter.lifecycle_status, "active");
   });
@@ -614,7 +683,13 @@ System must support 100 concurrent streams with <50ms latency.    \r\n`;
   test("Scenario K: Dry-run calculates delta report without writing to DB or invoking embedder", async () => {
     const { db, ragStore, temporalStore, featureRegistry } = setupTestContext();
     const embedder = createMockEmbedder();
-    const deltaIngest = createDeltaIngest({ db, ragStore, temporalStore, featureRegistry, embedder });
+    const deltaIngest = createDeltaIngest({
+      db,
+      ragStore,
+      temporalStore,
+      featureRegistry,
+      embedder,
+    });
 
     const doc = `
 # Data Ingestion Pipeline Architecture
@@ -645,14 +720,24 @@ Real-time streaming pipeline specification.
   test("Scenario L: Legacy chunks with NULL feature_id remain searchable alongside temporal chunks", async () => {
     const { db, ragStore, temporalStore, featureRegistry } = setupTestContext();
     const embedder = createMockEmbedder();
-    const deltaIngest = createDeltaIngest({ db, ragStore, temporalStore, featureRegistry, embedder });
+    const deltaIngest = createDeltaIngest({
+      db,
+      ragStore,
+      temporalStore,
+      featureRegistry,
+      embedder,
+    });
 
     // Insert a legacy chunk directly into copilot_chunks (feature_id = NULL)
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO copilot_chunks (file_id, project_id, ord, text, meta, embed, hash, dims, vec, feature_id, lifecycle_status)
       VALUES (999, 'proj_l', 0, 'Legacy user guide documentation about billing', '{}', 'text', 'hash_legacy', 4, ?, NULL, 'active')
-    `).run(Buffer.alloc(16));
-    db.prepare(`INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'Legacy user guide documentation about billing')`).run();
+    `
+    ).run(Buffer.alloc(16));
+    db.prepare(
+      `INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'Legacy user guide documentation about billing')`
+    ).run();
 
     // Now ingest a canonical feature chunk using deltaIngest
     await deltaIngest.processDocument({

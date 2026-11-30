@@ -43,7 +43,9 @@ function safeAnchor(relPath) {
 }
 
 function cutAtWord(text, maxChars) {
-  const s = String(text || "").replace(/\s+/g, " ").trim();
+  const s = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (s.length <= maxChars) return s;
   const cut = s.slice(0, maxChars);
   const sp = cut.lastIndexOf(" ");
@@ -121,12 +123,9 @@ function buildFolderSummaryLines(modules = []) {
   for (const m of modules) {
     const parts = String(m.relPath || "").split("/");
     const folder =
-      parts.length <= 1
-        ? "(root)"
-        : parts.length === 2
-          ? parts[0]
-          : `${parts[0]}/${parts[1]}`;
-    if (!by2Level.has(folder)) by2Level.set(folder, { count: 0, roles: new Set(), langs: new Set() });
+      parts.length <= 1 ? "(root)" : parts.length === 2 ? parts[0] : `${parts[0]}/${parts[1]}`;
+    if (!by2Level.has(folder))
+      by2Level.set(folder, { count: 0, roles: new Set(), langs: new Set() });
     const rec = by2Level.get(folder);
     rec.count += 1;
     if (m.structure?.role) rec.roles.add(m.structure.role);
@@ -142,8 +141,14 @@ function buildFolderSummaryLines(modules = []) {
 }
 
 function buildTestAndScriptFolderSummary(modules = [], scripts = []) {
-  const testMods = modules.filter((m) => m.structure?.role === "test" || /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\./i.test(m.relPath));
-  const scriptMods = modules.filter((m) => m.structure?.role === "script" || /^scripts\//i.test(m.relPath));
+  const testMods = modules.filter(
+    (m) =>
+      m.structure?.role === "test" ||
+      /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\./i.test(m.relPath)
+  );
+  const scriptMods = modules.filter(
+    (m) => m.structure?.role === "script" || /^scripts\//i.test(m.relPath)
+  );
   const lines = [];
   if (testMods.length > 0) {
     const byFolder = new Map();
@@ -158,7 +163,10 @@ function buildTestAndScriptFolderSummary(modules = [], scripts = []) {
     lines.push(
       `## Test Folders (${testMods.length} files across ${byFolder.size} folder(s))`,
       ...(frameworks.size ? [`- **Runners:** ${[...frameworks].slice(0, 4).join(" · ")}`] : []),
-      ...([...byFolder.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12).map(([d, n]) => `- \`${d}/\` (${n} test files)`))
+      ...[...byFolder.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 12)
+        .map(([d, n]) => `- \`${d}/\` (${n} test files)`)
     );
   }
   if (scriptMods.length > 0) {
@@ -170,7 +178,10 @@ function buildTestAndScriptFolderSummary(modules = [], scripts = []) {
     lines.push(
       "",
       `## Scripts & Tooling Folders (${scriptMods.length} files)`,
-      ...([...byFolder.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([d, n]) => `- \`${d}/\` (${n} scripts)`))
+      ...[...byFolder.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 10)
+        .map(([d, n]) => `- \`${d}/\` (${n} scripts)`)
     );
   }
   return lines.join("\n");
@@ -243,7 +254,13 @@ function compileSummaryBundle({
     persist: Boolean(absRoot),
   });
 
-  const mainComp = components[0] || { id: repoName, name: repoName, branch: null, revision: null, dirtyFiles: new Set() };
+  const mainComp = components[0] || {
+    id: repoName,
+    name: repoName,
+    branch: null,
+    revision: null,
+    dirtyFiles: new Set(),
+  };
   const dirtyCount = components.reduce((s, c) => s + (c.dirtyFiles?.size || 0), 0);
   const fullCount = modules.length;
   const totalIndexed = fullCount + docFacts.length + configsIndexed;
@@ -260,12 +277,17 @@ function compileSummaryBundle({
       `## ${fid} · ${f.name} (\`${f.id}\`, source: ${f.source}, status: ${f.status})`,
       `${f.description} (Card: \`${slugFile}\`)`,
       `- **Primary files** (~${f.primaryTokens} tokens total):`,
-      ...f.primary.map((pf) => `  - \`${pf.relPath}\` (${pf.role}, ~${pf.estTokens}t)${pf.slices.length ? ` | Slices: ${pf.slices.join(", ")}` : ""}`),
+      ...f.primary.map(
+        (pf) =>
+          `  - \`${pf.relPath}\` (${pf.role}, ~${pf.estTokens}t)${pf.slices.length ? ` | Slices: ${pf.slices.join(", ")}` : ""}`
+      ),
     ];
     if (f.supporting.length > 0) {
       const shownSup = f.supporting.slice(0, 20);
       const moreSup = f.supporting.length - shownSup.length;
-      out.push(`- **Supporting files (${f.supporting.length}):** ${shownSup.map((sf) => `\`${sf.relPath}\``).join(", ")}${moreSup > 0 ? ` (+${moreSup} more in \`30_files.md\` / \`files.jsonl\`)` : ""}`);
+      out.push(
+        `- **Supporting files (${f.supporting.length}):** ${shownSup.map((sf) => `\`${sf.relPath}\``).join(", ")}${moreSup > 0 ? ` (+${moreSup} more in \`30_files.md\` / \`files.jsonl\`)` : ""}`
+      );
     }
     if (f.closureNeighbors.length > 0) {
       out.push(`- **Dependency closure:** ${f.closureNeighbors.map((d) => `\`${d}\``).join(", ")}`);
@@ -276,7 +298,11 @@ function compileSummaryBundle({
     out.push(`- **Does not cover:** ${f.notCovered}`);
     return out.join("\n");
   });
-  const featBudgeted = budgetJoin(featBlocks, b.features, "features omitted due to Tier 2 markdown cap; complete cards in features/ and features.jsonl");
+  const featBudgeted = budgetJoin(
+    featBlocks,
+    b.features,
+    "features omitted due to Tier 2 markdown cap; complete cards in features/ and features.jsonl"
+  );
   truncatedSections.features = {
     total: featBudgeted.total,
     shown: featBudgeted.shown,
@@ -294,13 +320,18 @@ function compileSummaryBundle({
   const mismatchRows = mismatches.map((m) => `| \`${m.type}\` | \`${m.path}\` | ${m.detail} |`);
   const contractRows = contracts.map((c) => {
     const confTag = c.confidence && c.confidence !== "certain" ? `, ${c.confidence}` : "";
-    const meta = [c.schema, c.auth, c.versioned ? "versioned" : "", confTag.replace(/^,\s*/, "")].filter(Boolean).join(", ") || "-";
+    const meta =
+      [c.schema, c.auth, c.versioned ? "versioned" : "", confTag.replace(/^,\s*/, "")]
+        .filter(Boolean)
+        .join(", ") || "-";
     const callers = c.callers.length ? c.callers.join(", ") : "-";
     return `| \`${c.method}\` | \`${c.path}\` | \`${c.handlerFile}:L${c.handlerLine}\` | ${meta} | ${callers} |`;
   });
-  const eventRows = events.map((ev) => `| ${ev.kind} | \`${ev.channel}\` | ${ev.direction} | \`${ev.file}:L${ev.line}\` |`);
+  const eventRows = events.map(
+    (ev) => `| ${ev.kind} | \`${ev.channel}\` | ${ev.direction} | \`${ev.file}:L${ev.line}\` |`
+  );
 
-  const mBudget = budgetRows(mismatchRows, Math.floor(maxContractsChars * 0.30));
+  const mBudget = budgetRows(mismatchRows, Math.floor(maxContractsChars * 0.3));
   const remAfterM = maxContractsChars - mBudget.usedChars - 400;
   const cBudget = budgetRows(contractRows, Math.floor(remAfterM * 0.72));
   const remAfterC = remAfterM - cBudget.usedChars;
@@ -328,7 +359,9 @@ function compileSummaryBundle({
       ...mBudget.kept
     );
     if (mBudget.truncated) {
-      contractLines.push(`> TRUNCATED: omitted ${mBudget.omitted} mismatches due to contracts token budget.`);
+      contractLines.push(
+        `> TRUNCATED: omitted ${mBudget.omitted} mismatches due to contracts token budget.`
+      );
     }
     contractLines.push("");
   }
@@ -340,7 +373,9 @@ function compileSummaryBundle({
       ...cBudget.kept
     );
     if (cBudget.truncated) {
-      contractLines.push(`> TRUNCATED: omitted ${cBudget.omitted} routes/channels; see \`contracts.jsonl\` for all records.`);
+      contractLines.push(
+        `> TRUNCATED: omitted ${cBudget.omitted} routes/channels; see \`contracts.jsonl\` for all records.`
+      );
     }
   }
   if (eventRows.length > 0) {
@@ -352,25 +387,39 @@ function compileSummaryBundle({
       ...eBudget.kept
     );
     if (eBudget.truncated) {
-      contractLines.push(`> TRUNCATED: omitted ${eBudget.omitted} event/route entries due to contracts token budget.`);
+      contractLines.push(
+        `> TRUNCATED: omitted ${eBudget.omitted} event/route entries due to contracts token budget.`
+      );
     }
   }
   if (unresolvedDynamicCalls.length > 0) {
     contractLines.push(
       "",
       `## Unresolved Dynamic Calls (${unresolvedDynamicCalls.length})`,
-      ...unresolvedDynamicCalls.slice(0, 30).map((u) => `- ${u.kind.toUpperCase()} \`${u.rawExpr}\` at \`${u.file}:L${u.line}\` [unresolved dynamic call]`)
+      ...unresolvedDynamicCalls
+        .slice(0, 30)
+        .map(
+          (u) =>
+            `- ${u.kind.toUpperCase()} \`${u.rawExpr}\` at \`${u.file}:L${u.line}\` [unresolved dynamic call]`
+        )
     );
   }
   if (contractSelfCheck?.lowConfidence) {
-    contractLines.push("", `> NOTE: Raw-text contract self-check flagged lowConfidence (${contractSelfCheck.falseNegatives}/${contractSelfCheck.sampled} sampled uncalled endpoints matched raw client strings).`);
+    contractLines.push(
+      "",
+      `> NOTE: Raw-text contract self-check flagged lowConfidence (${contractSelfCheck.falseNegatives}/${contractSelfCheck.sampled} sampled uncalled endpoints matched raw client strings).`
+    );
   }
   const contractsMd = contractLines.join("\n");
 
   // ---- 30_files.md (2-level folder table + test/script folder summaries + prioritized rich modules) ----
   // Exclude test/script noise from per-file Tier 2 pool; summarize tests/scripts by folder instead (V2 §5.2 #20)
-  const testOrScriptMods = modules.filter((m) => m.structure?.role === "test" || m.structure?.role === "script");
-  const appModules = modules.filter((m) => m.structure?.role !== "test" && m.structure?.role !== "script");
+  const testOrScriptMods = modules.filter(
+    (m) => m.structure?.role === "test" || m.structure?.role === "script"
+  );
+  const appModules = modules.filter(
+    (m) => m.structure?.role !== "test" && m.structure?.role !== "script"
+  );
   const thinFiles = appModules.filter((m) => m.structure?.isThinPassthrough);
   const richModules = appModules.filter((m) => !m.structure?.isThinPassthrough);
 
@@ -398,24 +447,39 @@ function compileSummaryBundle({
     ...folderBudget.kept,
   ];
   if (folderBudget.truncated) {
-    dirTreeLines.push(`> TRUNCATED: omitted ${folderBudget.omitted} folder rows due to files token budget; see \`files.jsonl\`.`);
+    dirTreeLines.push(
+      `> TRUNCATED: omitted ${folderBudget.omitted} folder rows due to files token budget; see \`files.jsonl\`.`
+    );
   }
   const dirTreeText = dirTreeLines.join("\n");
-  const testScriptsSummaryText = buildTestAndScriptFolderSummary(testOrScriptMods, dataAndConfig.scripts || []);
+  const testScriptsSummaryText = buildTestAndScriptFolderSummary(
+    testOrScriptMods,
+    dataAndConfig.scripts || []
+  );
 
   const thinRowsAll = thinFiles.map((tf) => ({
     mod: tf,
     row: `| \`${tf.relPath}\` | ${(tf.structure?.internalImports || []).join(", ") || "-"} |`,
   }));
-  const thinBudget = budgetRows(thinRowsAll.map((x) => x.row), Math.floor(maxFilesChars * 0.10), 100);
+  const thinBudget = budgetRows(
+    thinRowsAll.map((x) => x.row),
+    Math.floor(maxFilesChars * 0.1),
+    100
+  );
   const thinShownCount = thinBudget.shown;
   const thinOverflowMods = thinFiles.slice(thinShownCount);
   const thinTableText =
     thinShownCount > 0
-      ? ["## Thin Pass-Through & Re-Export Files", "| File | Re-exports / Target |", "| :--- | :--- |", ...thinBudget.kept].join("\n")
+      ? [
+          "## Thin Pass-Through & Re-Export Files",
+          "| File | Re-exports / Target |",
+          "| :--- | :--- |",
+          ...thinBudget.kept,
+        ].join("\n")
       : "";
 
-  const staticOverheadChars = 360 + dirTreeText.length + thinTableText.length + testScriptsSummaryText.length;
+  const staticOverheadChars =
+    360 + dirTreeText.length + thinTableText.length + testScriptsSummaryText.length;
   const remainingForEntriesAndOverflow = Math.max(400, maxFilesChars - staticOverheadChars);
   const fullTierCapChars = Math.floor(remainingForEntriesAndOverflow * 0.44);
   const totalEntryPoolChars = Math.floor(remainingForEntriesAndOverflow * 0.78);
@@ -428,12 +492,18 @@ function compileSummaryBundle({
   for (const mod of prioritized) {
     const compId = mod.componentId || mainComp.id;
     const compObj = components.find((c) => c.id === compId);
-    const relInComp = compObj && compObj.relDir && compObj.relDir !== "." && mod.relPath.startsWith(`${compObj.relDir}/`)
-      ? mod.relPath.slice(compObj.relDir.length + 1)
-      : mod.relPath;
+    const relInComp =
+      compObj &&
+      compObj.relDir &&
+      compObj.relDir !== "." &&
+      mod.relPath.startsWith(`${compObj.relDir}/`)
+        ? mod.relPath.slice(compObj.relDir.length + 1)
+        : mod.relPath;
     // Only report real per-file git SHA from history; never fake HEAD on untracked/older files (#4)
-    const perFileRev = compObj?.fileLastRev?.get(relInComp) || compObj?.fileLastRev?.get(mod.relPath) || null;
-    const commitCount = compObj?.fileCommitCount?.get(relInComp) || compObj?.fileCommitCount?.get(mod.relPath) || 0;
+    const perFileRev =
+      compObj?.fileLastRev?.get(relInComp) || compObj?.fileLastRev?.get(mod.relPath) || null;
+    const commitCount =
+      compObj?.fileCommitCount?.get(relInComp) || compObj?.fileCommitCount?.get(mod.relPath) || 0;
     const preferCompact = filesUsedChars >= fullTierCapChars;
 
     const entryText = formatCompactFileEntry(mod, {
@@ -494,7 +564,9 @@ function compileSummaryBundle({
   fileSections.push("", "## Module-by-Module Code-to-MD Specifications");
   for (const [compId, dirMap] of byComp.entries()) {
     fileSections.push("", `## Component: ${compId}`);
-    for (const [dir, items] of [...dirMap.entries()].sort((a, bDir) => a[0].localeCompare(bDir[0]))) {
+    for (const [dir, items] of [...dirMap.entries()].sort((a, bDir) =>
+      a[0].localeCompare(bDir[0])
+    )) {
       fileSections.push("", `### ${dir}`);
       for (const { entry, anchor } of items) {
         fileSections.push(`<a id="${anchor}"></a>`, "```text", entry, "```");
@@ -513,7 +585,9 @@ function compileSummaryBundle({
     const ovBudget = budgetRows(overflowRows, overflowBudgetChars, 140);
     fileSections.push("", "## Folder-Summarised Files (Budget Overflow)", ...ovBudget.kept);
     if (ovBudget.truncated) {
-      fileSections.push(`> TRUNCATED: omitted ${ovBudget.omitted} overflow folder lines due to tight files budget; see \`files.jsonl\` for all ${modules.length} modules.`);
+      fileSections.push(
+        `> TRUNCATED: omitted ${ovBudget.omitted} overflow folder lines due to tight files budget; see \`files.jsonl\` for all ${modules.length} modules.`
+      );
     }
   }
   const filesMd = fileSections.join("\n");
@@ -525,9 +599,16 @@ function compileSummaryBundle({
     s,
     row: `| \`${s.symbol}\` | ${s.kind} | \`${s.relPath}:L${s.line}${s.endLine && s.endLine !== s.line ? `-L${s.endLine}` : ""}\` |`,
   }));
-  const symBudget = budgetRows(prioritizedSymRows.map((x) => x.row), maxSymbolsChars - 220, 140);
+  const symBudget = budgetRows(
+    prioritizedSymRows.map((x) => x.row),
+    maxSymbolsChars - 220,
+    140
+  );
   const keptSymbolObjs = prioritizedSymRows.slice(0, symBudget.shown);
-  keptSymbolObjs.sort((a, bSym) => a.s.symbol.localeCompare(bSym.s.symbol) || a.s.relPath.localeCompare(bSym.s.relPath));
+  keptSymbolObjs.sort(
+    (a, bSym) =>
+      a.s.symbol.localeCompare(bSym.s.symbol) || a.s.relPath.localeCompare(bSym.s.relPath)
+  );
   const symDropped = Math.max(0, totalSymbolsCount - keptSymbolObjs.length);
   truncatedSections.symbols = {
     total: totalSymbolsCount,
@@ -538,7 +619,9 @@ function compileSummaryBundle({
   const symbolsMd = [
     `# Symbol Index (showing ${keptSymbolObjs.length} of ${totalSymbolsCount} symbols)`,
     ...(symDropped > 0
-      ? [`> TRUNCATED: omitted ${symDropped} lower-priority symbols due to ${b.symbols} token budget (priority subset across A–Z retained; full list in \`symbols.jsonl\`).`]
+      ? [
+          `> TRUNCATED: omitted ${symDropped} lower-priority symbols due to ${b.symbols} token budget (priority subset across A–Z retained; full list in \`symbols.jsonl\`).`,
+        ]
       : []),
     "",
     "| Symbol | Kind | Location |",
@@ -548,26 +631,40 @@ function compileSummaryBundle({
 
   // ---- 50_docs.md ----
   const docBlocks = [...docFacts]
-    .sort((a, bDoc) => Number(bDoc.isPriority) - Number(a.isPriority) || a.relPath.localeCompare(b.relPath))
+    .sort(
+      (a, bDoc) =>
+        Number(bDoc.isPriority) - Number(a.isPriority) || a.relPath.localeCompare(b.relPath)
+    )
     .map((d) => {
       const lines = [
         `## \`${d.relPath}\` (${d.totalLines} lines, ~${d.estTokens}t${d.date ? `, ${d.date}` : ""})`,
         d.summary,
       ];
       if (d.headings.length > 0) {
-        lines.push(`- **Outline (${d.headings.length}):** ${d.headings.map((h) => `${"#".repeat(h.level)} ${h.text} (L${h.line})`).join(" · ")}`);
+        lines.push(
+          `- **Outline (${d.headings.length}):** ${d.headings.map((h) => `${"#".repeat(h.level)} ${h.text} (L${h.line})`).join(" · ")}`
+        );
       }
       if (d.rules.length > 0) {
-        lines.push(`- **Rules (${d.rules.length}):** ${d.rules.map((r) => `${r.text} [L${r.line}]`).join(" | ")}`);
+        lines.push(
+          `- **Rules (${d.rules.length}):** ${d.rules.map((r) => `${r.text} [L${r.line}]`).join(" | ")}`
+        );
       }
       return lines.join("\n");
     });
   if (staleDocRefs.length > 0) {
     docBlocks.push(
-      [`## Stale Doc References (${staleDocRefs.length})`, ...staleDocRefs.map((s) => `- \`${s.docPath}\` mentions missing path \`${s.missingRef}\``)].join("\n")
+      [
+        `## Stale Doc References (${staleDocRefs.length})`,
+        ...staleDocRefs.map((s) => `- \`${s.docPath}\` mentions missing path \`${s.missingRef}\``),
+      ].join("\n")
     );
   }
-  const docBudgeted = budgetJoin(docBlocks, b.docs, "doc outlines omitted due to docs token budget; see 90_coverage.md");
+  const docBudgeted = budgetJoin(
+    docBlocks,
+    b.docs,
+    "doc outlines omitted due to docs token budget; see 90_coverage.md"
+  );
   truncatedSections.docs = {
     total: docBudgeted.total,
     shown: docBudgeted.shown,
@@ -588,11 +685,22 @@ function compileSummaryBundle({
   const extPkgs = dataAndConfig.externalPackages || [];
 
   const scBudget = budgetRows(
-    scripts.map((sc) => `| \`${sc.component}\` | \`${sc.name}\` | \`${sc.command.replace(/\|/g, "\\|")}\` | \`${sc.file}\` |`),
+    scripts.map(
+      (sc) =>
+        `| \`${sc.component}\` | \`${sc.name}\` | \`${sc.command.replace(/\|/g, "\\|")}\` | \`${sc.file}\` |`
+    ),
     Math.floor(maxConfigChars * 0.25)
   );
   const envBudget = budgetRows(
-    envVars.map((ev) => `| \`${ev.name}\` | ${ev.documented ? "yes" : "no"} | ${ev.hasDefault ? "yes" : "no"} | ${[...ev.files].slice(0, 3).map((f) => `\`${f}\``).join(", ") || "-"} |`),
+    envVars.map(
+      (ev) =>
+        `| \`${ev.name}\` | ${ev.documented ? "yes" : "no"} | ${ev.hasDefault ? "yes" : "no"} | ${
+          [...ev.files]
+            .slice(0, 3)
+            .map((f) => `\`${f}\``)
+            .join(", ") || "-"
+        } |`
+    ),
     Math.floor(maxConfigChars * 0.28)
   );
   const hasMultiPkgInComp = new Map();
@@ -603,7 +711,10 @@ function compileSummaryBundle({
   }
   const pkgBudget = budgetRows(
     extPkgs.map((p) => {
-      const pkgLabel = (hasMultiPkgInComp.get(p.component)?.size || 0) > 1 && p.packageFile ? `${p.component} (${path.dirname(p.packageFile)})` : p.component;
+      const pkgLabel =
+        (hasMultiPkgInComp.get(p.component)?.size || 0) > 1 && p.packageFile
+          ? `${p.component} (${path.dirname(p.packageFile)})`
+          : p.component;
       return `| \`${pkgLabel}\` | \`${p.name}\` | \`${p.version}\` | ${p.kind} | ${p.sites} |`;
     }),
     Math.max(400, maxConfigChars - scBudget.usedChars - envBudget.usedChars - 800)
@@ -618,18 +729,33 @@ function compileSummaryBundle({
 
   const cfgLines = [`# Config, Environment, Scripts & Dependencies`, ""];
   if (scripts.length > 0) {
-    cfgLines.push(`## Scripts & Commands (${scBudget.truncated ? `showing ${scBudget.shown} of ${scripts.length}` : scripts.length})`, "| Component | Script | Command | Source |", "| :--- | :--- | :--- | :--- |", ...scBudget.kept);
-    if (scBudget.truncated) cfgLines.push(`> TRUNCATED: omitted ${scBudget.omitted} scripts due to config token budget.`);
+    cfgLines.push(
+      `## Scripts & Commands (${scBudget.truncated ? `showing ${scBudget.shown} of ${scripts.length}` : scripts.length})`,
+      "| Component | Script | Command | Source |",
+      "| :--- | :--- | :--- | :--- |",
+      ...scBudget.kept
+    );
+    if (scBudget.truncated)
+      cfgLines.push(`> TRUNCATED: omitted ${scBudget.omitted} scripts due to config token budget.`);
     cfgLines.push("");
   }
   if (envVars.length > 0) {
-    cfgLines.push(`## Environment Variables (Names Only — No Values, ${envBudget.truncated ? `showing ${envBudget.shown} of ${envVars.length}` : envVars.length})`, "| Variable | Documented | Default | Read In |", "| :--- | :---: | :---: | :--- |", ...envBudget.kept);
-    if (envBudget.truncated) cfgLines.push(`> TRUNCATED: omitted ${envBudget.omitted} environment variables due to config token budget.`);
+    cfgLines.push(
+      `## Environment Variables (Names Only — No Values, ${envBudget.truncated ? `showing ${envBudget.shown} of ${envVars.length}` : envVars.length})`,
+      "| Variable | Documented | Default | Read In |",
+      "| :--- | :---: | :---: | :--- |",
+      ...envBudget.kept
+    );
+    if (envBudget.truncated)
+      cfgLines.push(
+        `> TRUNCATED: omitted ${envBudget.omitted} environment variables due to config token budget.`
+      );
     cfgLines.push("");
   }
   if (ciJobs.length > 0) {
     cfgLines.push("## CI Workflows");
-    for (const j of ciJobs) cfgLines.push(`- **${j.name}** (\`${j.file}\`): triggers [${j.triggers.join(", ")}]`);
+    for (const j of ciJobs)
+      cfgLines.push(`- **${j.name}** (\`${j.file}\`): triggers [${j.triggers.join(", ")}]`);
     cfgLines.push("");
   }
   if (graph) {
@@ -645,8 +771,16 @@ function compileSummaryBundle({
     }
   }
   if (extPkgs.length > 0) {
-    cfgLines.push(`## External Packages (Component-Level, ${pkgBudget.truncated ? `showing ${pkgBudget.shown} of ${extPkgs.length}` : extPkgs.length})`, "| Component | Package | Version | Scope | Import Sites |", "| :--- | :--- | :--- | :--- | ---: |", ...pkgBudget.kept);
-    if (pkgBudget.truncated) cfgLines.push(`> TRUNCATED: omitted ${pkgBudget.omitted} external packages due to config token budget.`);
+    cfgLines.push(
+      `## External Packages (Component-Level, ${pkgBudget.truncated ? `showing ${pkgBudget.shown} of ${extPkgs.length}` : extPkgs.length})`,
+      "| Component | Package | Version | Scope | Import Sites |",
+      "| :--- | :--- | :--- | :--- | ---: |",
+      ...pkgBudget.kept
+    );
+    if (pkgBudget.truncated)
+      cfgLines.push(
+        `> TRUNCATED: omitted ${pkgBudget.omitted} external packages due to config token budget.`
+      );
   }
   const configMd = cfgLines.join("\n");
 
@@ -655,11 +789,17 @@ function compileSummaryBundle({
   const models = dataAndConfig.models || [];
   const migrations = dataAndConfig.migrations || [];
   const modBudget = budgetRows(
-    models.map((m) => `| \`${m.name}\` | ${m.kind} | \`${m.file}:L${m.line}\` | ${m.fields.join(", ") || "-"} |`),
+    models.map(
+      (m) =>
+        `| \`${m.name}\` | ${m.kind} | \`${m.file}:L${m.line}\` | ${m.fields.join(", ") || "-"} |`
+    ),
     Math.floor(maxDataChars * 0.55)
   );
   const migBudget = budgetRows(
-    migrations.map((mg) => `- \`${mg.relPath}\`${mg.rev ? ` (rev: \`${mg.rev}\`, down: \`${mg.downRev || "None"}\`)` : ""}`),
+    migrations.map(
+      (mg) =>
+        `- \`${mg.relPath}\`${mg.rev ? ` (rev: \`${mg.rev}\`, down: \`${mg.downRev || "None"}\`)` : ""}`
+    ),
     Math.max(400, maxDataChars - modBudget.usedChars - 240)
   );
   const dataOmitted = modBudget.omitted + migBudget.omitted;
@@ -671,16 +811,31 @@ function compileSummaryBundle({
   };
   const dataLines = [`# Data Models & Migrations`, ""];
   if (models.length > 0) {
-    dataLines.push(`## Models & Tables (${modBudget.truncated ? `showing ${modBudget.shown} of ${models.length}` : models.length})`, "| Model / Table | Kind | Location | Fields |", "| :--- | :--- | :--- | :--- |", ...modBudget.kept);
-    if (modBudget.truncated) dataLines.push(`> TRUNCATED: omitted ${modBudget.omitted} models due to data token budget.`);
+    dataLines.push(
+      `## Models & Tables (${modBudget.truncated ? `showing ${modBudget.shown} of ${models.length}` : models.length})`,
+      "| Model / Table | Kind | Location | Fields |",
+      "| :--- | :--- | :--- | :--- |",
+      ...modBudget.kept
+    );
+    if (modBudget.truncated)
+      dataLines.push(`> TRUNCATED: omitted ${modBudget.omitted} models due to data token budget.`);
     dataLines.push("");
   }
   if (migrations.length > 0) {
     if ((dataAndConfig.migrationHeads || []).length > 1) {
-      dataLines.push(`> WARNING: Multiple migration heads detected (${dataAndConfig.migrationHeads.map((h) => h.rev).join(", ")})`, "");
+      dataLines.push(
+        `> WARNING: Multiple migration heads detected (${dataAndConfig.migrationHeads.map((h) => h.rev).join(", ")})`,
+        ""
+      );
     }
-    dataLines.push(`## Migrations (${migBudget.truncated ? `showing ${migBudget.shown} of ${migrations.length}` : migrations.length})`, ...migBudget.kept);
-    if (migBudget.truncated) dataLines.push(`> TRUNCATED: omitted ${migBudget.omitted} migrations due to data token budget.`);
+    dataLines.push(
+      `## Migrations (${migBudget.truncated ? `showing ${migBudget.shown} of ${migrations.length}` : migrations.length})`,
+      ...migBudget.kept
+    );
+    if (migBudget.truncated)
+      dataLines.push(
+        `> TRUNCATED: omitted ${migBudget.omitted} migrations due to data token budget.`
+      );
   }
   const dataMd = dataLines.join("\n");
 
@@ -695,7 +850,9 @@ function compileSummaryBundle({
     .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
     .slice(0, 5)
     .map(([l, cnt]) => `${l} (${cnt})`);
-  const rootReadme = docFacts.find((d) => /^readme\.md$/i.test(d.relPath)) || docFacts.find((d) => /^[^/]+\/readme\.md$/i.test(d.relPath) && !/^modules\//i.test(d.relPath));
+  const rootReadme =
+    docFacts.find((d) => /^readme\.md$/i.test(d.relPath)) ||
+    docFacts.find((d) => /^[^/]+\/readme\.md$/i.test(d.relPath) && !/^modules\//i.test(d.relPath));
   const pkgDesc = dataAndConfig.projectMeta?.description || "";
   const sysLead = pkgDesc
     ? `[stated] ${cutAtWord(pkgDesc, 220)}`
@@ -703,7 +860,11 @@ function compileSummaryBundle({
       ? `[stated] ${cutAtWord(rootReadme.summary, 220)}`
       : `[derived] ${repoName} comprises ${components.length} component(s) and ${modules.length} code modules across ${topLangs.join(", ") || "source files"}.`;
 
-  const rootRunScripts = scripts.filter((s) => s.isComponentRoot && /^(?:dev|start|serve|build|test|lint|typecheck|docker-entry|pytest|cargo|go )/i.test(s.name));
+  const rootRunScripts = scripts.filter(
+    (s) =>
+      s.isComponentRoot &&
+      /^(?:dev|start|serve|build|test|lint|typecheck|docker-entry|pytest|cargo|go )/i.test(s.name)
+  );
   const deployList = dataAndConfig.deployFiles || [];
 
   // Map doc paths & components to Fid/stacks for Tier 0 Router Card
@@ -732,7 +893,9 @@ function compileSummaryBundle({
       });
     }
   }
-  rankedRuleEntries.sort((x, y) => x.tier - y.tier || x.relPath.localeCompare(y.relPath) || x.line - y.line);
+  rankedRuleEntries.sort(
+    (x, y) => x.tier - y.tier || x.relPath.localeCompare(y.relPath) || x.line - y.line
+  );
 
   // Per-component primary scripts and stack for Tier 0 Components section
   const scriptsByComp = new Map();
@@ -740,18 +903,35 @@ function compileSummaryBundle({
   for (const m of modules) {
     const cid = m.componentId || mainComp.id;
     if (!compLangs.has(cid)) compLangs.set(cid, new Map());
-    if (m.language) compLangs.get(cid).set(m.language, (compLangs.get(cid).get(m.language) || 0) + 1);
+    if (m.language)
+      compLangs.get(cid).set(m.language, (compLangs.get(cid).get(m.language) || 0) + 1);
   }
   const enrichedComponents = components.map((c) => {
-    const compRootScripts = scripts.filter((s) => s.isComponentRoot && (s.component === c.id || (c.id === mainComp.id && s.component === "root")));
-    const poolScripts = compRootScripts.length > 0 ? compRootScripts : scripts.filter((s) => s.component === c.id || (c.id === mainComp.id && s.component === "root"));
+    const compRootScripts = scripts.filter(
+      (s) =>
+        s.isComponentRoot &&
+        (s.component === c.id || (c.id === mainComp.id && s.component === "root"))
+    );
+    const poolScripts =
+      compRootScripts.length > 0
+        ? compRootScripts
+        : scripts.filter(
+            (s) => s.component === c.id || (c.id === mainComp.id && s.component === "root")
+          );
     scriptsByComp.set(
       c.id,
-      poolScripts.slice(0, 3).map((s) => `\`${s.name}\``).join(", ") || "-"
+      poolScripts
+        .slice(0, 3)
+        .map((s) => `\`${s.name}\``)
+        .join(", ") || "-"
     );
     const lc = compLangs.get(c.id);
     const stack = lc
-      ? [...lc.entries()].sort((a, bL) => bL[1] - a[1]).slice(0, 3).map(([l]) => l).join("/")
+      ? [...lc.entries()]
+          .sort((a, bL) => bL[1] - a[1])
+          .slice(0, 3)
+          .map(([l]) => l)
+          .join("/")
       : c.vcs || "code";
     return { ...c, primaryStack: stack };
   });
@@ -811,7 +991,9 @@ function compileSummaryBundle({
   };
 
   // ---- 90_coverage.md (built last so header accounting & truncation summary match 100% of body) ----
-  const sortedRedactionEntries = Object.entries(redactionTypes).sort((a, bE) => a[0].localeCompare(bE[0]));
+  const sortedRedactionEntries = Object.entries(redactionTypes).sort((a, bE) =>
+    a[0].localeCompare(bE[0])
+  );
   const covLines = [
     `# Coverage & Accounting Report: ${repoName}`,
     "",
@@ -819,7 +1001,12 @@ function compileSummaryBundle({
     `| :--- | :--- | :--- | :--- | ---: | :--- |`,
     ...components.map((c) => {
       const subSummary = (c.submodules || []).length
-        ? c.submodules.map((s) => `${s.path} (${s.initialized ? `checked:${s.checkedOutSha || "?"} pinned:${s.pinnedSha || "?"}` : "uninitialized"})`).join("; ")
+        ? c.submodules
+            .map(
+              (s) =>
+                `${s.path} (${s.initialized ? `checked:${s.checkedOutSha || "?"} pinned:${s.pinnedSha || "?"}` : "uninitialized"})`
+            )
+            .join("; ")
         : "none";
       return `| \`${c.id}\` | ${c.vcs}${c.isShallow ? " (shallow)" : ""}${c.isWorktree ? " (worktree)" : ""} | \`${c.branch || "-"}\` | \`${c.revision || "-"}\` | ${c.dirtyFiles?.size || 0} | ${subSummary} |`;
     }),
@@ -834,31 +1021,45 @@ function compileSummaryBundle({
     `- **Tier 1 feature cards:** ${tier1Res.cards.length} (max ${Math.max(0, ...tier1Res.cards.map((c) => c.tokens))} tokens)`,
     `- **Secrets not opened (deny-list):** ${coverage.secretsNotRead?.length || 0}`,
     `- **Secrets redacted inside content:** ${secretsRedacted}${sortedRedactionEntries.length ? ` (${sortedRedactionEntries.map(([k, v]) => `${k}:${v}`).join(", ")})` : ""}`,
-    ...(contractSelfCheck ? [`- **Contract extraction self-check:** ${contractSelfCheck.falseNegatives}/${contractSelfCheck.sampled} false negatives (lowConfidence: ${contractSelfCheck.lowConfidence})`] : []),
+    ...(contractSelfCheck
+      ? [
+          `- **Contract extraction self-check:** ${contractSelfCheck.falseNegatives}/${contractSelfCheck.sampled} false negatives (lowConfidence: ${contractSelfCheck.lowConfidence})`,
+        ]
+      : []),
     `- **Out-of-root symlinks refused:** ${coverage.outOfRootSymlinks || 0} · **Symlink loops skipped:** ${coverage.symlinkLoops || 0}`,
     "",
     `## Truncated Sections Summary`,
     `| Section | Shown | Total | Omitted | Status |`,
     `| :--- | ---: | ---: | ---: | :--- |`,
-    ...Object.entries(truncatedSections).map(
-      ([sec, st]) => {
-        const label = sec === "contracts" ? "contracts (routes+mismatches+events)" : sec;
-        return `| \`${label}\` | ${st.shown} | ${st.total} | ${st.omitted} | ${st.truncated ? "TRUNCATED" : "complete"} |`;
-      }
-    ),
+    ...Object.entries(truncatedSections).map(([sec, st]) => {
+      const label = sec === "contracts" ? "contracts (routes+mismatches+events)" : sec;
+      return `| \`${label}\` | ${st.shown} | ${st.total} | ${st.omitted} | ${st.truncated ? "TRUNCATED" : "complete"} |`;
+    }),
   ];
 
   if (Object.keys(coverage.ignoredByRule || {}).length > 0) {
-    covLines.push("", "## Excluded by Ignore Rules", "| Rule | Files Counted | Details |", "| :--- | ---: | :--- |");
-    for (const [rule, cnt] of Object.entries(coverage.ignoredByRule).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))) {
+    covLines.push(
+      "",
+      "## Excluded by Ignore Rules",
+      "| Rule | Files Counted | Details |",
+      "| :--- | ---: | :--- |"
+    );
+    for (const [rule, cnt] of Object.entries(coverage.ignoredByRule).sort(
+      (x, y) => y[1] - x[1] || x[0].localeCompare(y[0])
+    )) {
       const meta = coverage.ignoredMetaByRule?.[rule];
-      const detail = meta && meta.dirs > 0 ? `${meta.dirs} dir(s)${meta.capped ? ", per-dir cap reached" : ""}` : "file rule";
+      const detail =
+        meta && meta.dirs > 0
+          ? `${meta.dirs} dir(s)${meta.capped ? ", per-dir cap reached" : ""}`
+          : "file rule";
       covLines.push(`| \`${rule}\` | ${cnt} | ${detail} |`);
     }
   }
   if ((coverage.secretsNotRead || []).length > 0) {
     covLines.push("", `## Secrets Not Read (Deny-List, ${coverage.secretsNotRead.length})`);
-    for (const s of [...coverage.secretsNotRead].sort((a, bS) => a.relPath.localeCompare(bS.relPath))) {
+    for (const s of [...coverage.secretsNotRead].sort((a, bS) =>
+      a.relPath.localeCompare(bS.relPath)
+    )) {
       covLines.push(`- \`${s.relPath}\` [secret: not read]`);
     }
   }
@@ -873,11 +1074,19 @@ function compileSummaryBundle({
       }
     }
     covLines.push("", "## Skipped Files by Reason", "| Reason | Count |", "| :--- | ---: |");
-    for (const [reason, cnt] of [...byReason.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))) {
+    for (const [reason, cnt] of [...byReason.entries()].sort(
+      (x, y) => y[1] - x[1] || x[0].localeCompare(y[0])
+    )) {
       covLines.push(`| \`${reason}\` | ${cnt} |`);
     }
     if (otherExts.size > 0) {
-      covLines.push("", "### Unrecognized Extensions Under `other`", ...[...otherExts.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([ext, cnt]) => `- \`${ext}\`: ${cnt}`));
+      covLines.push(
+        "",
+        "### Unrecognized Extensions Under `other`",
+        ...[...otherExts.entries()]
+          .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+          .map(([ext, cnt]) => `- \`${ext}\`: ${cnt}`)
+      );
     }
   }
   if ((coverage.failed || []).length > 0) {
@@ -887,13 +1096,23 @@ function compileSummaryBundle({
     }
   }
   if ((specialSummaries.binaries || []).length > 0) {
-    covLines.push("", "## Binary & Media Assets (By Folder)", "| Folder | Count | Total Bytes | Types |", "| :--- | ---: | ---: | :--- |");
+    covLines.push(
+      "",
+      "## Binary & Media Assets (By Folder)",
+      "| Folder | Count | Total Bytes | Types |",
+      "| :--- | ---: | ---: | :--- |"
+    );
     for (const bin of specialSummaries.binaries) {
       covLines.push(`| \`${bin.dir}\` | ${bin.count} | ${bin.bytes} | ${bin.exts.join(", ")} |`);
     }
   }
   if (redactionLocations.length > 0) {
-    covLines.push("", `## Secret Redaction Audit (${redactionLocations.length} sites)`, "| Type | Location |", "| :--- | :--- |");
+    covLines.push(
+      "",
+      `## Secret Redaction Audit (${redactionLocations.length} sites)`,
+      "| Type | Location |",
+      "| :--- | :--- |"
+    );
     for (const loc of redactionLocations.slice(0, 60)) {
       covLines.push(`| \`${loc.type}\` | \`${loc.relPath}:L${loc.line}\` |`);
     }
@@ -905,7 +1124,10 @@ function compileSummaryBundle({
 
   // ---- manifest.json & Tier 1 + Tier 2 JSONL twins ----
   const tier1FilesMap = Object.fromEntries(
-    tier1Res.cards.map((c) => [c.fileName.startsWith("features/") ? c.fileName : `features/${c.fileName}`, c.markdown])
+    tier1Res.cards.map((c) => [
+      c.fileName.startsWith("features/") ? c.fileName : `features/${c.fileName}`,
+      c.markdown,
+    ])
   );
   const filesMap = {
     "00_router.md": routerRes.markdown,
@@ -963,7 +1185,10 @@ function compileSummaryBundle({
     truncated: anyTruncated,
     truncatedSections,
     sections: Object.fromEntries(
-      Object.entries(filesMap).map(([name, md]) => [name, { chars: md.length, estTokens: estTokens(md) }])
+      Object.entries(filesMap).map(([name, md]) => [
+        name,
+        { chars: md.length, estTokens: estTokens(md) },
+      ])
     ),
     files: [
       ...modules.map((m) => ({
@@ -971,7 +1196,10 @@ function compileSummaryBundle({
         kind: "code",
         componentId: m.componentId || mainComp.id,
         role: m.structure?.role || "module",
-        estTokens: Math.max(1, Math.round((m.rawCodeChars || (m.structure?.totalLines || 10) * 36) / 4)),
+        estTokens: Math.max(
+          1,
+          Math.round((m.rawCodeChars || (m.structure?.totalLines || 10) * 36) / 4)
+        ),
         hash: m.contentHash || null,
         dirty: Boolean(m.dirty),
       })),
@@ -997,34 +1225,42 @@ function compileSummaryBundle({
   };
 
   const jsonlTwins = {
-    "features.jsonl": stableFeatures.map((f) => JSON.stringify({
-      fid: f.fid,
-      slug: f.slug,
-      id: f.id,
-      name: f.name,
-      status: f.status,
-      confidence: f.confidence,
-      description: f.description,
-      flags: f.flags || [],
-      ownerCompIds: f.ownerCompIds || [],
-      primary: (f.primary || []).map((p) => p.relPath),
-      supportingCount: (f.supporting || []).length,
-      docs: (f.docs || []).map((d) => d.relPath),
-      contractsCount: (f.contracts || []).length,
-      mismatchesCount: (f.mismatches || []).length,
-      cardFile: `features/${f.fid}-${f.slug || f.id}.md`,
-    })).join("\n"),
+    "features.jsonl": stableFeatures
+      .map((f) =>
+        JSON.stringify({
+          fid: f.fid,
+          slug: f.slug,
+          id: f.id,
+          name: f.name,
+          status: f.status,
+          confidence: f.confidence,
+          description: f.description,
+          flags: f.flags || [],
+          ownerCompIds: f.ownerCompIds || [],
+          primary: (f.primary || []).map((p) => p.relPath),
+          supportingCount: (f.supporting || []).length,
+          docs: (f.docs || []).map((d) => d.relPath),
+          contractsCount: (f.contracts || []).length,
+          mismatchesCount: (f.mismatches || []).length,
+          cardFile: `features/${f.fid}-${f.slug || f.id}.md`,
+        })
+      )
+      .join("\n"),
     "symbols.jsonl": symbols.map((s) => JSON.stringify(s)).join("\n"),
     "contracts.jsonl": contracts.map((c) => JSON.stringify(c)).join("\n"),
     "files.jsonl": manifest.files.map((f) => JSON.stringify(f)).join("\n"),
-    "docs.jsonl": docFacts.map((d) => JSON.stringify({
-      relPath: d.relPath,
-      title: d.title,
-      docTier: d.docTier,
-      summary: d.summary,
-      headings: d.headings,
-      rules: d.rules,
-    })).join("\n"),
+    "docs.jsonl": docFacts
+      .map((d) =>
+        JSON.stringify({
+          relPath: d.relPath,
+          title: d.title,
+          docTier: d.docTier,
+          summary: d.summary,
+          headings: d.headings,
+          rules: d.rules,
+        })
+      )
+      .join("\n"),
     "glossary.jsonl": glossary.map((g) => JSON.stringify(g)).join("\n"),
   };
 
@@ -1083,7 +1319,11 @@ function isPidAlive(pid) {
   }
 }
 
-function writeSummaryBundleAtomic(outDir, bundle, { writeJsonTwins = true, lockStaleMs = 120000 } = {}) {
+function writeSummaryBundleAtomic(
+  outDir,
+  bundle,
+  { writeJsonTwins = true, lockStaleMs = 120000 } = {}
+) {
   const absOut = path.resolve(String(outDir));
   fs.mkdirSync(absOut, { recursive: true });
   const lockPath = path.join(absOut, ".summary.lock");
@@ -1097,13 +1337,19 @@ function writeSummaryBundleAtomic(outDir, bundle, { writeJsonTwins = true, lockS
     let holder = null;
     try {
       const raw = fs.readFileSync(lockPath, "utf8").trim();
-      holder = raw.startsWith("{") ? JSON.parse(raw) : { pid: Number(raw) || 0, startedAt: fs.statSync(lockPath).mtimeMs };
+      holder = raw.startsWith("{")
+        ? JSON.parse(raw)
+        : { pid: Number(raw) || 0, startedAt: fs.statSync(lockPath).mtimeMs };
     } catch {}
     const ageMs = holder?.startedAt ? Date.now() - holder.startedAt : 0;
     if (holder?.pid && isPidAlive(holder.pid) && ageMs < lockStaleMs) {
-      throw new Error(`Summary output directory is locked by active PID ${holder.pid} (${lockPath})`);
+      throw new Error(
+        `Summary output directory is locked by active PID ${holder.pid} (${lockPath})`
+      );
     }
-    try { fs.unlinkSync(lockPath); } catch {}
+    try {
+      fs.unlinkSync(lockPath);
+    } catch {}
     acquire();
   }
 
@@ -1122,7 +1368,9 @@ function writeSummaryBundleAtomic(outDir, bundle, { writeJsonTwins = true, lockS
       );
       for (const existing of fs.readdirSync(featuresDir)) {
         if (existing.endsWith(".md") && !keepNames.has(existing)) {
-          try { fs.unlinkSync(path.join(featuresDir, existing)); } catch {}
+          try {
+            fs.unlinkSync(path.join(featuresDir, existing));
+          } catch {}
         }
       }
     }

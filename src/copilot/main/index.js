@@ -21,6 +21,7 @@ function startCopilot({
   onOpenSettings,
   onStartMeeting,
   onStopMeeting,
+  onMeetingNoteContext,
 } = {}) {
   const electron = require("electron");
   const { WindowPositionUtil } = require("../../helpers/windowConfig");
@@ -38,6 +39,7 @@ function startCopilot({
     onOpenSettings,
     onStartMeeting,
     onStopMeeting,
+    onMeetingNoteContext,
     ffmpegPath: (() => {
       try {
         return require("../../helpers/ffmpegUtils").getFFmpegPath();

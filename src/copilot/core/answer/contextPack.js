@@ -136,7 +136,8 @@ function buildEvidenceBanner(item, options = {}) {
 
   // Classification deduction
   let classification = "CANONICAL SPECIFICATION";
-  const sourceName = item.source?.document_name || item.source_doc || item.source_name || item.file || "";
+  const sourceName =
+    item.source?.document_name || item.source_doc || item.source_name || item.file || "";
   const role = item.role || options.role;
 
   if (
@@ -282,7 +283,9 @@ function buildConflictBanner(conflict, resolution = {}) {
 
   if (cands.length >= 2) {
     cands.forEach((c) => {
-      lines.push(`- ${c.source || c.source_doc || "Approved Document"} (v${c.version || "1.0.0"}): ${(c.value || c.content || "").trim()}`);
+      lines.push(
+        `- ${c.source || c.source_doc || "Approved Document"} (v${c.version || "1.0.0"}): ${(c.value || c.content || "").trim()}`
+      );
     });
     lines.push("");
     cands.forEach((c, idx) => {
@@ -295,7 +298,9 @@ function buildConflictBanner(conflict, resolution = {}) {
       lines.push("");
     });
   } else {
-    lines.push("- Conflicting approved records present at equal authority tier without supersession.");
+    lines.push(
+      "- Conflicting approved records present at equal authority tier without supersession."
+    );
   }
 
   lines.push("Instruction:");
@@ -366,7 +371,8 @@ function buildEvolutionBanner(before, after, options = {}) {
  * Builds a Historical point-in-time banner.
  */
 function buildHistoricalBanner(item, asOf) {
-  const feat = item.feature_name || item.canonical_name || item.feature_id || "Canonical Requirement";
+  const feat =
+    item.feature_name || item.canonical_name || item.feature_id || "Canonical Requirement";
   const validFrom = item.temporal?.valid_from
     ? typeof item.temporal.valid_from === "number"
       ? new Date(item.temporal.valid_from).toISOString().split("T")[0]
@@ -456,10 +462,14 @@ function evaluateContextIntegrity({
 
   // 2. Scan Candidate Items
   for (const item of items) {
-    const sourceName = item.source?.document_name || item.source_doc || item.source_name || item.file;
+    const sourceName =
+      item.source?.document_name || item.source_doc || item.source_name || item.file;
     const featId = item.feature_id;
     const lifecycle = (item.authority?.lifecycle_status || item.lifecycle || "").toLowerCase();
-    const isSuperseded = lifecycle === "superseded" || item.lineage?.superseded_by != null || item.superseded_by != null;
+    const isSuperseded =
+      lifecycle === "superseded" ||
+      item.lineage?.superseded_by != null ||
+      item.superseded_by != null;
     const isHistorical = lifecycle === "superseded" || item.role === "HISTORICAL";
 
     // Provenance completeness check
@@ -469,7 +479,8 @@ function evaluateContextIntegrity({
         type: CONTEXT_ISSUE_TYPES.MISSING_PROVENANCE,
         severity: !sourceName && !featId ? SEVERITY.CRITICAL : SEVERITY.WARNING,
         feature_id: featId || "UNKNOWN",
-        description: `Missing critical provenance metadata: ${!sourceName ? "source_document" : ""} ${!featId ? "feature_id" : ""}`.trim(),
+        description:
+          `Missing critical provenance metadata: ${!sourceName ? "source_document" : ""} ${!featId ? "feature_id" : ""}`.trim(),
         resolution_status: "RESOLVED_WITH_WARNING",
       });
     }
@@ -529,7 +540,11 @@ function evaluateContextIntegrity({
         });
       }
       // Expired validity interval check
-      const validToMs = item.temporal?.valid_to ? (typeof item.temporal.valid_to === "number" ? item.temporal.valid_to : Date.parse(item.temporal.valid_to)) : null;
+      const validToMs = item.temporal?.valid_to
+        ? typeof item.temporal.valid_to === "number"
+          ? item.temporal.valid_to
+          : Date.parse(item.temporal.valid_to)
+        : null;
       if (validToMs && validToMs <= now) {
         issues.push({
           type: CONTEXT_ISSUE_TYPES.STALE_EVIDENCE,
@@ -553,21 +568,32 @@ function evaluateContextIntegrity({
         type: CONTEXT_ISSUE_TYPES.INCOMPLETE_EVOLUTION_PAIR,
         severity: SEVERITY.CRITICAL,
         feature_id: resolution.feature_id,
-        description: "Evolution context is missing either predecessor (BEFORE) or successor (AFTER) version.",
+        description:
+          "Evolution context is missing either predecessor (BEFORE) or successor (AFTER) version.",
         resolution_status: "UNRESOLVED",
       });
     }
   }
 
   // 5. Requirements vs Implementation Coexistence Detection
-  const hasReq = items.some((i) => i.evidence_type === "REQUIREMENT" || /requirement|spec/i.test(i.source?.document_name || i.source_doc || ""));
-  const hasImpl = items.some((i) => i.role === "IMPLEMENTATION" || i.evidence_type === "IMPLEMENTATION" || /implement|deploy|status/i.test(i.source?.document_name || i.source_doc || ""));
+  const hasReq = items.some(
+    (i) =>
+      i.evidence_type === "REQUIREMENT" ||
+      /requirement|spec/i.test(i.source?.document_name || i.source_doc || "")
+  );
+  const hasImpl = items.some(
+    (i) =>
+      i.role === "IMPLEMENTATION" ||
+      i.evidence_type === "IMPLEMENTATION" ||
+      /implement|deploy|status/i.test(i.source?.document_name || i.source_doc || "")
+  );
   if (hasReq && hasImpl) {
     issues.push({
       type: CONTEXT_ISSUE_TYPES.REQUIREMENT_VS_IMPLEMENTATION,
       severity: SEVERITY.INFO,
       feature_id: resolution?.feature_id || items[0]?.feature_id || null,
-      description: "Both authoritative requirements and as-built implementation records present in context.",
+      description:
+        "Both authoritative requirements and as-built implementation records present in context.",
       resolution_status: "RESOLVED",
     });
   }
@@ -586,9 +612,14 @@ function evaluateContextIntegrity({
   // Calculate Metrics
   const total = items.length;
   const metrics = {
-    provenance_completeness: total > 0 ? Number(((total - missingProvCount) / total).toFixed(3)) : 1.0,
-    temporal_selection_accuracy: total > 0 ? Number(((total - (intent === "CURRENT_STATE" ? supersededCount : 0)) / total).toFixed(3)) : 1.0,
-    superseded_leakage_rate: total > 0 && intent === "CURRENT_STATE" ? Number((supersededCount / total).toFixed(3)) : 0.0,
+    provenance_completeness:
+      total > 0 ? Number(((total - missingProvCount) / total).toFixed(3)) : 1.0,
+    temporal_selection_accuracy:
+      total > 0
+        ? Number(((total - (intent === "CURRENT_STATE" ? supersededCount : 0)) / total).toFixed(3))
+        : 1.0,
+    superseded_leakage_rate:
+      total > 0 && intent === "CURRENT_STATE" ? Number((supersededCount / total).toFixed(3)) : 0.0,
     duplicate_evidence_rate: total > 0 ? Number((duplicateCount / total).toFixed(3)) : 0.0,
   };
 
@@ -669,7 +700,8 @@ function assembleTemporalContext({
   // 2. Evolution Case (DIFF_EVOLUTION)
   if (effectiveIntent === "DIFF_EVOLUTION" && res?.evolution?.length) {
     const before = res.evolution.find((e) => e.role === "BEFORE") || res.evolution[0];
-    const after = res.evolution.find((e) => e.role === "AFTER") || res.evolution[res.evolution.length - 1];
+    const after =
+      res.evolution.find((e) => e.role === "AFTER") || res.evolution[res.evolution.length - 1];
     const intermediates = res.evolution.filter((e) => e.role === "INTERMEDIATE");
 
     if (before && after && before !== after) {
@@ -709,7 +741,11 @@ function assembleTemporalContext({
 
   // 3. Historical Case (HISTORICAL_STATE)
   if (effectiveIntent === "HISTORICAL_STATE") {
-    const histItems = res?.selected?.length ? res.selected : (res?.historical?.length ? res.historical : []);
+    const histItems = res?.selected?.length
+      ? res.selected
+      : res?.historical?.length
+        ? res.historical
+        : [];
     if (!histItems.length) {
       const asOfStr = asOf
         ? typeof asOf === "number"
@@ -896,10 +932,14 @@ function buildAnswerMessages({
         `How the USER wants this copilot to behave (learned from their feedback; applies to every project and meeting):\n${clipText(behavior, budget.behavior)}`
       )
     );
-  if (meeting.title) parts.push(tag("meeting", `Meeting: ${clip(oneLine(meeting.title), budget.meeting)}`));
+  if (meeting.title)
+    parts.push(tag("meeting", `Meeting: ${clip(oneLine(meeting.title), budget.meeting)}`));
   if (plan)
     parts.push(
-      tag("plan", `The USER's notes for this meeting (agenda, to-dos, goals):\n${clipText(plan, budget.plan)}`)
+      tag(
+        "plan",
+        `The USER's notes for this meeting (agenda, to-dos, goals):\n${clipText(plan, budget.plan)}`
+      )
     );
   if (reference)
     parts.push(
@@ -908,7 +948,8 @@ function buildAnswerMessages({
         `Reference files the USER attached (use when relevant, name the file when you rely on it):\n${clipText(reference, budget.reference)}`
       )
     );
-  if (catalogVolatile) parts.push(tag("repo_state", clipText(catalogVolatile, budget.catalogVolatile)));
+  if (catalogVolatile)
+    parts.push(tag("repo_state", clipText(catalogVolatile, budget.catalogVolatile)));
 
   let effectivePassages = passages;
   if (temporalContext && typeof temporalContext.text === "string") {
@@ -930,26 +971,38 @@ function buildAnswerMessages({
   const numbered = numberPassages(effectivePassages);
   if (numbered.text) parts.push(tag("passages", clipText(numbered.text, budget.passages)));
 
-  if (meetingMemory) parts.push(tag("past_meetings", clipText(meetingMemory, budget.meetingMemory)));
+  if (meetingMemory)
+    parts.push(tag("past_meetings", clipText(meetingMemory, budget.meetingMemory)));
 
   if (summary)
-    parts.push(tag("summary", `Summary of the meeting so far:\n${clipText(oneLine(summary), budget.summary)}`));
+    parts.push(
+      tag(
+        "summary",
+        `Summary of the meeting so far:\n${clipText(oneLine(summary), budget.summary)}`
+      )
+    );
   const lines = transcriptLines(transcript, { now, contextSeconds }, budget.transcript);
-  if (lines.length) parts.push(tag("transcript", `Recent transcript, oldest first:\n${lines.join("\n")}`));
+  if (lines.length)
+    parts.push(tag("transcript", `Recent transcript, oldest first:\n${lines.join("\n")}`));
   const cards = newest(
-    thread.map(
-      (c) => {
-        const answer = `${c.title ? c.title + ": " : ""}${clipText(oneLine(c.body ?? c.gist ?? ""), 300)}`;
-        // The question is kept so a follow-up ("how does it handle caching?") can be read against what was asked.
-        return c.question ? `- Q: ${clipText(oneLine(c.question), 160)}\n  A: ${answer}` : `- ${answer}`;
-      }
-    ),
+    thread.map((c) => {
+      const answer = `${c.title ? c.title + ": " : ""}${clipText(oneLine(c.body ?? c.gist ?? ""), 300)}`;
+      // The question is kept so a follow-up ("how does it handle caching?") can be read against what was asked.
+      return c.question
+        ? `- Q: ${clipText(oneLine(c.question), 160)}\n  A: ${answer}`
+        : `- ${answer}`;
+    }),
     budget.thread
   );
   if (cards.length)
-    parts.push(tag("thread", `Earlier cards in this thread (do not repeat them):\n${cards.join("\n")}`));
+    parts.push(
+      tag("thread", `Earlier cards in this thread (do not repeat them):\n${cards.join("\n")}`)
+    );
   parts.push(
-    tag("question", `${proactive ? "Help with" : "The USER asks"}:\n${clip(oneLine(focus), budget.focus)}`)
+    tag(
+      "question",
+      `${proactive ? "Help with" : "The USER asks"}:\n${clip(oneLine(focus), budget.focus)}`
+    )
   );
   if (caveat) parts.push(caveat);
 
@@ -958,7 +1011,17 @@ function buildAnswerMessages({
   if (proactive) parts.push(PROACTIVE_CHECK);
 
   return [
-    { role: "system", content: buildSystemPrompt({ deliverable, web, proactive, deep, cited: numbered.count > 0, needDeep: numbered.count > 0 || Boolean(repoCard) }) },
+    {
+      role: "system",
+      content: buildSystemPrompt({
+        deliverable,
+        web,
+        proactive,
+        deep,
+        cited: numbered.count > 0,
+        needDeep: numbered.count > 0 || Boolean(repoCard),
+      }),
+    },
     { role: "user", content: parts.join("\n\n") },
   ];
 }

@@ -14,7 +14,22 @@ try {
 
 const MAX_SIGNATURE_LINES = 8;
 const NOT_METHOD = new Set([
-  "if", "for", "while", "switch", "catch", "with", "return", "function", "else", "do", "try", "await", "typeof", "new", "super", "constructor",
+  "if",
+  "for",
+  "while",
+  "switch",
+  "catch",
+  "with",
+  "return",
+  "function",
+  "else",
+  "do",
+  "try",
+  "await",
+  "typeof",
+  "new",
+  "super",
+  "constructor",
 ]);
 
 const LANGUAGE_MAP = {
@@ -83,11 +98,18 @@ function splitTopLevelParams(raw) {
     const ch = s[i];
     if (quote) {
       cur += ch;
-      if (ch === "\\" && i + 1 < s.length) { cur += s[++i]; continue; }
+      if (ch === "\\" && i + 1 < s.length) {
+        cur += s[++i];
+        continue;
+      }
       if (ch === quote) quote = null;
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === "`") { quote = ch; cur += ch; continue; }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
     if (ch === "(") paren++;
     else if (ch === ")" && paren > 0) paren--;
     else if (ch === "[") bracket++;
@@ -115,25 +137,39 @@ function stripTopLevelTypeAndDefault(param) {
     let depth = 0;
     for (let i = 0; i < s.length; i++) {
       if (s[i] === "{") depth++;
-      else if (s[i] === "}" && --depth === 0) { endBrace = i; break; }
+      else if (s[i] === "}" && --depth === 0) {
+        endBrace = i;
+        break;
+      }
     }
     if (endBrace > 0) {
-      const inner = splitTopLevelParams(s.slice(1, endBrace)).map((k) => k.split(/[:=]/)[0].trim()).filter(Boolean);
+      const inner = splitTopLevelParams(s.slice(1, endBrace))
+        .map((k) => k.split(/[:=]/)[0].trim())
+        .filter(Boolean);
       const body = inner.length > 3 ? `${inner.slice(0, 3).join(", ")}, …` : inner.join(", ");
       return `{ ${body} }`;
     }
   }
   // Cut `: Type` or `= default` ONLY at depth 0
-  let paren = 0, bracket = 0, brace = 0, angle = 0;
+  let paren = 0,
+    bracket = 0,
+    brace = 0,
+    angle = 0;
   let quote = null;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (quote) {
-      if (ch === "\\" && i + 1 < s.length) { i++; continue; }
+      if (ch === "\\" && i + 1 < s.length) {
+        i++;
+        continue;
+      }
       if (ch === quote) quote = null;
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      continue;
+    }
     if (ch === "(") paren++;
     else if (ch === ")" && paren > 0) paren--;
     else if (ch === "[") bracket++;
@@ -142,7 +178,13 @@ function stripTopLevelTypeAndDefault(param) {
     else if (ch === "}" && brace > 0) brace--;
     else if (ch === "<") angle++;
     else if (ch === ">" && angle > 0 && s[i - 1] !== "=") angle--;
-    else if (paren === 0 && bracket === 0 && brace === 0 && angle === 0 && (ch === ":" || ch === "=")) {
+    else if (
+      paren === 0 &&
+      bracket === 0 &&
+      brace === 0 &&
+      angle === 0 &&
+      (ch === ":" || ch === "=")
+    ) {
       return s.slice(0, i).trim();
     }
   }
@@ -170,36 +212,76 @@ function shortenSignature(name, rawParams = "", maxLen = 72) {
     if (candidate.length > maxLen && kept.length > 0) break;
     kept.push(p);
   }
-  return kept.length < params.length ? `${name}(${kept.join(", ")}, …)` : `${name}(${kept.join(", ")})`;
+  return kept.length < params.length
+    ? `${name}(${kept.join(", ")}, …)`
+    : `${name}(${kept.join(", ")})`;
 }
 
 function classifyFileRole(relPath, structure = {}, sourceCode = "") {
-  const norm = String(relPath || "").replace(/\\/g, "/").toLowerCase();
+  const norm = String(relPath || "")
+    .replace(/\\/g, "/")
+    .toLowerCase();
   const base = path.basename(norm);
 
-  if (/\.(?:test|spec)\.[^.]+$/.test(base) || /(?:^|\/)(?:tests?|__tests__)\//.test(norm)) return "test";
+  if (/\.(?:test|spec)\.[^.]+$/.test(base) || /(?:^|\/)(?:tests?|__tests__)\//.test(norm))
+    return "test";
   if (/(?:^|\/)(?:migrations?|alembic\/versions)\//.test(norm)) return "migration";
   if (/(?:^|\/)scripts?\//.test(norm)) return "script";
   if (/(?:^|\/)(?:cli|bin)\//.test(norm) || /^#!/.test(String(sourceCode || ""))) return "CLI";
-  if (/\.d\.ts$/.test(base) || /(?:^|\/)(?:types?|schemas?|interfaces?)\//.test(norm)) return "type definitions";
-  if (/(?:^|\/)(?:models?|entities|db\/schema)\//.test(norm) || base.endsWith(".prisma") || base.endsWith(".sql")) return "model/schema";
-  if (/(?:^|\/)(?:stores?|state|redux|zustand)\//.test(norm) || /store\.(?:ts|js)$/i.test(base)) return "state store";
+  if (/\.d\.ts$/.test(base) || /(?:^|\/)(?:types?|schemas?|interfaces?)\//.test(norm))
+    return "type definitions";
+  if (
+    /(?:^|\/)(?:models?|entities|db\/schema)\//.test(norm) ||
+    base.endsWith(".prisma") ||
+    base.endsWith(".sql")
+  )
+    return "model/schema";
+  if (/(?:^|\/)(?:stores?|state|redux|zustand)\//.test(norm) || /store\.(?:ts|js)$/i.test(base))
+    return "state store";
   if (/(?:^|\/)(?:middleware|interceptors?|guards?)\//.test(norm)) return "middleware";
   if (/(?:^|\/)(?:jobs?|workers?|queues?|cron)\//.test(norm)) return "job/worker";
-  if (/(?:^|\/)(?:routes?|pages?|app\/.*\/page|screens?|views?|routers?|endpoints?)\//.test(norm)) return "route/page";
-  if (/(?:^|\/)(?:hooks?|controllers?|handlers?)\//.test(norm) || /^use[A-Z]/.test(path.basename(relPath || ""))) return "hook/controller";
-  if (/(?:^|\/)(?:services?|api|clients?|connectors?|adapters?|sdk)\//.test(norm) || /(?:service|client|api)\./i.test(base)) return "service/API client";
-  if (/(?:^|\/)(?:components?|ui|widgets?)\//.test(norm) || base.endsWith(".tsx") || base.endsWith(".jsx") || base.endsWith(".vue") || base.endsWith(".svelte")) return "UI component";
-  if (/^(?:main|index|app|server|cli)\.(?:js|ts|jsx|tsx|py|go|rs)$/.test(base)) return "entry point";
+  if (/(?:^|\/)(?:routes?|pages?|app\/.*\/page|screens?|views?|routers?|endpoints?)\//.test(norm))
+    return "route/page";
+  if (
+    /(?:^|\/)(?:hooks?|controllers?|handlers?)\//.test(norm) ||
+    /^use[A-Z]/.test(path.basename(relPath || ""))
+  )
+    return "hook/controller";
+  if (
+    /(?:^|\/)(?:services?|api|clients?|connectors?|adapters?|sdk)\//.test(norm) ||
+    /(?:service|client|api)\./i.test(base)
+  )
+    return "service/API client";
+  if (
+    /(?:^|\/)(?:components?|ui|widgets?)\//.test(norm) ||
+    base.endsWith(".tsx") ||
+    base.endsWith(".jsx") ||
+    base.endsWith(".vue") ||
+    base.endsWith(".svelte")
+  )
+    return "UI component";
+  if (/^(?:main|index|app|server|cli)\.(?:js|ts|jsx|tsx|py|go|rs)$/.test(base))
+    return "entry point";
   if (/(?:config|settings)\.[^.]+$/.test(base) || /(?:^|\/)config\//.test(norm)) return "config";
-  if ((structure.classes?.length || 0) === 0 && (structure.functions?.length || 0) === 0 && (structure.types?.length || 0) > 0) return "type definitions";
+  if (
+    (structure.classes?.length || 0) === 0 &&
+    (structure.functions?.length || 0) === 0 &&
+    (structure.types?.length || 0) > 0
+  )
+    return "type definitions";
   return "utility";
 }
 
 function classifyImportTarget(spec) {
   const s = String(spec || "").trim();
   if (!s) return { kind: "external", target: "" };
-  if (s.startsWith(".") || s.startsWith("@/") || s.startsWith("~/") || s.startsWith("app/") || s.startsWith("src/")) {
+  if (
+    s.startsWith(".") ||
+    s.startsWith("@/") ||
+    s.startsWith("~/") ||
+    s.startsWith("app/") ||
+    s.startsWith("src/")
+  ) {
     return { kind: "internal", target: s };
   }
   const pkgName = s.startsWith("@") ? s.split("/").slice(0, 2).join("/") : s.split("/")[0];
@@ -217,30 +299,35 @@ function extractTalksTo(sourceCode) {
   const lineOfIdx = (idx) => src.slice(0, idx).split("\n").length;
 
   // HTTP / fetch / axios calls
-  const httpRe = /(?:fetch|axios\.(?:get|post|put|patch|delete)|api(?:Client)?\.(?:get|post|put|patch|delete)|(?:router|app)\.(?:get|post|put|patch|delete))\(\s*['"`]([^'"`\n]{2,100})['"`]/gi;
+  const httpRe =
+    /(?:fetch|axios\.(?:get|post|put|patch|delete)|api(?:Client)?\.(?:get|post|put|patch|delete)|(?:router|app)\.(?:get|post|put|patch|delete))\(\s*['"`]([^'"`\n]{2,100})['"`]/gi;
   let m;
   while ((m = httpRe.exec(src)) !== null) httpCalls.add(m[1]);
 
   // Electron IPC & EventEmitter channels
-  const ipcRe = /(?:ipcMain\.handle|ipcMain\.on|ipcRenderer\.invoke|ipcRenderer\.send|ipcRenderer\.on|webContents\.send|\bemit)\(\s*['"`]([a-zA-Z0-9_.:/-]{2,80})['"`]/g;
+  const ipcRe =
+    /(?:ipcMain\.handle|ipcMain\.on|ipcRenderer\.invoke|ipcRenderer\.send|ipcRenderer\.on|webContents\.send|\bemit)\(\s*['"`]([a-zA-Z0-9_.:/-]{2,80})['"`]/g;
   while ((m = ipcRe.exec(src)) !== null) {
     if (!events.has(m[1])) eventEntries.push({ name: m[1], line: lineOfIdx(m.index) });
     events.add(m[1]);
   }
 
   // SQL table names
-  const sqlRe = /\b(?:FROM|INTO|UPDATE|CREATE TABLE(?:\s+IF NOT EXISTS)?)\s+([a-zA-Z_][a-zA-Z0-9_]{1,50})\b/gi;
+  const sqlRe =
+    /\b(?:FROM|INTO|UPDATE|CREATE TABLE(?:\s+IF NOT EXISTS)?)\s+([a-zA-Z_][a-zA-Z0-9_]{1,50})\b/gi;
   while ((m = sqlRe.exec(src)) !== null) {
     const tbl = m[1].toLowerCase();
     if (!["select", "where", "values", "set"].includes(tbl)) tables.add(m[1]);
   }
 
   // Env vars (names only, never values)
-  const envRe = /(?:process\.env\.([A-Z0-9_]{2,60})|os\.(?:getenv|environ\.get)\(\s*['"]([A-Z0-9_]{2,60})['"])/g;
+  const envRe =
+    /(?:process\.env\.([A-Z0-9_]{2,60})|os\.(?:getenv|environ\.get)\(\s*['"]([A-Z0-9_]{2,60})['"])/g;
   while ((m = envRe.exec(src)) !== null) envVars.add(m[1] || m[2]);
 
   // Feature flags
-  const flagRe = /(?:isFeatureEnabled|hasFeature|featureFlag|useFlag|flags?)\(\s*['"]([a-zA-Z0-9_.-]{2,60})['"]/g;
+  const flagRe =
+    /(?:isFeatureEnabled|hasFeature|featureFlag|useFlag|flags?)\(\s*['"]([a-zA-Z0-9_.-]{2,60})['"]/g;
   while ((m = flagRe.exec(src)) !== null) flags.add(m[1]);
 
   return {
@@ -253,7 +340,8 @@ function extractTalksTo(sourceCode) {
   };
 }
 
-const NOISY_LEAD_DOC_RE = /^(?:eslint|@ts-|Copyright|Licensed|SPDX|TODO|FIXME|HACK|prettier-ignore|A\s+span\b|<[a-z]+>|Split\s+query|Note:)/i;
+const NOISY_LEAD_DOC_RE =
+  /^(?:eslint|@ts-|Copyright|Licensed|SPDX|TODO|FIXME|HACK|prettier-ignore|A\s+span\b|<[a-z]+>|Split\s+query|Note:)/i;
 
 function extractLeadingDoc(lines, lang) {
   let fileDoc = "";
@@ -284,17 +372,30 @@ function extractLeadingDoc(lines, lang) {
     }
     if (line.startsWith("//") || (lang === "python" && line.startsWith("#"))) {
       fileDoc += (fileDoc ? " " : "") + line.replace(/^(\/\/|#) ?/, "").trim();
-    } else if (line.length > 0 && !line.startsWith("import") && !line.startsWith("const") && !line.startsWith("require")) {
+    } else if (
+      line.length > 0 &&
+      !line.startsWith("import") &&
+      !line.startsWith("const") &&
+      !line.startsWith("require")
+    ) {
       break;
     }
   }
   const clean = fileDoc.replace(/\s+/g, " ").trim();
-  if (!clean || NOISY_LEAD_DOC_RE.test(clean) || /^[a-z]/.test(clean) || /\b(?:span|div|inline-block)\b|<\/?[a-z]+>/i.test(clean)) return "";
+  if (
+    !clean ||
+    NOISY_LEAD_DOC_RE.test(clean) ||
+    /^[a-z]/.test(clean) ||
+    /\b(?:span|div|inline-block)\b|<\/?[a-z]+>/i.test(clean)
+  )
+    return "";
   return clean;
 }
 
 function synthesizeFilePurpose(filename, struct) {
-  const base = path.basename(filename || struct.filename || "module", path.extname(filename || "")).toLowerCase();
+  const base = path
+    .basename(filename || struct.filename || "module", path.extname(filename || ""))
+    .toLowerCase();
   const role = struct.role || "module";
   const expClasses = (struct.classes || []).filter((c) => c.exported !== false).map((c) => c.name);
   const expFns = (struct.functions || []).filter((f) => f.exported !== false).map((f) => f.name);
@@ -304,9 +405,12 @@ function synthesizeFilePurpose(filename, struct) {
     .filter((name) => name && name.toLowerCase() !== base)
     .slice(0, 3);
   const talks = [];
-  if (struct.talksTo?.httpCalls?.length) talks.push(`calls ${struct.talksTo.httpCalls.slice(0, 2).join(", ")}`);
-  if (struct.talksTo?.events?.length) talks.push(`IPC/events ${struct.talksTo.events.slice(0, 2).join(", ")}`);
-  if (struct.talksTo?.tables?.length) talks.push(`tables ${struct.talksTo.tables.slice(0, 2).join(", ")}`);
+  if (struct.talksTo?.httpCalls?.length)
+    talks.push(`calls ${struct.talksTo.httpCalls.slice(0, 2).join(", ")}`);
+  if (struct.talksTo?.events?.length)
+    talks.push(`IPC/events ${struct.talksTo.events.slice(0, 2).join(", ")}`);
+  if (struct.talksTo?.tables?.length)
+    talks.push(`tables ${struct.talksTo.tables.slice(0, 2).join(", ")}`);
 
   if (distinctSyms.length > 0 && talks.length > 0) {
     return `${role}: ${distinctSyms.join(", ")}; ${talks.join("; ")}.`.replace(/\s+/g, " ").trim();
@@ -344,14 +448,22 @@ function computeBraceEndLines(lines) {
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
         if (quote) {
-          if (ch === "\\" && i + 1 < text.length) { i++; continue; }
+          if (ch === "\\" && i + 1 < text.length) {
+            i++;
+            continue;
+          }
           if (ch === quote) quote = null;
           continue;
         }
         if (ch === "/" && text[i + 1] === "/") break;
-        if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
-        if (ch === "{") { depth++; opened = true; }
-        else if (ch === "}") {
+        if (ch === '"' || ch === "'" || ch === "`") {
+          quote = ch;
+          continue;
+        }
+        if (ch === "{") {
+          depth++;
+          opened = true;
+        } else if (ch === "}") {
           depth--;
           if (opened && depth <= 0) return j + 1;
         }
@@ -365,14 +477,13 @@ function computeBraceEndLines(lines) {
 function extractJsTsWithCompiler(sourceCode, filename, lang) {
   if (!tsCompiler) return null;
   try {
-    const scriptKind =
-      filename.endsWith(".tsx")
-        ? tsCompiler.ScriptKind.TSX
-        : filename.endsWith(".jsx")
-          ? tsCompiler.ScriptKind.JSX
-          : lang === "typescript"
-            ? tsCompiler.ScriptKind.TS
-            : tsCompiler.ScriptKind.JS;
+    const scriptKind = filename.endsWith(".tsx")
+      ? tsCompiler.ScriptKind.TSX
+      : filename.endsWith(".jsx")
+        ? tsCompiler.ScriptKind.JSX
+        : lang === "typescript"
+          ? tsCompiler.ScriptKind.TS
+          : tsCompiler.ScriptKind.JS;
     const sf = tsCompiler.createSourceFile(
       filename || "file.ts",
       sourceCode,
@@ -395,13 +506,16 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
     const hasExportMod = (node) =>
       Boolean(
         tsCompiler.canHaveModifiers?.(node) &&
-          tsCompiler.getModifiers?.(node)?.some((m) => m.kind === tsCompiler.SyntaxKind.ExportKeyword)
+        tsCompiler.getModifiers?.(node)?.some((m) => m.kind === tsCompiler.SyntaxKind.ExportKeyword)
       );
 
     // Track CommonJS exports
     const cjsExported = new Set();
     const visitTop = (node) => {
-      if (tsCompiler.isImportDeclaration(node) && tsCompiler.isStringLiteral(node.moduleSpecifier)) {
+      if (
+        tsCompiler.isImportDeclaration(node) &&
+        tsCompiler.isStringLiteral(node.moduleSpecifier)
+      ) {
         const raw = node.getText(sf).replace(/;$/, "");
         imports.push(raw);
         const cls = classifyImportTarget(node.moduleSpecifier.text);
@@ -419,7 +533,10 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
       } else if (tsCompiler.isClassDeclaration(node) && node.name) {
         const line = lineOf(node.getStart(sf));
         const endLine = lineOf(node.getEnd());
-        const sig = sourceCode.slice(node.getStart(sf), node.name.getEnd()).replace(/\s+/g, " ").trim();
+        const sig = sourceCode
+          .slice(node.getStart(sf), node.name.getEnd())
+          .replace(/\s+/g, " ")
+          .trim();
         const isExp = hasExportMod(node);
         classes.push({ name: node.name.text, line, endLine, exported: isExp, signature: sig });
         if (isExp) exportsList.push(`export class ${node.name.text}`);
@@ -433,7 +550,9 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
             const mName = member.name.getText(sf);
             const mLine = lineOf(member.getStart(sf));
             const mEnd = lineOf(member.getEnd());
-            const params = (member.parameters || []).map((p) => stripParamComments(p.getText(sf))).join(", ");
+            const params = (member.parameters || [])
+              .map((p) => stripParamComments(p.getText(sf)))
+              .join(", ");
             functions.push({
               name: mName,
               line: mLine,
@@ -448,7 +567,14 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
         const line = lineOf(node.getStart(sf));
         const endLine = lineOf(node.getEnd());
         const isExp = hasExportMod(node);
-        classes.push({ name: node.name.text, kind: "interface", line, endLine, exported: isExp, signature: `interface ${node.name.text}` });
+        classes.push({
+          name: node.name.text,
+          kind: "interface",
+          line,
+          endLine,
+          exported: isExp,
+          signature: `interface ${node.name.text}`,
+        });
         types.push({ name: node.name.text, kind: "interface", line, endLine, exported: isExp });
       } else if (tsCompiler.isTypeAliasDeclaration(node)) {
         const line = lineOf(node.getStart(sf));
@@ -460,7 +586,9 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
         const line = lineOf(node.getStart(sf));
         const endLine = lineOf(node.getEnd());
         const isExp = hasExportMod(node);
-        const params = (node.parameters || []).map((p) => stripParamComments(p.getText(sf))).join(", ");
+        const params = (node.parameters || [])
+          .map((p) => stripParamComments(p.getText(sf)))
+          .join(", ");
         functions.push({
           name: node.name.text,
           line,
@@ -477,7 +605,13 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
           const line = lineOf(decl.getStart(sf));
           const endLine = lineOf(decl.getEnd());
           const init = decl.initializer;
-          if (init && tsCompiler.isCallExpression(init) && init.expression.getText(sf) === "require" && init.arguments.length === 1 && tsCompiler.isStringLiteral(init.arguments[0])) {
+          if (
+            init &&
+            tsCompiler.isCallExpression(init) &&
+            init.expression.getText(sf) === "require" &&
+            init.arguments.length === 1 &&
+            tsCompiler.isStringLiteral(init.arguments[0])
+          ) {
             imports.push(node.getText(sf).replace(/;$/, ""));
             const cls = classifyImportTarget(init.arguments[0].text);
             if (cls.kind === "internal") internalImports.push(cls.target);
@@ -485,7 +619,9 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
             continue;
           }
           if (init && (tsCompiler.isArrowFunction(init) || tsCompiler.isFunctionExpression(init))) {
-            const params = (init.parameters || []).map((p) => stripParamComments(p.getText(sf))).join(", ");
+            const params = (init.parameters || [])
+              .map((p) => stripParamComments(p.getText(sf)))
+              .join(", ");
             functions.push({
               name: vName,
               line,
@@ -499,7 +635,13 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
               constants.push({ name: vName, kind: "const", line, endLine, exported: isExp });
             }
             for (const prop of init.properties) {
-              if ((tsCompiler.isMethodDeclaration(prop) || (tsCompiler.isPropertyAssignment(prop) && (tsCompiler.isArrowFunction(prop.initializer) || tsCompiler.isFunctionExpression(prop.initializer)))) && prop.name) {
+              if (
+                (tsCompiler.isMethodDeclaration(prop) ||
+                  (tsCompiler.isPropertyAssignment(prop) &&
+                    (tsCompiler.isArrowFunction(prop.initializer) ||
+                      tsCompiler.isFunctionExpression(prop.initializer)))) &&
+                prop.name
+              ) {
                 const fnNode = tsCompiler.isMethodDeclaration(prop) ? prop : prop.initializer;
                 const mName = prop.name.getText(sf);
                 const params = (fnNode.parameters || []).map((p) => p.getText(sf)).join(", ");
@@ -518,7 +660,10 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
             if (isExp) exportsList.push(`export const ${vName}`);
           }
         }
-      } else if (tsCompiler.isExpressionStatement(node) && tsCompiler.isBinaryExpression(node.expression)) {
+      } else if (
+        tsCompiler.isExpressionStatement(node) &&
+        tsCompiler.isBinaryExpression(node.expression)
+      ) {
         const left = node.expression.left.getText(sf);
         if (left === "module.exports" || left.startsWith("exports.")) {
           exportsList.push(node.getText(sf).replace(/;$/, ""));
@@ -526,7 +671,8 @@ function extractJsTsWithCompiler(sourceCode, filename, lang) {
           if (tsCompiler.isObjectLiteralExpression(right)) {
             for (const p of right.properties) {
               if (tsCompiler.isShorthandPropertyAssignment(p)) cjsExported.add(p.name.text);
-              else if (tsCompiler.isPropertyAssignment(p) && p.name) cjsExported.add(p.name.getText(sf));
+              else if (tsCompiler.isPropertyAssignment(p) && p.name)
+                cjsExported.add(p.name.getText(sf));
             }
           } else if (tsCompiler.isIdentifier(right)) {
             cjsExported.add(right.text);
@@ -614,7 +760,11 @@ function extractCodeStructure(sourceCode, filename = "") {
     if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) continue;
 
     // Imports
-    if (/^\s*(?:import\s+.+?\s+from\s+['"][^'"]+['"]|const\s+.+?=\s*require\(['"][^'"]+['"]\))/i.test(trimmed)) {
+    if (
+      /^\s*(?:import\s+.+?\s+from\s+['"][^'"]+['"]|const\s+.+?=\s*require\(['"][^'"]+['"]\))/i.test(
+        trimmed
+      )
+    ) {
       imports.push(trimmed.replace(/;$/, ""));
       const spec = /['"]([^'"]+)['"]/.exec(trimmed)?.[1];
       if (spec) {
@@ -622,7 +772,10 @@ function extractCodeStructure(sourceCode, filename = "") {
         if (cls.kind === "internal") internalImports.push(cls.target);
         else if (cls.target) externalPackages.push(cls.target);
       }
-    } else if (isPython && /^\s*(?:from\s+[^\s]+\s+import\s+[^\s]+|import\s+[^\s]+)/.test(trimmed)) {
+    } else if (
+      isPython &&
+      /^\s*(?:from\s+[^\s]+\s+import\s+[^\s]+|import\s+[^\s]+)/.test(trimmed)
+    ) {
       imports.push(trimmed);
       const pyFrom = /^from\s+([A-Za-z0-9_.]+)\s+import/.exec(trimmed);
       const pyImp = /^import\s+([A-Za-z0-9_.]+)/.exec(trimmed);
@@ -634,11 +787,17 @@ function extractCodeStructure(sourceCode, filename = "") {
       }
     } else if (lang === "go" && /^\s*import\s+['"][^'"]+['"]/.test(trimmed)) {
       imports.push(trimmed);
-    } else if ((lang === "swift" || lang === "kotlin" || lang === "java") && /^\s*import\s+([A-Za-z0-9_.*]+)/.test(trimmed)) {
+    } else if (
+      (lang === "swift" || lang === "kotlin" || lang === "java") &&
+      /^\s*import\s+([A-Za-z0-9_.*]+)/.test(trimmed)
+    ) {
       const imp = /^\s*import\s+([A-Za-z0-9_.*]+)/.exec(trimmed)[1];
       imports.push(trimmed);
       externalPackages.push(imp.split(".")[0]);
-    } else if ((lang === "objc" || lang === "objcpp" || lang === "c" || lang === "cpp") && /^\s*#(?:import|include)\s+["<]([^">]+)[">]/.test(trimmed)) {
+    } else if (
+      (lang === "objc" || lang === "objcpp" || lang === "c" || lang === "cpp") &&
+      /^\s*#(?:import|include)\s+["<]([^">]+)[">]/.test(trimmed)
+    ) {
       const hm = /^\s*#(?:import|include)\s+(["<])([^">]+)[">]/.exec(trimmed);
       imports.push(trimmed);
       if (hm[1] === '"') internalImports.push(hm[2]);
@@ -651,42 +810,97 @@ function extractCodeStructure(sourceCode, filename = "") {
     }
 
     // Classes, Interfaces, Swift/ObjC/Kotlin/Java/C++/Ruby/PHP types
-    const classMatch = /^\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+|public\s+|private\s+|internal\s+|open\s+|final\s+|data\s+|sealed\s+)*(?:class|struct|protocol|enum|actor|extension|trait|module)\s+([A-Za-z0-9_$]+)/i.exec(trimmed);
+    const classMatch =
+      /^\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+|public\s+|private\s+|internal\s+|open\s+|final\s+|data\s+|sealed\s+)*(?:class|struct|protocol|enum|actor|extension|trait|module)\s+([A-Za-z0-9_$]+)/i.exec(
+        trimmed
+      );
     if (classMatch && !isPython && lang !== "go" && lang !== "rust") {
-      classes.push({ name: classMatch[1], line: lineNum, endLine: findEndLine(idx, lang === "ruby"), exported: !/^\s*(?:private|fileprivate)\b/.test(trimmed), signature: trimmed.replace(/\{?$/, "").trim() });
+      classes.push({
+        name: classMatch[1],
+        line: lineNum,
+        endLine: findEndLine(idx, lang === "ruby"),
+        exported: !/^\s*(?:private|fileprivate)\b/.test(trimmed),
+        signature: trimmed.replace(/\{?$/, "").trim(),
+      });
       continue;
     }
-    if ((lang === "objc" || lang === "objcpp") && /^\s*@(?:interface|implementation|protocol)\s+([A-Za-z0-9_]+)/.test(trimmed)) {
+    if (
+      (lang === "objc" || lang === "objcpp") &&
+      /^\s*@(?:interface|implementation|protocol)\s+([A-Za-z0-9_]+)/.test(trimmed)
+    ) {
       const om = /^\s*@(?:interface|implementation|protocol)\s+([A-Za-z0-9_]+)/.exec(trimmed);
-      classes.push({ name: om[1], line: lineNum, endLine: findEndLine(idx, false), exported: true, signature: trimmed });
+      classes.push({
+        name: om[1],
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: true,
+        signature: trimmed,
+      });
       continue;
     }
-    const interfaceMatch = /^\s*(?:export\s+)?interface\s+([A-Za-z0-9_$]+)(?:\s+extends\s+[A-Za-z0-9_$,\s]+)?/i.exec(trimmed);
+    const interfaceMatch =
+      /^\s*(?:export\s+)?interface\s+([A-Za-z0-9_$]+)(?:\s+extends\s+[A-Za-z0-9_$,\s]+)?/i.exec(
+        trimmed
+      );
     if (interfaceMatch) {
-      classes.push({ name: interfaceMatch[1], kind: "interface", line: lineNum, endLine: findEndLine(idx, false), exported: /^export\b/.test(trimmed), signature: trimmed.replace(/\{?$/, "").trim() });
-      types.push({ name: interfaceMatch[1], kind: "interface", line: lineNum, endLine: findEndLine(idx, false), exported: /^export\b/.test(trimmed) });
+      classes.push({
+        name: interfaceMatch[1],
+        kind: "interface",
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: /^export\b/.test(trimmed),
+        signature: trimmed.replace(/\{?$/, "").trim(),
+      });
+      types.push({
+        name: interfaceMatch[1],
+        kind: "interface",
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: /^export\b/.test(trimmed),
+      });
       continue;
     }
     if (isPython && /^\s*class\s+([A-Za-z0-9_$]+)(?:\([^)]*\))?:/i.test(trimmed)) {
       const pyClassMatch = /^\s*class\s+([A-Za-z0-9_$]+)/.exec(trimmed);
-      classes.push({ name: pyClassMatch[1], line: lineNum, endLine: findEndLine(idx, true), exported: !pyClassMatch[1].startsWith("_"), signature: trimmed });
+      classes.push({
+        name: pyClassMatch[1],
+        line: lineNum,
+        endLine: findEndLine(idx, true),
+        exported: !pyClassMatch[1].startsWith("_"),
+        signature: trimmed,
+      });
       continue;
     }
     if (lang === "go" && /^\s*type\s+([A-Za-z0-9_]+)\s+(?:struct|interface)\b/.test(trimmed)) {
       const gm = /^\s*type\s+([A-Za-z0-9_]+)/.exec(trimmed);
-      classes.push({ name: gm[1], kind: "struct", line: lineNum, endLine: findEndLine(idx, false), exported: /^[A-Z]/.test(gm[1]), signature: trimmed.replace(/\{?$/, "").trim() });
+      classes.push({
+        name: gm[1],
+        kind: "struct",
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: /^[A-Z]/.test(gm[1]),
+        signature: trimmed.replace(/\{?$/, "").trim(),
+      });
       continue;
     }
     if (lang === "rust" && /^\s*(?:pub\s+)?(?:struct|enum|trait)\s+([A-Za-z0-9_]+)/.test(trimmed)) {
       const rm = /^\s*(?:pub\s+)?(?:struct|enum|trait)\s+([A-Za-z0-9_]+)/.exec(trimmed);
-      classes.push({ name: rm[1], line: lineNum, endLine: findEndLine(idx, false), exported: /^\s*pub\b/.test(trimmed), signature: trimmed.replace(/\{?$/, "").trim() });
+      classes.push({
+        name: rm[1],
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: /^\s*pub\b/.test(trimmed),
+        signature: trimmed.replace(/\{?$/, "").trim(),
+      });
       continue;
     }
 
     // Functions & Methods
     let defText = trimmed;
     if (
-      /^(?:export\s+)?(?:default\s+)?(?:pub\s+)?(?:async\s+)?(?:function\b|def\b|func\b|fn\b)/.test(trimmed) &&
+      /^(?:export\s+)?(?:default\s+)?(?:pub\s+)?(?:async\s+)?(?:function\b|def\b|func\b|fn\b)/.test(
+        trimmed
+      ) &&
       trimmed.includes("(") &&
       !trimmed.slice(trimmed.indexOf("(")).includes(")")
     ) {
@@ -698,65 +912,155 @@ function extractCodeStructure(sourceCode, filename = "") {
       defText = parts.join(" ");
     }
 
-    const fnMatch = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(([^)]*)\)/i.exec(defText);
+    const fnMatch =
+      /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(([^)]*)\)/i.exec(
+        defText
+      );
     if (fnMatch) {
-      functions.push({ name: fnMatch[1], line: lineNum, endLine: findEndLine(idx, false), exported: /^export\b/.test(trimmed), signature: `${fnMatch[1]}(${fnMatch[2].trim()})` });
+      functions.push({
+        name: fnMatch[1],
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: /^export\b/.test(trimmed),
+        signature: `${fnMatch[1]}(${fnMatch[2].trim()})`,
+      });
       continue;
     }
-    const arrowMatch = /^\s*(?:export\s+)?const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?\(([^)]*)\)\s*(?::\s*[^=]+)?\s*=>/i.exec(trimmed);
+    const arrowMatch =
+      /^\s*(?:export\s+)?const\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?\(([^)]*)\)\s*(?::\s*[^=]+)?\s*=>/i.exec(
+        trimmed
+      );
     if (arrowMatch) {
-      functions.push({ name: arrowMatch[1], line: lineNum, endLine: findEndLine(idx, false), exported: /^export\b/.test(trimmed), signature: `${arrowMatch[1]}(${arrowMatch[2].trim()})` });
+      functions.push({
+        name: arrowMatch[1],
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: /^export\b/.test(trimmed),
+        signature: `${arrowMatch[1]}(${arrowMatch[2].trim()})`,
+      });
       continue;
     }
     if ((lang === "javascript" || lang === "typescript") && /^\s/.test(line)) {
-      const m = /^\s+(?:(?:public|private|protected|static|async|override|readonly|abstract|get|set)\s+)*\*?\s*([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(([^)]*)\)\s*(?::\s*[^{=]+)?\s*\{/.exec(line);
+      const m =
+        /^\s+(?:(?:public|private|protected|static|async|override|readonly|abstract|get|set)\s+)*\*?\s*([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(([^)]*)\)\s*(?::\s*[^{=]+)?\s*\{/.exec(
+          line
+        );
       if (m && !NOT_METHOD.has(m[1])) {
-        functions.push({ name: m[1], line: lineNum, endLine: findEndLine(idx, false), exported: false, isMethod: true, signature: `${m[1]}(${m[2].trim()})` });
+        functions.push({
+          name: m[1],
+          line: lineNum,
+          endLine: findEndLine(idx, false),
+          exported: false,
+          isMethod: true,
+          signature: `${m[1]}(${m[2].trim()})`,
+        });
         continue;
       }
     }
     if (isPython) {
       const pyFn = /^\s*(?:async\s+)?def\s+([A-Za-z0-9_$]+)\s*\(([^)]*)\)/.exec(defText);
       if (pyFn) {
-        functions.push({ name: pyFn[1], line: lineNum, endLine: findEndLine(idx, true), exported: !pyFn[1].startsWith("_"), signature: `${pyFn[1]}(${pyFn[2].trim()})` });
+        functions.push({
+          name: pyFn[1],
+          line: lineNum,
+          endLine: findEndLine(idx, true),
+          exported: !pyFn[1].startsWith("_"),
+          signature: `${pyFn[1]}(${pyFn[2].trim()})`,
+        });
         continue;
       }
     }
     if (lang === "go") {
       const goFn = /^\s*func\s+(?:\([^)]+\)\s+)?([A-Za-z0-9_$]+)\s*\(([^)]*)\)/.exec(defText);
       if (goFn) {
-        functions.push({ name: goFn[1], line: lineNum, endLine: findEndLine(idx, false), exported: /^[A-Z]/.test(goFn[1]), signature: `${goFn[1]}(${goFn[2].trim()})` });
+        functions.push({
+          name: goFn[1],
+          line: lineNum,
+          endLine: findEndLine(idx, false),
+          exported: /^[A-Z]/.test(goFn[1]),
+          signature: `${goFn[1]}(${goFn[2].trim()})`,
+        });
         continue;
       }
     }
     if (lang === "rust") {
-      const rsFn = /^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z0-9_$]+)\s*(?:<[^>]+>)?\s*\(([^)]*)\)/.exec(defText);
+      const rsFn =
+        /^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z0-9_$]+)\s*(?:<[^>]+>)?\s*\(([^)]*)\)/.exec(
+          defText
+        );
       if (rsFn) {
-        functions.push({ name: rsFn[1], line: lineNum, endLine: findEndLine(idx, false), exported: /^\s*pub\b/.test(trimmed), signature: `${rsFn[1]}(${rsFn[2].trim()})` });
+        functions.push({
+          name: rsFn[1],
+          line: lineNum,
+          endLine: findEndLine(idx, false),
+          exported: /^\s*pub\b/.test(trimmed),
+          signature: `${rsFn[1]}(${rsFn[2].trim()})`,
+        });
         continue;
       }
     }
     if (lang === "swift" || lang === "kotlin") {
-      const skFn = /^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|open\s+|override\s+|suspend\s+|static\s+|class\s+|@objc\s+)*(?:func|fun)\s+([A-Za-z0-9_]+)\s*(?:<[^>]+>)?\s*\(([^)]*)\)/.exec(defText);
+      const skFn =
+        /^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|open\s+|override\s+|suspend\s+|static\s+|class\s+|@objc\s+)*(?:func|fun)\s+([A-Za-z0-9_]+)\s*(?:<[^>]+>)?\s*\(([^)]*)\)/.exec(
+          defText
+        );
       if (skFn) {
-        functions.push({ name: skFn[1], line: lineNum, endLine: findEndLine(idx, false), exported: !/^\s*(?:private|fileprivate)\b/.test(trimmed), signature: `${skFn[1]}(${stripParamComments(skFn[2])})` });
+        functions.push({
+          name: skFn[1],
+          line: lineNum,
+          endLine: findEndLine(idx, false),
+          exported: !/^\s*(?:private|fileprivate)\b/.test(trimmed),
+          signature: `${skFn[1]}(${stripParamComments(skFn[2])})`,
+        });
         continue;
       }
     }
-    if ((lang === "objc" || lang === "objcpp") && /^\s*[-+]\s*\([^)]+\)\s*([A-Za-z0-9_]+)/.test(trimmed)) {
+    if (
+      (lang === "objc" || lang === "objcpp") &&
+      /^\s*[-+]\s*\([^)]+\)\s*([A-Za-z0-9_]+)/.test(trimmed)
+    ) {
       const ocFn = /^\s*[-+]\s*\([^)]+\)\s*([A-Za-z0-9_]+)/.exec(trimmed);
-      functions.push({ name: ocFn[1], line: lineNum, endLine: findEndLine(idx, false), exported: true, isMethod: true, signature: `${ocFn[1]}()` });
+      functions.push({
+        name: ocFn[1],
+        line: lineNum,
+        endLine: findEndLine(idx, false),
+        exported: true,
+        isMethod: true,
+        signature: `${ocFn[1]}()`,
+      });
       continue;
     }
     if (lang === "ruby" && /^\s*def\s+(?:self\.)?([A-Za-z0-9_!?=]+)/.test(trimmed)) {
       const rbFn = /^\s*def\s+(?:self\.)?([A-Za-z0-9_!?=]+)(?:\(([^)]*)\))?/.exec(trimmed);
-      functions.push({ name: rbFn[1], line: lineNum, endLine: lineNum, exported: true, signature: `${rbFn[1]}(${rbFn[2] || ""})` });
+      functions.push({
+        name: rbFn[1],
+        line: lineNum,
+        endLine: lineNum,
+        exported: true,
+        signature: `${rbFn[1]}(${rbFn[2] || ""})`,
+      });
       continue;
     }
-    if (lang === "java" || lang === "csharp" || lang === "dart" || lang === "php" || lang === "c" || lang === "cpp") {
-      const clikeFn = /^\s*(?:(?:public|private|protected|static|final|virtual|override|async|inline|extern|friend|explicit)\s+)*[A-Za-z0-9_:<>[\]*&\s]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:const\s*)?(?:\{|throws\b|$)/.exec(trimmed);
+    if (
+      lang === "java" ||
+      lang === "csharp" ||
+      lang === "dart" ||
+      lang === "php" ||
+      lang === "c" ||
+      lang === "cpp"
+    ) {
+      const clikeFn =
+        /^\s*(?:(?:public|private|protected|static|final|virtual|override|async|inline|extern|friend|explicit)\s+)*[A-Za-z0-9_:<>[\]*&\s]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:const\s*)?(?:\{|throws\b|$)/.exec(
+          trimmed
+        );
       if (clikeFn && !NOT_METHOD.has(clikeFn[1])) {
-        functions.push({ name: clikeFn[1], line: lineNum, endLine: findEndLine(idx, false), exported: !/^\s*private\b/.test(trimmed), signature: `${clikeFn[1]}(${stripParamComments(clikeFn[2])})` });
+        functions.push({
+          name: clikeFn[1],
+          line: lineNum,
+          endLine: findEndLine(idx, false),
+          exported: !/^\s*private\b/.test(trimmed),
+          signature: `${clikeFn[1]}(${stripParamComments(clikeFn[2])})`,
+        });
         continue;
       }
     }
@@ -765,10 +1069,21 @@ function extractCodeStructure(sourceCode, filename = "") {
     const constMatch = /^\s*(?:export\s+const|([A-Z][A-Z0-9_]{2,})\s*=)\s*/.exec(trimmed);
     if (constMatch) {
       const nameMatch = /(?:export\s+const\s+|)([A-Za-z0-9_$]+)/.exec(trimmed);
-      if (nameMatch) constants.push({ name: nameMatch[1], kind: "const", line: lineNum, endLine: lineNum, exported: /^export\b/.test(trimmed) || /^[A-Z]/.test(nameMatch[1]) });
+      if (nameMatch)
+        constants.push({
+          name: nameMatch[1],
+          kind: "const",
+          line: lineNum,
+          endLine: lineNum,
+          exported: /^export\b/.test(trimmed) || /^[A-Z]/.test(nameMatch[1]),
+        });
     }
 
-    if (/^\s*(?:module\.exports\s*=|export\s+(?:default\s+)?|exports\.[A-Za-z0-9_$]+\s*=)/i.test(trimmed)) {
+    if (
+      /^\s*(?:module\.exports\s*=|export\s+(?:default\s+)?|exports\.[A-Za-z0-9_$]+\s*=)/i.test(
+        trimmed
+      )
+    ) {
       exportsList.push(trimmed.replace(/;$/, ""));
     }
   }
@@ -791,7 +1106,12 @@ function extractCodeStructure(sourceCode, filename = "") {
     constants,
     exportsList,
     talksTo,
-    isThinPassthrough: lines.length <= 25 && functions.length === 0 && classes.length === 0 && exportsList.length > 0 && internalImports.length > 0,
+    isThinPassthrough:
+      lines.length <= 25 &&
+      functions.length === 0 &&
+      classes.length === 0 &&
+      exportsList.length > 0 &&
+      internalImports.length > 0,
   };
   struct.role = classifyFileRole(filename, struct, cleanSource);
   if (!struct.purpose) struct.purpose = synthesizeFilePurpose(filename, struct);
@@ -801,7 +1121,17 @@ function extractCodeStructure(sourceCode, filename = "") {
 /**
  * Formats a compact Appendix-A style per-file entry (3-6 lines full, or 1-2 lines compact tier, no third-party imports, Lstart-Lend ranges).
  */
-function formatCompactFileEntry(mod, { relPath, revision = null, estTokens = null, includePrivate = false, commitCount = 0, compact = false } = {}) {
+function formatCompactFileEntry(
+  mod,
+  {
+    relPath,
+    revision = null,
+    estTokens = null,
+    includePrivate = false,
+    commitCount = 0,
+    compact = false,
+  } = {}
+) {
   const s = mod.structure || {};
   const tokens = estTokens ?? Math.max(1, Math.round((mod.rawCodeChars || s.totalLines * 36) / 4));
   const revTag = revision ? ` · rev ${revision}` : "";
@@ -811,10 +1141,15 @@ function formatCompactFileEntry(mod, { relPath, revision = null, estTokens = nul
   const headerLine = `${relPath || s.filepath || s.filename} · ${s.role || "module"} · ${s.totalLines || 0} lines · ~${tokens >= 1000 ? `${(tokens / 1000).toFixed(1)}k` : tokens} tokens${revTag}${churnTag}${dirtyTag}${parseTag}`;
 
   const exportedSyms = [
-    ...(s.classes || []).filter((c) => includePrivate || c.exported !== false).map((c) => `${c.name} L${c.line}-L${c.endLine || c.line}`),
+    ...(s.classes || [])
+      .filter((c) => includePrivate || c.exported !== false)
+      .map((c) => `${c.name} L${c.line}-L${c.endLine || c.line}`),
     ...(s.functions || [])
       .filter((f) => includePrivate || f.exported !== false)
-      .map((f) => `${shortenSignature(f.name, f.signature?.slice(f.name.length + 1, -1) || "")} L${f.line}-L${f.endLine || f.line}`),
+      .map(
+        (f) =>
+          `${shortenSignature(f.name, f.signature?.slice(f.name.length + 1, -1) || "")} L${f.line}-L${f.endLine || f.line}`
+      ),
   ];
 
   if (compact) {
@@ -831,11 +1166,14 @@ function formatCompactFileEntry(mod, { relPath, revision = null, estTokens = nul
   }
 
   if (exportedSyms.length > 0) {
-    lines.push(`Exports: ${exportedSyms.slice(0, 14).join(" · ")}${exportedSyms.length > 14 ? ` · (+${exportedSyms.length - 14} more)` : ""}`);
+    lines.push(
+      `Exports: ${exportedSyms.slice(0, 14).join(" · ")}${exportedSyms.length > 14 ? ` · (+${exportedSyms.length - 14} more)` : ""}`
+    );
   }
 
   const talks = [];
-  if (s.talksTo?.httpCalls?.length) talks.push(`HTTP ${s.talksTo.httpCalls.slice(0, 4).join(", ")}`);
+  if (s.talksTo?.httpCalls?.length)
+    talks.push(`HTTP ${s.talksTo.httpCalls.slice(0, 4).join(", ")}`);
   if (s.talksTo?.events?.length) talks.push(`events ${s.talksTo.events.slice(0, 4).join(", ")}`);
   if (s.talksTo?.tables?.length) talks.push(`tables ${s.talksTo.tables.slice(0, 4).join(", ")}`);
   if (s.talksTo?.envVars?.length) talks.push(`env ${s.talksTo.envVars.slice(0, 4).join(", ")}`);
@@ -871,14 +1209,18 @@ function convertCodeToMarkdown(sourceCode, filename = "") {
   if (structure.classes.length > 0) {
     out.push(`\n## Classes & Types`);
     for (const cls of structure.classes) {
-      out.push(`- \`${cls.signature}\` (line ${cls.line}${cls.endLine && cls.endLine !== cls.line ? `-${cls.endLine}` : ""})`);
+      out.push(
+        `- \`${cls.signature}\` (line ${cls.line}${cls.endLine && cls.endLine !== cls.line ? `-${cls.endLine}` : ""})`
+      );
     }
   }
 
   if (structure.functions.length > 0) {
     out.push(`\n## Function Signatures`);
     for (const fn of structure.functions) {
-      out.push(`- \`${fn.signature}\` (line ${fn.line}${fn.endLine && fn.endLine !== fn.line ? `-${fn.endLine}` : ""})`);
+      out.push(
+        `- \`${fn.signature}\` (line ${fn.line}${fn.endLine && fn.endLine !== fn.line ? `-${fn.endLine}` : ""})`
+      );
     }
   }
 
@@ -929,12 +1271,18 @@ function chunkCodeAst(sourceCode, filename = "", { targetChars = 900, minChars =
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       if (quote) {
-        if (ch === "\\" && i + 1 < text.length) { i++; continue; }
+        if (ch === "\\" && i + 1 < text.length) {
+          i++;
+          continue;
+        }
         if (ch === quote) quote = null;
         continue;
       }
       if (ch === "/" && text[i + 1] === "/") break;
-      if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+      if (ch === '"' || ch === "'" || ch === "`") {
+        quote = ch;
+        continue;
+      }
       if (ch === "{") delta++;
       else if (ch === "}") delta--;
     }
@@ -951,7 +1299,9 @@ function chunkCodeAst(sourceCode, filename = "", { targetChars = 900, minChars =
     const text = currentChunkLines.join("\n").trim();
     if (text.length >= minChars || boundaryLines.size === 0) {
       chunks.push({
-        text: `// [[symbol: ${currentSymbol} in ${path.basename(filename)} (L${startLine}-L${endLine})]]\n` + text,
+        text:
+          `// [[symbol: ${currentSymbol} in ${path.basename(filename)} (L${startLine}-L${endLine})]]\n` +
+          text,
         meta: {
           heading: currentSymbol,
           page: startLine,
@@ -974,7 +1324,9 @@ function chunkCodeAst(sourceCode, filename = "", { targetChars = 900, minChars =
     const lineIndent = indentMatch === -1 ? chunkEntryIndent : indentMatch;
 
     if (isBoundary && currentChunkLines.length > 0) {
-      const atOuterScope = isPython ? lineIndent <= chunkEntryIndent : braceDepth <= chunkEntryDepth;
+      const atOuterScope = isPython
+        ? lineIndent <= chunkEntryIndent
+        : braceDepth <= chunkEntryDepth;
       if (currentBufChars >= targetChars * 0.65 || (atOuterScope && currentBufChars >= minChars)) {
         flush(symbolAtLine.get(idx) || structure.filename);
       }
@@ -996,7 +1348,8 @@ function chunkCodeAst(sourceCode, filename = "", { targetChars = 900, minChars =
       const nextLine = idx + 1 < lines.length ? lines[idx + 1] : "";
       const nextNonEmpty = nextLine.trim();
       const nextIndent = nextLine.search(/\S/);
-      const closedPythonBlock = isPython && nextNonEmpty.length > 0 && nextIndent !== -1 && nextIndent <= chunkEntryIndent;
+      const closedPythonBlock =
+        isPython && nextNonEmpty.length > 0 && nextIndent !== -1 && nextIndent <= chunkEntryIndent;
       const closedBraceBlock = !isPython && braceDepth <= chunkEntryDepth && trimmed.endsWith("}");
       const hardCapReached = currentBufChars >= targetChars * 1.8;
 
@@ -1004,7 +1357,8 @@ function chunkCodeAst(sourceCode, filename = "", { targetChars = 900, minChars =
         closedBraceBlock ||
         closedPythonBlock ||
         hardCapReached ||
-        (braceDepth <= chunkEntryDepth && (trimmed.endsWith(";") || (isPython && trimmed.endsWith(":"))))
+        (braceDepth <= chunkEntryDepth &&
+          (trimmed.endsWith(";") || (isPython && trimmed.endsWith(":"))))
       ) {
         flush(currentSymbol);
       }

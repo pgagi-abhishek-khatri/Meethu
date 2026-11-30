@@ -81,8 +81,12 @@ test("the page is told where the saved key lives, so a plain-text fallback can b
   assert.equal(keychain.engine().apiKey, key);
 });
 
-test("the plain-text key file is private to the user", { skip: process.platform === "win32" }, () => {
-  const dir = tmp();
-  createSettings({ dir, env: {} }).update({ apiKey: "sk-or-v1-abc" });
-  assert.equal(fs.statSync(path.join(dir, "copilot-key.bin")).mode & 0o077, 0);
-});
+test(
+  "the plain-text key file is private to the user",
+  { skip: process.platform === "win32" },
+  () => {
+    const dir = tmp();
+    createSettings({ dir, env: {} }).update({ apiKey: "sk-or-v1-abc" });
+    assert.equal(fs.statSync(path.join(dir, "copilot-key.bin")).mode & 0o077, 0);
+  }
+);

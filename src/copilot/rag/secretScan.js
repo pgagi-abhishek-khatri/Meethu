@@ -58,7 +58,10 @@ function lineNumberAt(text, offset) {
   return line;
 }
 
-function redactSecrets(input, { extraPatterns = [], includeHighEntropy = true, includePii = false } = {}) {
+function redactSecrets(
+  input,
+  { extraPatterns = [], includeHighEntropy = true, includePii = false } = {}
+) {
   let count = 0;
   const types = {};
   const locations = [];
@@ -76,14 +79,27 @@ function redactSecrets(input, { extraPatterns = [], includeHighEntropy = true, i
   }
   for (const raw of Array.isArray(extraPatterns) ? extraPatterns : []) {
     try {
-      const re = raw instanceof RegExp ? new RegExp(raw.source, raw.flags.includes("g") ? raw.flags : `${raw.flags}g`) : new RegExp(String(raw), "g");
-      text = text.replace(re, (...args) => record("custom", lineNumberAt(text, args[args.length - 2])));
+      const re =
+        raw instanceof RegExp
+          ? new RegExp(raw.source, raw.flags.includes("g") ? raw.flags : `${raw.flags}g`)
+          : new RegExp(String(raw), "g");
+      text = text.replace(re, (...args) =>
+        record("custom", lineNumberAt(text, args[args.length - 2]))
+      );
     } catch {
       // invalid custom regex is ignored safely
     }
   }
-  text = text.replace(URL_CREDENTIAL_RE, (_m, head, _secret, tail, offset) => `${head}${record("conn_string", lineNumberAt(text, offset))}${tail}`);
-  text = text.replace(ASSIGNED_RE, (_m, head, _secret, tail, offset) => `${head}${record("assigned_secret", lineNumberAt(text, offset))}${tail}`);
+  text = text.replace(
+    URL_CREDENTIAL_RE,
+    (_m, head, _secret, tail, offset) =>
+      `${head}${record("conn_string", lineNumberAt(text, offset))}${tail}`
+  );
+  text = text.replace(
+    ASSIGNED_RE,
+    (_m, head, _secret, tail, offset) =>
+      `${head}${record("assigned_secret", lineNumberAt(text, offset))}${tail}`
+  );
 
   if (includeHighEntropy) {
     text = text.replace(QUOTED_LITERAL_RE, (m, q, body, offset) => {
@@ -92,7 +108,9 @@ function redactSecrets(input, { extraPatterns = [], includeHighEntropy = true, i
       const lineStr = text.slice(lineIdx, offset).toLowerCase();
       // Skip 32/40/64-char hex unless key/secret/token context is present on same line (avoids SHA/UUID false positives)
       const isHex = /^[0-9a-f]{32,}$/i.test(body);
-      const hasSecretHint = /(?:secret|token|key|pass|auth|credential|bearer|private)/i.test(lineStr);
+      const hasSecretHint = /(?:secret|token|key|pass|auth|credential|bearer|private)/i.test(
+        lineStr
+      );
       const hasDigit = /[0-9]/.test(body);
       const hasUpper = /[A-Z]/.test(body);
       const hasLower = /[a-z]/.test(body);
@@ -107,8 +125,13 @@ function redactSecrets(input, { extraPatterns = [], includeHighEntropy = true, i
   }
 
   if (includePii) {
-    text = text.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, (_m, offset) => record("pii_email", lineNumberAt(text, offset)));
-    text = text.replace(/\b(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g, (_m, offset) => record("pii_phone", lineNumberAt(text, offset)));
+    text = text.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, (_m, offset) =>
+      record("pii_email", lineNumberAt(text, offset))
+    );
+    text = text.replace(
+      /\b(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g,
+      (_m, offset) => record("pii_phone", lineNumberAt(text, offset))
+    );
   }
 
   return { text, count, types, locations, hasRedactions: count > 0 };

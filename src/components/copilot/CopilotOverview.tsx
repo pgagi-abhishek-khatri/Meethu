@@ -195,7 +195,9 @@ export default function CopilotOverview({
               <Sparkles size={18} />
             </div>
             <div className="min-w-0 flex-1 basis-48">
-              <p className="text-sm text-foreground">Meeting copilot is {s.enabled ? "on" : "off"}</p>
+              <p className="text-sm text-foreground">
+                Meeting copilot is {s.enabled ? "on" : "off"}
+              </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {s.enabled
                   ? `${PACE[s.quiet]} pace · ${s.autoOpen ? "opens with each meeting" : "open it with the hotkey"}${s.hotkey ? ` (${s.hotkey})` : ""}`

@@ -2,8 +2,16 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { createOkfRegistry } = require("../../src/copilot/core/okf/registry");
-const { createAuthoritativeLookupService, normalizeTitle, normalizeKeyword } = require("../../src/copilot/core/okf/lookup");
-const { compareSemVer, resolvePrecedence, parseSemVer } = require("../../src/copilot/core/okf/versionResolver");
+const {
+  createAuthoritativeLookupService,
+  normalizeTitle,
+  normalizeKeyword,
+} = require("../../src/copilot/core/okf/lookup");
+const {
+  compareSemVer,
+  resolvePrecedence,
+  parseSemVer,
+} = require("../../src/copilot/core/okf/versionResolver");
 const { createOkfRouter } = require("../../src/copilot/core/okf/router");
 
 const okfDir = path.resolve(__dirname, "../../OKF");
@@ -36,7 +44,9 @@ test("T03: Case-normalized title lookup", () => {
   const reg = createOkfRegistry({ okfDir });
   const als = reg.als;
 
-  const res = als.lookupByTitle("  live meeting   copilot architecture and precedence contract...  ");
+  const res = als.lookupByTitle(
+    "  live meeting   copilot architecture and precedence contract...  "
+  );
   assert.equal(res.status, "resolved");
   assert.equal(res.resolvedRecord.id, "OKF-0002");
 });
@@ -63,9 +73,24 @@ test("T06: Multiple-tag lookup with AND / OR operators", () => {
   const mockManifest = {
     bundle_id: "test-bundle",
     documents: [
-      { id: "OKF-0001", tags: ["domain:copilot", "type:template"], version: "1.0.0", status: "approved" },
-      { id: "OKF-0002", tags: ["domain:copilot", "type:architecture"], version: "1.0.0", status: "approved" },
-      { id: "OKF-0003", tags: ["domain:ui", "type:architecture"], version: "1.0.0", status: "approved" },
+      {
+        id: "OKF-0001",
+        tags: ["domain:copilot", "type:template"],
+        version: "1.0.0",
+        status: "approved",
+      },
+      {
+        id: "OKF-0002",
+        tags: ["domain:copilot", "type:architecture"],
+        version: "1.0.0",
+        status: "approved",
+      },
+      {
+        id: "OKF-0003",
+        tags: ["domain:ui", "type:architecture"],
+        version: "1.0.0",
+        status: "approved",
+      },
     ],
   };
   const als = createAuthoritativeLookupService({ manifest: mockManifest });
@@ -143,9 +168,7 @@ test("T11: Newer draft versus older approved version precedence", () => {
 });
 
 test("T12: Deprecated version exclusion", () => {
-  const candidates = [
-    { id: "OKF-0002", version: "1.0.0", status: "deprecated" },
-  ];
+  const candidates = [{ id: "OKF-0002", version: "1.0.0", status: "deprecated" }];
   const res = resolvePrecedence(candidates);
   assert.equal(res.status, "no_authoritative_version");
 
@@ -158,8 +181,19 @@ test("T13: Superseded document handling", () => {
   const mockManifest = {
     bundle_id: "test-bundle",
     documents: [
-      { id: "OKF-0001", path: "documents/OKF-0001-template.md", version: "1.0.0", status: "superseded", superseded_by: "OKF-0002" },
-      { id: "OKF-0002", path: "documents/OKF-0002-copilot-architecture.md", version: "1.0.0", status: "approved" },
+      {
+        id: "OKF-0001",
+        path: "documents/OKF-0001-template.md",
+        version: "1.0.0",
+        status: "superseded",
+        superseded_by: "OKF-0002",
+      },
+      {
+        id: "OKF-0002",
+        path: "documents/OKF-0002-copilot-architecture.md",
+        version: "1.0.0",
+        status: "approved",
+      },
     ],
   };
   const reg = createOkfRegistry({ okfDir });
@@ -176,9 +210,7 @@ test("T13: Superseded document handling", () => {
 });
 
 test("T14: No authoritative version available", () => {
-  const candidates = [
-    { id: "OKF-0002", version: "1.0.0", status: "draft" },
-  ];
+  const candidates = [{ id: "OKF-0002", version: "1.0.0", status: "draft" }];
   const res = resolvePrecedence(candidates);
   assert.equal(res.status, "no_authoritative_version");
 });
@@ -194,9 +226,7 @@ test("T15: Invalid semantic version rejection", () => {
 });
 
 test("T16: Manifest/frontmatter mismatch check in resolver", () => {
-  const candidates = [
-    { id: "OKF-0002", version: "1.0.0", status: "approved" },
-  ];
+  const candidates = [{ id: "OKF-0002", version: "1.0.0", status: "approved" }];
   const res = resolvePrecedence(candidates, { requestedVersion: "9.9.9" });
   assert.equal(res.status, "version_not_found");
 });
@@ -257,7 +287,8 @@ test("T20: Mixed route integration with ALS provenance", async () => {
   const router = createOkfRouter();
 
   const ctx = await router.routeContext({
-    query: "What is the official copilot architecture in OKF-0002, and what did we discuss about rolling it out?",
+    query:
+      "What is the official copilot architecture in OKF-0002, and what did we discuss about rolling it out?",
     spec: { project: true },
     registry: reg,
     ragResult: { text: "Meeting notes excerpt", used: [{ file: "meeting.docx" }] },
@@ -275,7 +306,8 @@ test("T21: Conflicting OKF and RAG evidence ordering", async () => {
   const router = createOkfRouter();
 
   const ctx = await router.routeContext({
-    query: "What is the copilot architecture contract in OKF-0002, and what did we discuss in the notes?",
+    query:
+      "What is the copilot architecture contract in OKF-0002, and what did we discuss in the notes?",
     spec: { project: true },
     registry: reg,
     ragResult: { text: "Contradictory proposal note", used: [{ file: "proposal.pdf" }] },
@@ -292,11 +324,20 @@ test("T22: Vector search isolation proof (Zero vector search invocations)", () =
 
   // Intercept or simulate vector client stubs
   const fakeVectors = {
-    topK: () => { vectorCallCount++; return []; },
-    cosine: () => { vectorCallCount++; return 0; },
+    topK: () => {
+      vectorCallCount++;
+      return [];
+    },
+    cosine: () => {
+      vectorCallCount++;
+      return 0;
+    },
   };
   const fakeEmbedClient = {
-    embedQueries: async () => { embedCallCount++; return { vectors: [] }; },
+    embedQueries: async () => {
+      embedCallCount++;
+      return { vectors: [] };
+    },
   };
 
   const reg = createOkfRegistry({ okfDir });

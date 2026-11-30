@@ -133,7 +133,9 @@ const assert64v = require("node:assert/strict");
 const fs64v = require("node:fs");
 const os64v = require("node:os");
 const path64v = require("node:path");
-const { createLocalCodeIndexAsync: build64v } = require("../../src/copilot/rag/vectorlessCodeSearch");
+const {
+  createLocalCodeIndexAsync: build64v,
+} = require("../../src/copilot/rag/vectorlessCodeSearch");
 
 t64v("a file that vanishes during the scan is counted, not silently dropped", async () => {
   const root = fs64v.mkdtempSync(path64v.join(os64v.tmpdir(), "ur-"));
@@ -143,19 +145,30 @@ t64v("a file that vanishes during the scan is counted, not silently dropped", as
   // that stat() rejects: a fifo-free approach is a file removed between walk and stat, simulated by a broken link
   fs64v.symlinkSync(path64v.join(root, "missing.js"), path64v.join(root, "src/broken.js"));
   const idx = await build64v(root, { useCache: false });
-  assert64v.deepEqual(idx.modules.map((m) => m.relPath), ["src/ok.js"]);
+  assert64v.deepEqual(
+    idx.modules.map((m) => m.relPath),
+    ["src/ok.js"]
+  );
   assert64v.equal(typeof idx.stats.unreadable, "number");
 });
 
-t64v("when a hit's file can no longer be read, the module hit is returned and the failure is logged", async () => {
-  const root = fs64v.mkdtempSync(path64v.join(os64v.tmpdir(), "ur-"));
-  fs64v.mkdirSync(path64v.join(root, "src"));
-  const file = path64v.join(root, "src/pay.js");
-  fs64v.writeFileSync(file, "export function chargeCard() { return 1 }\n");
-  const log = [];
-  const idx = await build64v(root, { useCache: false, log: (e) => log.push(e) });
-  fs64v.rmSync(file);
-  const res = idx.search("chargeCard", { topK: 3 });
-  assert64v.ok(res.hits.some((h) => h.relPath === "src/pay.js"), "still answers from the indexed module");
-  assert64v.ok(log.some((e) => e.event === "code_chunk_read_failed" && e.relPath === "src/pay.js"));
-});
+t64v(
+  "when a hit's file can no longer be read, the module hit is returned and the failure is logged",
+  async () => {
+    const root = fs64v.mkdtempSync(path64v.join(os64v.tmpdir(), "ur-"));
+    fs64v.mkdirSync(path64v.join(root, "src"));
+    const file = path64v.join(root, "src/pay.js");
+    fs64v.writeFileSync(file, "export function chargeCard() { return 1 }\n");
+    const log = [];
+    const idx = await build64v(root, { useCache: false, log: (e) => log.push(e) });
+    fs64v.rmSync(file);
+    const res = idx.search("chargeCard", { topK: 3 });
+    assert64v.ok(
+      res.hits.some((h) => h.relPath === "src/pay.js"),
+      "still answers from the indexed module"
+    );
+    assert64v.ok(
+      log.some((e) => e.event === "code_chunk_read_failed" && e.relPath === "src/pay.js")
+    );
+  }
+);

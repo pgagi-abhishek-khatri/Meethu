@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Card as CardData } from "./copilotState";
 import Card from "./Card";
 
@@ -9,8 +9,6 @@ interface Props {
   onDeeper: (card: CardData) => void;
   onFeedback: (card: CardData, value: "down" | null) => void;
   onDismissCard?: (card: CardData) => void;
-  onSkipFollowups?: (card: CardData) => void;
-  onSkipGaps?: (card: CardData) => void;
 }
 
 export default function CardFeed({
@@ -20,36 +18,34 @@ export default function CardFeed({
   onDeeper,
   onFeedback,
   onDismissCard,
-  onSkipFollowups,
-  onSkipGaps,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const stick = useRef(true); // follow the newest, unless the user scrolled up to read
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const on = () => (stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80);
-    el.addEventListener("scroll", on, { passive: true });
-    return () => el.removeEventListener("scroll", on);
-  }, []);
-  // body text streams in, so the height changes on every update, not only when a card is added
-  const sig = cards.map((c) => `${c.id}${c.status}${c.body?.length ?? 0}`).join();
+  // A new card is brought into view by its top, and stays there while its body streams in: reading starts at
+  // the title, never at the bottom of a long card.
+  const newest = cards[cards.length - 1]?.id;
+  const shown = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const el = box.current;
-    if (el && stick.current) el.scrollTo({ top: el.scrollHeight });
-  }, [sig]);
+    if (!el || !newest || newest === shown.current) return;
+    shown.current = newest;
+    const node = el.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(newest)}"]`);
+    if (node) {
+      const top =
+        el.scrollTop + node.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+      el.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+  }, [newest]);
 
   const item = (c: CardData) => (
-    <Card
-      key={c.id}
-      card={c}
-      onAsk={(q) => onAsk(q, c)}
-      onDeeper={() => onDeeper(c)}
-      onFeedback={(v) => onFeedback(c, v)}
-      onDismissCard={onDismissCard ? () => onDismissCard(c) : undefined}
-      onSkipFollowups={onSkipFollowups ? () => onSkipFollowups(c) : undefined}
-      onSkipGaps={onSkipGaps ? () => onSkipGaps(c) : undefined}
-    />
+    <div key={c.id} data-card-id={c.id}>
+      <Card
+        card={c}
+        onAsk={(q) => onAsk(q, c)}
+        onDeeper={() => onDeeper(c)}
+        onFeedback={(v) => onFeedback(c, v)}
+        onDismissCard={onDismissCard ? () => onDismissCard(c) : undefined}
+      />
+    </div>
   );
 
   return (

@@ -9,10 +9,12 @@ const colorOf = (label: string) =>
       ? "text-amber-300"
       : "text-sky-300";
 
+const CONTEXT_LINES = 4;
+
 interface Props {
   segments: Segment[];
   partial: { label: string; text: string } | null;
-  onAsk: (quote: string) => void; // the picked lines go to the composer as a quote
+  onAsk: (quote: string) => void; // the picked lines (with what led up to them) become a card at once
 }
 
 export default function TranscriptView({ segments, partial, onAsk }: Props) {
@@ -31,10 +33,16 @@ export default function TranscriptView({ segments, partial, onAsk }: Props) {
       else n.add(id);
       return n;
     });
-  const quote = segments
-    .filter((s) => picked.has(s.id))
-    .map((s) => `${s.label}: ${s.text}`)
-    .join(" ");
+  // The picked lines plus the few before them, so the card knows what led up to them.
+  const quote = (() => {
+    const idx = segments.flatMap((s, i) => (picked.has(s.id) ? [i] : []));
+    if (!idx.length) return "";
+    const from = Math.max(0, idx[0] - CONTEXT_LINES);
+    return segments
+      .slice(from, idx[idx.length - 1] + 1)
+      .map((s) => `${s.label}: ${s.text}`)
+      .join("\n");
+  })();
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">

@@ -183,7 +183,9 @@ function extractSections(
     // A section far bigger than a chunk is one blob to embed and quote; split it so each piece is searchable on its own
     // and keeps the heading line (and with it the context) in its text.
     if (maxSectionChars > 0 && fullText.length > maxSectionChars) {
-      const headingLine = currentHeading ? `${"#".repeat(currentHeading.level || 1)} ${headingTitle}\n\n` : "";
+      const headingLine = currentHeading
+        ? `${"#".repeat(currentHeading.level || 1)} ${headingTitle}\n\n`
+        : "";
       const pieces = chunkText(bodyText, {
         target: Math.max(200, maxSectionChars - headingLine.length - 40),
         overlap: 60,
@@ -765,7 +767,11 @@ function createDeltaIngest({
             for (const r of rows) existingUnmatchedHashes.add(r.hash);
           } catch (error) {
             // Only a dedupe optimisation: without it an unmatched section may be re-inserted, which the hash check downstream tolerates.
-            log({ event: "unmatched_hash_lookup_failed", project_id: projectId, error: error.message });
+            log({
+              event: "unmatched_hash_lookup_failed",
+              project_id: projectId,
+              error: error.message,
+            });
           }
         }
 

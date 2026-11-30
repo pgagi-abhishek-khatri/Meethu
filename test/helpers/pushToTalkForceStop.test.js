@@ -65,6 +65,7 @@ Module._load = originalLoad;
 function makeManager() {
   const sent = [];
   const manager = new WindowManager();
+  manager.dictationEnabled = true; // the app ships without dictation; these tests cover the code it still has
   const hotkeyEvents = [];
   manager.hotkeyManager = {
     isInListeningMode: () => false,
@@ -215,4 +216,28 @@ test("a settings-driven reset reports a forced stop, not a release", (t) => {
     "stop-dictation",
   ]);
   assert.deepEqual(sent.at(-2).payload, { reason: "reset" });
+});
+
+test("the app ships without dictation: no hotkey, pill or recording is ever triggered", async () => {
+  const sent = [];
+  const manager = new WindowManager();
+  assert.equal(manager.dictationEnabled, false);
+  manager.hotkeyManager = { isInListeningMode: () => false, logHotkeyEvent: () => {} };
+  manager.setOnboardingActive(false);
+  let shown = 0;
+  manager.mainWindow = {
+    isDestroyed: () => false,
+    isVisible: () => false,
+    showInactive: () => shown++,
+    show: () => shown++,
+    webContents: { send: (channel) => sent.push(channel) },
+  };
+  manager.sendToggleDictation();
+  manager.sendToggleVoiceAgent();
+  manager.sendStartDictation();
+  manager.sendPrepareDictation();
+  manager.showDictationPanel();
+  await manager.createHotkeyCallback()("F8", "down");
+  assert.deepEqual(sent, []);
+  assert.equal(shown, 0);
 });

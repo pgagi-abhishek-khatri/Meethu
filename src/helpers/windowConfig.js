@@ -21,7 +21,9 @@ function resolveOverlayWindowType({ role, platform, linuxSession }) {
     return "notification";
   }
 
-  if (linuxSession.isKde || (role === "main" && usesGnomeOverlayPolicy(linuxSession))) {
+  // The copilot is a user-moved window: "toolbar" makes compositors (compiz, mutter) treat it as a
+  // utility surface with no move/decoration/effect handling. Always-on-top comes from setupAlwaysOnTop.
+  if (role === "copilot" || linuxSession.isKde || (role === "main" && usesGnomeOverlayPolicy(linuxSession))) {
     return "normal";
   }
   return "toolbar";

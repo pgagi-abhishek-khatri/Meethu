@@ -112,7 +112,7 @@ test("marking a card not helpful sticks to that card only", () => {
   assert.equal(s.cards.find((c) => c.id === "a").feedback, null);
 });
 
-test("a proactive card streams into the feed, and a late SKIP takes it away again", () => {
+test("a proactive card streams into the feed, and a late SKIP leaves one 'skipped' line", () => {
   let s = run([
     { type: "session", state: "start" },
     { type: "card_start", id: "j9", threadId: "main", web: false, proactive: true, focus: "q" },
@@ -122,8 +122,20 @@ test("a proactive card streams into the feed, and a late SKIP takes it away agai
   assert.ok(card, "the streaming proactive card is on screen");
   assert.equal(card.body, "- Starter is");
   s = run([{ type: "card_skip", id: "j9", reason: "off topic", shown: true }], s);
+  const skipped = s.cards.find((c) => c.id === "j9");
+  assert.equal(skipped.status, "skipped");
+  assert.equal(skipped.skipReason, "off topic");
+  assert.equal(skipped.body, "");
+  // a card the user never saw is still just dropped
+  s = run(
+    [
+      { type: "card_queued", id: "j10", focus: "q" },
+      { type: "card_skip", id: "j10", reason: "x", shown: false },
+    ],
+    s
+  );
   assert.equal(
-    s.cards.some((c) => c.id === "j9"),
+    s.cards.some((c) => c.id === "j10"),
     false
   );
 });
@@ -153,7 +165,7 @@ test("gap questions on a done card are kept, replay is idempotent, and absent ga
   assert.deepEqual(s.cards.find((c) => c.id === "g2").gaps, []);
 });
 
-test("skip for now: dismiss_card, card_skip_followups, card_skip_gaps, and skip_all_moments", () => {
+test("skip for now: dismiss_card and skip_all_moments", () => {
   let s = run([
     {
       type: "card_done",
@@ -161,8 +173,6 @@ test("skip for now: dismiss_card, card_skip_followups, card_skip_gaps, and skip_
       threadId: "main",
       title: "Title 1",
       body: "- body 1",
-      followups: ["Next step?"],
-      gaps: ["Missing fact?"],
     },
     {
       type: "card_done",
@@ -183,18 +193,12 @@ test("skip for now: dismiss_card, card_skip_followups, card_skip_gaps, and skip_
   assert.equal(s.cards.length, 2);
   assert.equal(s.skipped.length, 2);
 
-  // Skip followups for c1
-  s = reduce(s, { type: "card_skip_followups", id: "c1" });
-  assert.equal(s.cards.find((c) => c.id === "c1").skippedFollowups, true);
-  assert.equal(s.cards.find((c) => c.id === "c1").skippedGaps, undefined);
-
-  // Skip gaps for c1
-  s = reduce(s, { type: "card_skip_gaps", id: "c1" });
-  assert.equal(s.cards.find((c) => c.id === "c1").skippedGaps, true);
-
   // Dismiss card c2
   s = reduce(s, { type: "card_dismiss", id: "c2" });
-  assert.equal(s.cards.some((c) => c.id === "c2"), false);
+  assert.equal(
+    s.cards.some((c) => c.id === "c2"),
+    false
+  );
   assert.equal(s.cards.length, 1);
 
   // Skip all moments
@@ -273,9 +277,14 @@ test("replay events suppress endedLive for historical ended meetings while live 
   assert.equal(s.endedLive, false);
 });
 
-
 test("a done card keeps its grounding, passage refs, bullet sources and NEED request", () => {
-  const grounding = { route: "rag", lanes: { docs: true, meetings: false, code: false, okf: false }, files: ["plans.md"], sufficiency: "thin", crag: { retried: true, adopted: false } };
+  const grounding = {
+    route: "rag",
+    lanes: { docs: true, meetings: false, code: false, okf: false },
+    files: ["plans.md"],
+    sufficiency: "thin",
+    crag: { retried: true, adopted: false },
+  };
   const s = run([
     { type: "session", state: "start" },
     { type: "card_start", id: "j1", threadId: "main", web: false, proactive: false, focus: "q" },
@@ -297,6 +306,64 @@ test("a done card keeps its grounding, passage refs, bullet sources and NEED req
   assert.deepEqual(c.passageRefs, { S1: "plans.md · p.1" });
   assert.deepEqual(c.bulletSources, [["S1"], []]);
   assert.deepEqual(c.need, { kind: "deep", reason: "upload limit" });
-  const again = run([{ type: "card_done", id: "j1", threadId: "main", title: "T", body: "x", confidence: "low" }], s);
-  assert.equal(again.cards[0].grounding, undefined, "a card_done without them clears them: the last event wins");
+  const again = run(
+    [{ type: "card_done", id: "j1", threadId: "main", title: "T", body: "x", confidence: "low" }],
+    s
+  );
+  assert.equal(
+    again.cards[0].grounding,
+    undefined,
+    "a card_done without them clears them: the last event wins"
+  );
+});
+
+test("an update takes the old card's place: same position, marked updated, the old card gone", () => {
+  let s = run([
+    { type: "session", state: "start" },
+    { type: "card_start", id: "a", threadId: "main", proactive: true, focus: "refund?" },
+    { type: "card_done", id: "a", threadId: "main", title: "Refunds", body: "- Yes." },
+    { type: "card_start", id: "b", threadId: "main", proactive: true, focus: "pricing?" },
+    // "a" was still running when it was redone: its cancel keeps it in place
+    { type: "card_cancel", id: "b", replacedBy: true },
+  ]);
+  assert.deepEqual(
+    s.cards.map((c) => c.id),
+    ["a", "b"]
+  );
+  s = run(
+    [
+      {
+        type: "card_start",
+        id: "c",
+        threadId: "main",
+        proactive: true,
+        focus: "pricing for annual?",
+        replaces: "b",
+      },
+    ],
+    s
+  );
+  assert.deepEqual(
+    s.cards.map((c) => c.id),
+    ["a", "c"]
+  );
+  assert.equal(s.cards[1].updated, true);
+  // a finished card can be redone in place too
+  s = run(
+    [
+      {
+        type: "card_start",
+        id: "d",
+        threadId: "main",
+        proactive: true,
+        focus: "refunds on annual?",
+        replaces: "a",
+      },
+    ],
+    s
+  );
+  assert.deepEqual(
+    s.cards.map((c) => c.id),
+    ["d", "c"]
+  );
 });

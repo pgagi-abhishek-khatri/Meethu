@@ -11,7 +11,9 @@ const { createIngestor } = require("../../src/copilot/rag/ingest");
 const { createRetriever } = require("../../src/copilot/rag/retrieve");
 const { rrf } = require("../../src/copilot/rag/vectors");
 const { createLocalCodeIndex } = require("../../src/copilot/rag/vectorlessCodeSearch");
-const { createScientistSynthesizer } = require("../../src/copilot/core/answer/scientistSynthesizer");
+const {
+  createScientistSynthesizer,
+} = require("../../src/copilot/core/answer/scientistSynthesizer");
 
 function createInMemoryRagStore() {
   const files = new Map();
@@ -32,7 +34,8 @@ function createInMemoryRagStore() {
     },
     projectBytes: () => 0,
     chunkCount: () => allChunks.size,
-    hasIndex: (pid) => [...files.values()].some((f) => f.project_id === pid && f.status === "ready"),
+    hasIndex: (pid) =>
+      [...files.values()].some((f) => f.project_id === pid && f.status === "ready"),
     catalog: (pid) =>
       [...files.values()]
         .filter((f) => f.project_id === pid && f.status === "ready")
@@ -62,9 +65,14 @@ function createInMemoryRagStore() {
       return chunksByFile.get(fileId) || [];
     },
     keyword(projectId, query, k = 12) {
-      const terms = String(query || "").toLowerCase().match(/[a-z0-9_]+/g) || [];
+      const terms =
+        String(query || "")
+          .toLowerCase()
+          .match(/[a-z0-9_]+/g) || [];
       return [...allChunks.values()]
-        .filter((c) => c.project_id === projectId && terms.some((t) => c.text.toLowerCase().includes(t)))
+        .filter(
+          (c) => c.project_id === projectId && terms.some((t) => c.text.toLowerCase().includes(t))
+        )
         .slice(0, k)
         .map((c) => c.id);
     },
@@ -105,7 +113,12 @@ export class BillingAllowanceGuard {
       media: { available: () => false },
     });
 
-    await ingestor.ingest({ id: fileId, project_id: 1, path: sampleFile, name: "billingService.ts" });
+    await ingestor.ingest({
+      id: fileId,
+      project_id: 1,
+      path: sampleFile,
+      name: "billingService.ts",
+    });
 
     assert.strictEqual(embedCalls, 0, "embedDocs must NEVER be called for code files");
     const row = rag.file(fileId);
@@ -148,7 +161,9 @@ export class BillingAllowanceGuard {
 
   test("vectorlessCodeSearch & scientistSynthesizer run with 0 vector calls and 0 GitHub calls", () => {
     const repoRoot = path.resolve(__dirname, "../..");
-    const idx = createLocalCodeIndex(path.join(repoRoot, "src/copilot/core/trigger"), { maxFiles: 10 });
+    const idx = createLocalCodeIndex(path.join(repoRoot, "src/copilot/core/trigger"), {
+      maxFiles: 10,
+    });
     assert(idx.stats.codeModules >= 2);
     assert.strictEqual(idx.stats.vectorCalls, 0);
 

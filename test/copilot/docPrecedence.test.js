@@ -109,7 +109,10 @@ test("retrieve: a newer document's passage joins an older one's, comes first, an
   assert.equal(out.used[0].addedNewer, true);
   assert.match(out.text, /Most trusted first: 1\. CarZilla_Feature_Completion/);
   assert.match(out.text, /\[CarZilla Proposal\.pdf · original plan, Aug 2026\]/);
-  assert.match(out.text, /\[CarZilla_Feature_Completion_Document_Phase_2_\.pdf · phase 2, what was built, 14 Oct 2026\]/);
+  assert.match(
+    out.text,
+    /\[CarZilla_Feature_Completion_Document_Phase_2_\.pdf · phase 2, what was built, 14 Oct 2026\]/
+  );
   assert.doesNotMatch(out.text, /Unrelated prices/);
   // the catalog the answer model always gets carries the same order
   assert.match(r.catalog([1]), /Most trusted first/);

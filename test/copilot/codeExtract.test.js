@@ -139,7 +139,10 @@ export function formatReport(sum: number) {
         assert(startLine >= 1 && endLine >= startLine, "Line range must be valid 1-based bounds");
         assert.strictEqual(chunk.meta.page, startLine, "meta.page must match startLine");
         assert.strictEqual(chunk.meta.endLine, endLine, "meta.endLine must match endLine");
-        assert(startLine > prevStart, `Chunk start lines must strictly advance (${prevStart} -> ${startLine})`);
+        assert(
+          startLine > prevStart,
+          `Chunk start lines must strictly advance (${prevStart} -> ${startLine})`
+        );
         prevStart = startLine;
         assert(chunk.meta.heading, "Meta heading must be populated");
         assert.strictEqual(chunk.meta.kind, "code");
@@ -182,8 +185,10 @@ t44("JS/TS class and object methods are extracted; control flow is not", () => {
     "billing.ts"
   );
   const got = names(s);
-  for (const n of ["chargeCustomer", "refund", "balance", "items", "handle"]) assert44.ok(got.includes(n), n);
-  for (const n of ["if", "for", "while", "switch", "return"]) assert44.equal(got.includes(n), false, n);
+  for (const n of ["chargeCustomer", "refund", "balance", "items", "handle"])
+    assert44.ok(got.includes(n), n);
+  for (const n of ["if", "for", "while", "switch", "return"])
+    assert44.equal(got.includes(n), false, n);
 });
 
 t44("multi-line signatures are joined: JS function, Python def, Go func, Rust fn", () => {
@@ -191,11 +196,20 @@ t44("multi-line signatures are joined: JS function, Python def, Go func, Rust fn
     names(extract44("export function top(\n  a,\n  b\n) {\n  return a + b\n}\n", "a.js")),
     ["top"]
   );
-  const py = extract44("class S:\n    def run(self, a,\n            b):\n        return a\n", "s.py");
+  const py = extract44(
+    "class S:\n    def run(self, a,\n            b):\n        return a\n",
+    "s.py"
+  );
   assert44.deepEqual(names(py), ["run"]);
   assert44.match(py.functions[0].signature, /run\(self, a,\s*b\)/);
-  assert44.deepEqual(names(extract44("func Build(\n\tx int,\n\ty int,\n) int {\n\treturn x\n}\n", "a.go")), ["Build"]);
-  assert44.deepEqual(names(extract44("pub async fn load(\n    path: &str,\n) -> Result<()> {\n}\n", "a.rs")), ["load"]);
+  assert44.deepEqual(
+    names(extract44("func Build(\n\tx int,\n\ty int,\n) int {\n\treturn x\n}\n", "a.go")),
+    ["Build"]
+  );
+  assert44.deepEqual(
+    names(extract44("pub async fn load(\n    path: &str,\n) -> Result<()> {\n}\n", "a.rs")),
+    ["load"]
+  );
 });
 
 t44("a call that merely spans lines is not a definition", () => {
@@ -206,5 +220,8 @@ t44("a call that merely spans lines is not a definition", () => {
 t44("single-line extraction is unchanged", () => {
   const s = extract44("function a(x) {}\nconst b = (y) => y;\nclass C {}\n", "a.js");
   assert44.deepEqual(names(s), ["a", "b"]);
-  assert44.deepEqual(s.classes.map((c) => c.name), ["C"]);
+  assert44.deepEqual(
+    s.classes.map((c) => c.name),
+    ["C"]
+  );
 });

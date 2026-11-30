@@ -184,13 +184,16 @@ function SingleContextPreviewModal({
             </span>
             {contextFile.metrics && (
               <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success">
-                {formatSize(contextFile.metrics.markdownChars)} · {contextFile.metrics.includedModules}{" "}
-                modules · {contextFile.metrics.compressionPct}% smaller
+                {formatSize(contextFile.metrics.markdownChars)} ·{" "}
+                {contextFile.metrics.includedModules} modules · {contextFile.metrics.compressionPct}
+                % smaller
               </span>
             )}
             {summaryBundle?.layerATokens != null && (
               <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                Tier 0: {(summaryBundle.routerTokens ?? summaryBundle.layerATokens).toLocaleString()} tokens ({summaryBundle.tokenizer?.isRealBpe ? "BPE" : "est"})
+                Tier 0:{" "}
+                {(summaryBundle.routerTokens ?? summaryBundle.layerATokens).toLocaleString()} tokens
+                ({summaryBundle.tokenizer?.isRealBpe ? "BPE" : "est"})
               </span>
             )}
           </div>
@@ -204,7 +207,11 @@ function SingleContextPreviewModal({
                 disabled={exporting}
                 onClick={onExportFolder}
               >
-                {exporting ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
+                {exporting ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <FolderOpen size={13} />
+                )}
                 Export folder
               </Button>
             )}
@@ -215,7 +222,11 @@ function SingleContextPreviewModal({
               disabled={downloading}
               onClick={onDownload}
             >
-              {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+              {downloading ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Download size={13} />
+              )}
               Download .md
             </Button>
             <Button
@@ -874,9 +885,7 @@ export default function CopilotCodePanel({
         onClick={() => void handlePickRepo()}
         className={cn(
           "flex w-full items-center justify-center gap-2 px-3 text-xs text-muted-foreground transition-colors hover:bg-foreground/3 hover:text-foreground disabled:opacity-60 dark:hover:bg-white/3",
-          repos.length
-            ? "border-t border-border/60 py-2.5 dark:border-border-subtle/50"
-            : "py-8"
+          repos.length ? "border-t border-border/60 py-2.5 dark:border-border-subtle/50" : "py-8"
         )}
       >
         {picking ? (
@@ -962,10 +971,10 @@ export default function CopilotCodePanel({
 
       <SingleContextPreviewModal
         repoKey={previewRepoPath}
-        contextFile={previewRepoPath ? contextMap[previewRepoPath] ?? null : null}
-        summaryBundle={previewRepoPath ? bundleMap[previewRepoPath] ?? null : null}
+        contextFile={previewRepoPath ? (contextMap[previewRepoPath] ?? null) : null}
+        summaryBundle={previewRepoPath ? (bundleMap[previewRepoPath] ?? null) : null}
         loadingBundle={previewRepoPath !== null && Boolean(loadingBundlePaths[previewRepoPath])}
-        bundleError={previewRepoPath ? bundleErrorMap[previewRepoPath] ?? null : null}
+        bundleError={previewRepoPath ? (bundleErrorMap[previewRepoPath] ?? null) : null}
         onClose={handleClosePreview}
         onDownload={() => {
           const target = repos.find((r) => r.path === previewRepoPath);

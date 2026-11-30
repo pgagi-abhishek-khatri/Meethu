@@ -5,7 +5,9 @@ const { countTokens, getTokenizerInfo } = require("./tokenizer");
 
 class RouterCapExceededError extends Error {
   constructor(tokens, hardCap) {
-    super(`Tier 0 router card exceeded hard token cap: ${tokens} > ${hardCap} (${getTokenizerInfo().engine})`);
+    super(
+      `Tier 0 router card exceeded hard token cap: ${tokens} > ${hardCap} (${getTokenizerInfo().engine})`
+    );
     this.name = "RouterCapExceededError";
     this.tokens = tokens;
     this.hardCap = hardCap;
@@ -26,7 +28,11 @@ function cutSentence(text, maxChars) {
   if (s.length <= maxChars) return s;
   const sub = s.slice(0, maxChars);
   const dot = Math.max(sub.lastIndexOf(". "), sub.lastIndexOf("; "), sub.lastIndexOf(", "));
-  if (dot > maxChars * 0.45) return sub.slice(0, dot).replace(/[.,;:\s]+$/, "").trim();
+  if (dot > maxChars * 0.45)
+    return sub
+      .slice(0, dot)
+      .replace(/[.,;:\s]+$/, "")
+      .trim();
   const sp = sub.lastIndexOf(" ");
   return (sp > maxChars * 0.45 ? sub.slice(0, sp) : sub).trim();
 }
@@ -37,14 +43,23 @@ function scoreFeatureImportance(f) {
   const docsCount = f.docs?.length || 0;
   const docBonus = docsCount * 15;
   const routeBonus = routesCount * 12;
-  const commitBonus = Math.min(20, (f.files || []).reduce((s, x) => s + (x.commitCount || 0), 0));
-  const infraPenalty = /^(?:core|shared|utils|helpers|ui|icons|styles|types|common|config)$/i.test(f.slug || f.id || "") ? -25 : 0;
+  const commitBonus = Math.min(
+    20,
+    (f.files || []).reduce((s, x) => s + (x.commitCount || 0), 0)
+  );
+  const infraPenalty = /^(?:core|shared|utils|helpers|ui|icons|styles|types|common|config)$/i.test(
+    f.slug || f.id || ""
+  )
+    ? -25
+    : 0;
   return docBonus + routeBonus + Math.min(40, filesCount) + commitBonus + infraPenalty;
 }
 
 function clusterOverCapFeatures(features, targetCount = 24) {
   if (features.length <= targetCount) return features;
-  const ranked = [...features].sort((a, b) => scoreFeatureImportance(b) - scoreFeatureImportance(a) || a.fid.localeCompare(b.fid));
+  const ranked = [...features].sort(
+    (a, b) => scoreFeatureImportance(b) - scoreFeatureImportance(a) || a.fid.localeCompare(b.fid)
+  );
   return ranked.slice(0, targetCount);
 }
 
@@ -79,7 +94,11 @@ function foldVocabulary(vocabulary = [], maxChips = 28) {
     if (!term || !fid) continue;
     const isRouteOrIpc = v.targetType === "contract";
     if (!isRouteOrIpc) {
-      highSignal.push({ term, fid, priority: v.targetType === "term" || v.targetType === "feature" ? 2 : 1 });
+      highSignal.push({
+        term,
+        fid,
+        priority: v.targetType === "term" || v.targetType === "feature" ? 2 : 1,
+      });
       continue;
     }
     const firstTok = term.split(/\s+/)[0].toLowerCase();
@@ -100,7 +119,9 @@ function foldVocabulary(vocabulary = [], maxChips = 28) {
     if (chips.length >= maxChips) return { kept: chips, foldedCount: 0, total: vocabulary.length };
   }
 
-  for (const [pfx, bucket] of [...foldBuckets.entries()].sort((a, b) => b[1].terms.length - a[1].terms.length || a[0].localeCompare(b[0]))) {
+  for (const [pfx, bucket] of [...foldBuckets.entries()].sort(
+    (a, b) => b[1].terms.length - a[1].terms.length || a[0].localeCompare(b[0])
+  )) {
     if (chips.length >= maxChips) break;
     if (bucket.terms.length >= 2) {
       const fidList = [...bucket.fids].sort().slice(0, 3).join(",");
@@ -148,14 +169,17 @@ function buildTier0RouterCard({
   failOnCap = true,
 } = {}) {
   const dateStr = genDate || new Date().toISOString().slice(0, 10);
-  const compRefs = components.map((c) => `${compIdMap.get(c.id) || c.id}@${c.revision || "no-git"}`).join(" ");
+  const compRefs = components
+    .map((c) => `${compIdMap.get(c.id) || c.id}@${c.revision || "no-git"}`)
+    .join(" ");
   // Keep staticPrefix free of volatile dirty/runtime lines so LLM KV prefix caching hits across turns (V3 Prompt Caching).
   const headerLines = [
     `# ${repoName} · ${dateStr} · ${compRefs}`,
     `Coverage: ${accountedTotal}/${totalDiscovered} · ${truncatedAny ? "Tier2 full" : "complete"} · ${secretsRedacted} redacted`,
   ];
 
-  const sysBlock = systemSummary || `${repoName}: ${components.length} comp(s), ${features.length} domains.`;
+  const sysBlock =
+    systemSummary || `${repoName}: ${components.length} comp(s), ${features.length} domains.`;
 
   const compRows = components.map((c) => {
     const cid = compIdMap.get(c.id) || c.id;
@@ -174,7 +198,9 @@ function buildTier0RouterCard({
 
   const volatileSuffix = [
     headLine ? `HEAD ${headLine}` : "",
-    dirtyFeatureIds.length > 0 ? `## Dirty State\nUncommitted edits in: ${dirtyFeatureIds.slice(0, 8).join(", ")}` : "",
+    dirtyFeatureIds.length > 0
+      ? `## Dirty State\nUncommitted edits in: ${dirtyFeatureIds.slice(0, 8).join(", ")}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -195,13 +221,20 @@ function buildTier0RouterCard({
   const rebuildFeatSection = () => {
     const rows = chosenFeatures.map((f) => formatCompactFeatureRow(f, compIdMap, descWidth));
     const tail = omittedFeatures > 0 ? `+${omittedFeatures} domains via find()` : "";
-    featSection = ["## Features (id|name|status|comp|what)", ...rows, ...(tail ? [tail] : [])].join("\n");
+    featSection = ["## Features (id|name|status|comp|what)", ...rows, ...(tail ? [tail] : [])].join(
+      "\n"
+    );
   };
   rebuildFeatSection();
 
-  const featureCeiling = Math.max(hardCapTokens - 350, Math.floor((targetTokens - volatileTokens) * 0.72));
+  const featureCeiling = Math.max(
+    hardCapTokens - 350,
+    Math.floor((targetTokens - volatileTokens) * 0.72)
+  );
   while (
-    countTokens([headerLines.join("\n"), sysBlock, componentsBlock, featSection, rulesBlock].join("\n\n")) > featureCeiling &&
+    countTokens(
+      [headerLines.join("\n"), sysBlock, componentsBlock, featSection, rulesBlock].join("\n\n")
+    ) > featureCeiling &&
     (chosenFeatures.length > 10 || descWidth > 48)
   ) {
     if (descWidth > 52) {
@@ -219,7 +252,10 @@ function buildTier0RouterCard({
     const kf = keyFacts[i];
     const clean = sanitizeRuleLine(kf.text, 92);
     if (!clean || clean.length < 16) continue;
-    const candidateLines = [...keyFactLines, `K${keyFactLines.length + 1} ${clean}→${kf.fid || "find()"}`];
+    const candidateLines = [
+      ...keyFactLines,
+      `K${keyFactLines.length + 1} ${clean}→${kf.fid || "find()"}`,
+    ];
     const probe = [
       headerLines.join("\n"),
       sysBlock,
@@ -228,7 +264,10 @@ function buildTier0RouterCard({
       ["## Key Facts", ...candidateLines].join("\n"),
       rulesBlock,
     ].join("\n\n");
-    if (countTokens(probe) + volatileTokens <= Math.min(hardCapTokens - 220, Math.floor(targetTokens * 0.88))) {
+    if (
+      countTokens(probe) + volatileTokens <=
+      Math.min(hardCapTokens - 220, Math.floor(targetTokens * 0.88))
+    ) {
       keyFactLines.push(candidateLines[candidateLines.length - 1]);
     } else {
       break;
@@ -281,9 +320,11 @@ function buildTier0RouterCard({
   }
 
   const stepsApplied = [];
-  if (features.length > chosenFeatures.length) stepsApplied.push(`rank_cap(${chosenFeatures.length}/${features.length})`);
+  if (features.length > chosenFeatures.length)
+    stepsApplied.push(`rank_cap(${chosenFeatures.length}/${features.length})`);
   if (descWidth < 82) stepsApplied.push(`trim_desc(${descWidth}c)`);
-  if (vocabulary.length > folded.kept.length) stepsApplied.push(`prefix_fold(${folded.kept.length}/${vocabulary.length})`);
+  if (vocabulary.length > folded.kept.length)
+    stepsApplied.push(`prefix_fold(${folded.kept.length}/${vocabulary.length})`);
 
   return {
     staticPrefix,

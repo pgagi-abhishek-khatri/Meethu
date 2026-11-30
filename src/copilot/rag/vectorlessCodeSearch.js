@@ -29,7 +29,10 @@ const {
 const { discoverRepoSteps, DEFAULT_IGNORE_DIRS } = require("./repoDiscovery");
 const { loadSummaryConfig } = require("./summaryConfig");
 const { extractDocFacts, findStaleDocReferences } = require("./extractors/docExtractor");
-const { extractFileContractSignals, correlateContractSignals } = require("./extractors/contractMap");
+const {
+  extractFileContractSignals,
+  correlateContractSignals,
+} = require("./extractors/contractMap");
 const { buildSymbolIndex } = require("./extractors/symbolIndex");
 const { buildFeatureMap } = require("./extractors/featureMap");
 const { buildGlossary } = require("./extractors/glossaryBuilder");
@@ -45,14 +48,71 @@ const MAX_FILE_BYTES = 512 * 1024;
 const SLICE_MS = 8;
 
 const CODE_STOP_WORDS = new Set([
-  "the", "and", "for", "are", "but", "not", "you", "with", "from", "into",
-  "this", "that", "what", "which", "when", "where", "why", "how", "does",
-  "show", "find", "check", "analyze", "explain", "code", "file", "files",
-  "is", "in", "on", "of", "to", "it", "as", "at", "by", "or", "an", "be",
-  "do", "if", "no", "so", "up", "we", "me", "my",
-  "module", "modules", "located", "locate", "defined", "define",
-  "implemented", "implement", "handled", "handles", "handle", "works", "work",
-  "depends", "depend", "dependent", "dependents", "handler",
+  "the",
+  "and",
+  "for",
+  "are",
+  "but",
+  "not",
+  "you",
+  "with",
+  "from",
+  "into",
+  "this",
+  "that",
+  "what",
+  "which",
+  "when",
+  "where",
+  "why",
+  "how",
+  "does",
+  "show",
+  "find",
+  "check",
+  "analyze",
+  "explain",
+  "code",
+  "file",
+  "files",
+  "is",
+  "in",
+  "on",
+  "of",
+  "to",
+  "it",
+  "as",
+  "at",
+  "by",
+  "or",
+  "an",
+  "be",
+  "do",
+  "if",
+  "no",
+  "so",
+  "up",
+  "we",
+  "me",
+  "my",
+  "module",
+  "modules",
+  "located",
+  "locate",
+  "defined",
+  "define",
+  "implemented",
+  "implement",
+  "handled",
+  "handles",
+  "handle",
+  "works",
+  "work",
+  "depends",
+  "depend",
+  "dependent",
+  "dependents",
+  "handler",
 ]);
 
 function stem(t) {
@@ -71,11 +131,12 @@ function stem(t) {
 }
 
 function tokenize(text, { stemmed = true } = {}) {
-  const raw = String(text || "")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/[_./:-]+/g, " ")
-    .toLowerCase()
-    .match(/[a-z0-9]{2,}/g) || [];
+  const raw =
+    String(text || "")
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/[_./:-]+/g, " ")
+      .toLowerCase()
+      .match(/[a-z0-9]{2,}/g) || [];
   const kept = raw.filter((t) => !CODE_STOP_WORDS.has(t));
   return stemmed ? kept.map(stem) : kept;
 }
@@ -97,7 +158,10 @@ function extractInlineTodos(sourceText, relPath) {
   for (let i = 0; i < lines.length && todos.length < 5; i++) {
     const m = /(?:\/\/|#|\/\*)\s*(TODO|FIXME|XXX)\b[:\s-]*(.+)/i.exec(lines[i]);
     if (m) {
-      const txt = m[2].replace(/\*\/\s*$/, "").trim().slice(0, 140);
+      const txt = m[2]
+        .replace(/\*\/\s*$/, "")
+        .trim()
+        .slice(0, 140);
       if (txt.length >= 6) todos.push({ tag: m[1].toUpperCase(), text: txt, relPath, line: i + 1 });
     }
   }
@@ -189,7 +253,11 @@ function* indexSteps(
       continue;
     }
 
-    if (file.specialKind === "minified" || file.specialKind === "sourcemap" || file.specialKind === "empty") {
+    if (
+      file.specialKind === "minified" ||
+      file.specialKind === "sourcemap" ||
+      file.specialKind === "empty"
+    ) {
       recordSkip(file, file.specialKind);
       continue;
     }
@@ -212,8 +280,15 @@ function* indexSteps(
       continue;
     }
 
-    if (file.specialKind === "vendored" || file.specialKind === "personal_data" || file.specialKind === "data_asset") {
-      recordSkip(file, file.specialKind === "personal_data" ? "personal_data_excluded" : file.specialKind);
+    if (
+      file.specialKind === "vendored" ||
+      file.specialKind === "personal_data" ||
+      file.specialKind === "data_asset"
+    ) {
+      recordSkip(
+        file,
+        file.specialKind === "personal_data" ? "personal_data_excluded" : file.specialKind
+      );
       continue;
     }
 
@@ -221,7 +296,8 @@ function* indexSteps(
       file.specialKind === "repetitive" &&
       /(?:^|\/)(?:migrations?|alembic\/versions)\//i.test(file.relPath) &&
       classify(file.name) === "code";
-    const isCodeLike = file.specialKind === "code" || file.specialKind === "notebook" || isMigrationCode;
+    const isCodeLike =
+      file.specialKind === "code" || file.specialKind === "notebook" || isMigrationCode;
     const isDoc = file.specialKind === "doc";
     const isConfig = file.specialKind === "config";
 
@@ -266,7 +342,12 @@ function* indexSteps(
         const readRes = readSafeText(file.absPath, MAX_FILE_BYTES);
         if (!readRes.ok) {
           if (readRes.isBinary) recordSkip(file, "binary_null_bytes");
-          else discovery.coverage.failed.push({ relPath: file.relPath, reason: readRes.reason, componentId: file.componentId });
+          else
+            discovery.coverage.failed.push({
+              relPath: file.relPath,
+              reason: readRes.reason,
+              componentId: file.componentId,
+            });
           continue;
         }
         if (isLfsPointer(readRes.text)) {
@@ -295,15 +376,25 @@ function* indexSteps(
 
         const genHeader = detectGeneratedHeader(sourceText);
         const shebangLang = !path.extname(file.name) ? parseShebangLanguage(sourceText) : null;
-        const structure = extractCodeStructure(sourceText, shebangLang ? `${file.relPath}.${shebangLang}` : file.relPath);
+        const structure = extractCodeStructure(
+          sourceText,
+          shebangLang ? `${file.relPath}.${shebangLang}` : file.relPath
+        );
         if (genHeader) {
           structure.role = "generated";
           structure.purpose = `Generated file (${genHeader.marker})${genHeader.sourceHint ? ` from ${genHeader.sourceHint}` : ""}.`;
         } else if (nbHeadings.length > 0 && !structure.purpose) {
-          structure.purpose = `Notebook covering: ${nbHeadings.slice(0, 3).map((h) => h.replace(/^#+\s*/, "")).join("; ")}`;
+          structure.purpose = `Notebook covering: ${nbHeadings
+            .slice(0, 3)
+            .map((h) => h.replace(/^#+\s*/, ""))
+            .join("; ")}`;
         }
         const markdown = convertCodeToMarkdown(sourceText, file.relPath);
-        const contentHash = crypto.createHash("sha256").update(sourceText).digest("hex").slice(0, 16);
+        const contentHash = crypto
+          .createHash("sha256")
+          .update(sourceText)
+          .digest("hex")
+          .slice(0, 16);
 
         const rawBodyUnique = [...new Set(tokenize(sourceText))].slice(0, 1200);
         const symbolPathTokens = tokenize(
@@ -311,8 +402,18 @@ function* indexSteps(
         );
         const profileTokens = [...symbolPathTokens, ...rawBodyUnique];
         const todos = extractInlineTodos(sourceText, file.relPath);
-        const contractSignals = extractFileContractSignals({ relPath: file.relPath, text: sourceText, structure });
-        const configSignals = extractFileConfigSignals({ relPath: file.relPath, text: sourceText, specialKind: file.specialKind, componentId: file.componentId, lockfileVersions });
+        const contractSignals = extractFileContractSignals({
+          relPath: file.relPath,
+          text: sourceText,
+          structure,
+        });
+        const configSignals = extractFileConfigSignals({
+          relPath: file.relPath,
+          text: sourceText,
+          specialKind: file.specialKind,
+          componentId: file.componentId,
+          lockfileVersions,
+        });
         modData = {
           v: EXTRACTOR_VERSION,
           relPath: file.relPath,
@@ -363,7 +464,12 @@ function* indexSteps(
         length: modData.profileTokens.length,
         structure: modData.structure,
       });
-    } else if (isDoc || isConfig || file.specialKind === "translation" || file.specialKind === "patch") {
+    } else if (
+      isDoc ||
+      isConfig ||
+      file.specialKind === "translation" ||
+      file.specialKind === "patch"
+    ) {
       if (isFresh && cached?.module && cached.module.kind === "non_code_v3") {
         const cm = cached.module;
         cachedFiles++;
@@ -376,20 +482,30 @@ function* indexSteps(
           redactionLocations.push({ type: loc.type, relPath: file.relPath, line: loc.line });
         }
         if (cm.subKind === "translation") {
-          if (cm.translationSummary) translationFiles.push({ relPath: file.relPath, ...cm.translationSummary });
+          if (cm.translationSummary)
+            translationFiles.push({ relPath: file.relPath, ...cm.translationSummary });
           recordSkip(file, "translation_summary_only");
           continue;
         }
         if (cm.subKind === "config" || cm.subKind === "patch") {
           configsIndexed += 1;
-          indexedConfigsMeta.push({ ...cm.meta, dirty: Boolean(file.dirty), componentId: file.componentId });
-          if (cm.contractSignals) contractSignalEntries.push({ relPath: file.relPath, signals: cm.contractSignals });
+          indexedConfigsMeta.push({
+            ...cm.meta,
+            dirty: Boolean(file.dirty),
+            componentId: file.componentId,
+          });
+          if (cm.contractSignals)
+            contractSignalEntries.push({ relPath: file.relPath, signals: cm.contractSignals });
           if (cm.configSignals) configSignalEntries.push(cm.configSignals);
           for (const al of cm.tsAliases || []) tsAliases.push(al);
         }
         if (cm.subKind === "doc") {
           docFacts.push(cm.facts);
-          indexedDocsMeta.push({ ...cm.meta, dirty: Boolean(file.dirty), componentId: file.componentId });
+          indexedDocsMeta.push({
+            ...cm.meta,
+            dirty: Boolean(file.dirty),
+            componentId: file.componentId,
+          });
           documents.push(cm.docRecord);
         }
         continue;
@@ -398,7 +514,12 @@ function* indexSteps(
       const readRes = readSafeText(file.absPath, MAX_FILE_BYTES);
       if (!readRes.ok) {
         if (readRes.isBinary) recordSkip(file, "binary_null_bytes");
-        else discovery.coverage.failed.push({ relPath: file.relPath, reason: readRes.reason, componentId: file.componentId });
+        else
+          discovery.coverage.failed.push({
+            relPath: file.relPath,
+            reason: readRes.reason,
+            componentId: file.componentId,
+          });
         continue;
       }
       if (isLfsPointer(readRes.text)) {
@@ -451,8 +572,18 @@ function* indexSteps(
           hash: cfgHash,
         };
         indexedConfigsMeta.push(cfgMeta);
-        const contractSignals = extractFileContractSignals({ relPath: file.relPath, text: content, structure: null });
-        const configSignals = extractFileConfigSignals({ relPath: file.relPath, text: content, specialKind: file.specialKind, componentId: file.componentId, lockfileVersions });
+        const contractSignals = extractFileContractSignals({
+          relPath: file.relPath,
+          text: content,
+          structure: null,
+        });
+        const configSignals = extractFileConfigSignals({
+          relPath: file.relPath,
+          text: content,
+          specialKind: file.specialKind,
+          componentId: file.componentId,
+          lockfileVersions,
+        });
         contractSignalEntries.push({ relPath: file.relPath, signals: contractSignals });
         configSignalEntries.push(configSignals);
         const fileTsAliases = [];
@@ -461,11 +592,20 @@ function* indexSteps(
             const cleanJson = content.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
             const parsed = JSON.parse(cleanJson);
             const pathsObj = parsed?.compilerOptions?.paths || {};
-            const baseDir = path.posix.join(path.posix.dirname(file.relPath) === "." ? "" : path.posix.dirname(file.relPath), parsed?.compilerOptions?.baseUrl || "");
+            const baseDir = path.posix.join(
+              path.posix.dirname(file.relPath) === "." ? "" : path.posix.dirname(file.relPath),
+              parsed?.compilerOptions?.baseUrl || ""
+            );
             for (const [aliasKey, targets] of Object.entries(pathsObj)) {
               const prefix = aliasKey.replace(/\*$/, "");
-              const targetBase = Array.isArray(targets) && targets[0] ? String(targets[0]).replace(/\*$/, "").replace(/^\.\//, "") : "";
-              const al = { prefix, targetRoot: path.posix.normalize(path.posix.join(baseDir, targetBase)) };
+              const targetBase =
+                Array.isArray(targets) && targets[0]
+                  ? String(targets[0]).replace(/\*$/, "").replace(/^\.\//, "")
+                  : "";
+              const al = {
+                prefix,
+                targetRoot: path.posix.normalize(path.posix.join(baseDir, targetBase)),
+              };
               fileTsAliases.push(al);
               tsAliases.push(al);
             }
@@ -566,7 +706,23 @@ function* indexSteps(
   }
 
   // Resolve internal Uses: import specifiers (relative & tsconfig paths aliases) to canonical repo-relative paths (#20)
-  const CODE_EXT_TRY = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".go", ".rs", ".swift", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
+  const CODE_EXT_TRY = [
+    "",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".py",
+    ".go",
+    ".rs",
+    ".swift",
+    "/index.ts",
+    "/index.tsx",
+    "/index.js",
+    "/index.jsx",
+  ];
   const resolveImportTarget = (fromRel, spec) => {
     if (!spec) return spec;
     const candidates = [];
@@ -577,14 +733,18 @@ function* indexSteps(
       const trimmed = spec.slice(2);
       for (const al of tsAliases) {
         if (spec.startsWith(al.prefix)) {
-          candidates.push(path.posix.normalize(path.posix.join(al.targetRoot, spec.slice(al.prefix.length))));
+          candidates.push(
+            path.posix.normalize(path.posix.join(al.targetRoot, spec.slice(al.prefix.length)))
+          );
         }
       }
       candidates.push(trimmed, `src/${trimmed}`);
     } else {
       for (const al of tsAliases) {
         if (spec.startsWith(al.prefix)) {
-          candidates.push(path.posix.normalize(path.posix.join(al.targetRoot, spec.slice(al.prefix.length))));
+          candidates.push(
+            path.posix.normalize(path.posix.join(al.targetRoot, spec.slice(al.prefix.length)))
+          );
         }
       }
       candidates.push(spec.replace(/\./g, "/"));
@@ -603,7 +763,11 @@ function* indexSteps(
     if (mod.structure?.internalImports?.length) {
       mod.structure = {
         ...mod.structure,
-        internalImports: [...new Set(mod.structure.internalImports.map((imp) => resolveImportTarget(mod.relPath, imp)))],
+        internalImports: [
+          ...new Set(
+            mod.structure.internalImports.map((imp) => resolveImportTarget(mod.relPath, imp))
+          ),
+        ],
       };
     }
   }
@@ -618,11 +782,32 @@ function* indexSteps(
   }
 
   const contractsRes = correlateContractSignals(contractSignalEntries);
-  const { contracts, mismatches, events, unresolvedDynamicCalls = [], selfCheck: contractSelfCheck = null } = contractsRes;
-  const dataAndConfig = extractDataAndConfig({ cachedSignals: configSignalEntries, lockfileVersions, modules });
-  const symbols = buildSymbolIndex(modules, { contracts, flags: dataAndConfig.featureFlags, graph });
+  const {
+    contracts,
+    mismatches,
+    events,
+    unresolvedDynamicCalls = [],
+    selfCheck: contractSelfCheck = null,
+  } = contractsRes;
+  const dataAndConfig = extractDataAndConfig({
+    cachedSignals: configSignalEntries,
+    lockfileVersions,
+    modules,
+  });
+  const symbols = buildSymbolIndex(modules, {
+    contracts,
+    flags: dataAndConfig.featureFlags,
+    graph,
+  });
   const features = assignStableFeatureIds({
-    features: buildFeatureMap({ modules, docFacts, contracts, mismatches, graph, overrides: featuresOverride }),
+    features: buildFeatureMap({
+      modules,
+      docFacts,
+      contracts,
+      mismatches,
+      graph,
+      overrides: featuresOverride,
+    }),
     absRoot,
     cacheDir,
     persist: true,
@@ -644,8 +829,14 @@ function* indexSteps(
     const tSearch = Date.now();
     const qTokens = [...new Set(tokenize(query))];
     const rawIdents = String(query || "").match(/[A-Za-z_][A-Za-z0-9_-]{2,}/g) || [];
-    const qWords = [...new Set([...tokenize(query, { stemmed: false }), ...rawIdents.map((x) => x.toLowerCase())])];
-    if (!qTokens.length) return { hits: [], ms: Date.now() - tSearch, vectorCalls: 0, embeddingTokens: 0 };
+    const qWords = [
+      ...new Set([
+        ...tokenize(query, { stemmed: false }),
+        ...rawIdents.map((x) => x.toLowerCase()),
+      ]),
+    ];
+    if (!qTokens.length)
+      return { hits: [], ms: Date.now() - tSearch, vectorCalls: 0, embeddingTokens: 0 };
 
     const queryLower = String(query || "").toLowerCase();
     const k1 = 1.5;
@@ -654,12 +845,19 @@ function* indexSteps(
     const bm25ById = new Map();
 
     // Check impact/dependents queries: "what depends on X" / "dependents of X"
-    const impactMatch = /\b(?:depends\s+on|dependents\s+of|imports|callers\s+of)\s+([A-Za-z0-9_./-]+)/i.exec(String(query || ""));
+    const impactMatch =
+      /\b(?:depends\s+on|dependents\s+of|imports|callers\s+of)\s+([A-Za-z0-9_./-]+)/i.exec(
+        String(query || "")
+      );
     const impactDependents = new Set();
     if (impactMatch) {
       const targetHint = impactMatch[1].toLowerCase();
       for (const rel of seenRelPaths) {
-        if (rel.toLowerCase() === targetHint || rel.toLowerCase().endsWith(`/${targetHint}`) || path.basename(rel).toLowerCase() === targetHint) {
+        if (
+          rel.toLowerCase() === targetHint ||
+          rel.toLowerCase().endsWith(`/${targetHint}`) ||
+          path.basename(rel).toLowerCase() === targetHint
+        ) {
           for (const dep of graph.inEdges.get(rel) || []) impactDependents.add(dep);
         }
       }
@@ -726,12 +924,30 @@ function* indexSteps(
 
     // If query contains an explicit snake_case or unusual identifier token and NO candidate matched it, treat as miss
     const rareTokens = rawIdents.filter((t) => t.includes("_") && t.length >= 8);
-    if (rareTokens.length > 0 && bm25Candidates.every((c) => rareTokens.every((rt) => !String(c.doc.text || "").toLowerCase().includes(rt.toLowerCase()) && !c.doc.relPath.toLowerCase().includes(rt.toLowerCase())))) {
-      return { hits: [], totalCandidates: 0, ms: Date.now() - tSearch, vectorCalls: 0, embeddingTokens: 0 };
+    if (
+      rareTokens.length > 0 &&
+      bm25Candidates.every((c) =>
+        rareTokens.every(
+          (rt) =>
+            !String(c.doc.text || "")
+              .toLowerCase()
+              .includes(rt.toLowerCase()) && !c.doc.relPath.toLowerCase().includes(rt.toLowerCase())
+        )
+      )
+    ) {
+      return {
+        hits: [],
+        totalCandidates: 0,
+        ms: Date.now() - tSearch,
+        vectorCalls: 0,
+        embeddingTokens: 0,
+      };
     }
 
     bm25Candidates.sort((a, bItem) => bItem.bm25Raw - a.bm25Raw);
-    bm25Candidates.forEach((item, idx) => { item.bm25Rank = idx + 1; });
+    bm25Candidates.forEach((item, idx) => {
+      item.bm25Rank = idx + 1;
+    });
 
     // Seed Personalized PageRank from top BM25 modules + exact symbol & contract hits
     const seedWeights = new Map();
@@ -761,9 +977,13 @@ function* indexSteps(
       if (symFiles) for (const p of symFiles) seedWeights.set(p, (seedWeights.get(p) || 0) + 2.0);
     }
 
-    const prScores = seedWeights.size > 0 ? graph.personalizedRank(seedWeights, 12) : graph.globalRank;
+    const prScores =
+      seedWeights.size > 0 ? graph.personalizedRank(seedWeights, 12) : graph.globalRank;
     const graphRankedModules = [...prScores.entries()]
-      .map(([relPath, pr]) => ({ relPath, weightedPr: pr * directoryAuthority(relPath, queryLower) }))
+      .map(([relPath, pr]) => ({
+        relPath,
+        weightedPr: pr * directoryAuthority(relPath, queryLower),
+      }))
       .sort((a, bItem) => bItem.weightedPr - a.weightedPr);
 
     const graphRankByPath = new Map();
@@ -825,8 +1045,13 @@ function* indexSteps(
 
       if (includeChunks && item.type === "module_md" && absPathByRel.has(item.relPath)) {
         try {
-          const rawSrc = redactSecrets(fs.readFileSync(absPathByRel.get(item.relPath), "utf8"), { extraPatterns: extraSecretPatterns }).text;
-          const fileChunks = chunkCodeAst(rawSrc, item.relPath, { targetChars: chunkChars, minChars: 60 });
+          const rawSrc = redactSecrets(fs.readFileSync(absPathByRel.get(item.relPath), "utf8"), {
+            extraPatterns: extraSecretPatterns,
+          }).text;
+          const fileChunks = chunkCodeAst(rawSrc, item.relPath, {
+            targetChars: chunkChars,
+            minChars: 60,
+          });
           const scoredChunks = [];
           for (const ch of fileChunks) {
             const lowerChunk = ch.text.toLowerCase();
@@ -989,14 +1214,21 @@ function* indexSteps(
       const rankB = (graph.globalRank.get(bItem.relPath) || 0) * directoryAuthority(bItem.relPath);
       if (Math.abs(rankB - rankA) > 1e-6) return rankB - rankA;
       return (
-        bItem.structure.classes.length + bItem.structure.functions.length -
+        bItem.structure.classes.length +
+        bItem.structure.functions.length -
         (a.structure.classes.length + a.structure.functions.length)
       );
     });
 
     for (const mod of sorted.slice(0, maxModules)) {
-      const clsNames = mod.structure.classes.map((c) => c.name).slice(0, 5).join(", ");
-      const fnNames = mod.structure.functions.map((f) => f.name).slice(0, 6).join(", ");
+      const clsNames = mod.structure.classes
+        .map((c) => c.name)
+        .slice(0, 5)
+        .join(", ");
+      const fnNames = mod.structure.functions
+        .map((f) => f.name)
+        .slice(0, 6)
+        .join(", ");
       const inDeg = graph.inEdges.get(mod.relPath)?.size || 0;
       lines.push(
         `- **\`${mod.relPath}\`** (${mod.language}, ${mod.structure.totalLines} lines, ${inDeg} dependents)` +
@@ -1019,7 +1251,13 @@ function* indexSteps(
     if (md.length > maxChars) {
       // Priority-preserving single-file assembly: NEVER amputate 90_coverage.md or Tier 0 router.
       const mustKeepOrder = ["00_router.md", "90_coverage.md"];
-      const midOrder = ["10_features.md", "20_contracts.md", "50_docs.md", "60_config.md", "70_data.md"];
+      const midOrder = [
+        "10_features.md",
+        "20_contracts.md",
+        "50_docs.md",
+        "60_config.md",
+        "70_data.md",
+      ];
       const tailOrder = ["30_files.md", "40_symbols.md"];
       const parts = new Map();
       let used = 0;
@@ -1065,7 +1303,10 @@ function* indexSteps(
         "70_data.md",
         "90_coverage.md",
       ];
-      md = orderedNames.map((n) => parts.get(n)).filter(Boolean).join("\n\n---\n\n");
+      md = orderedNames
+        .map((n) => parts.get(n))
+        .filter(Boolean)
+        .join("\n\n---\n\n");
     }
     const mdChars = md.length;
     const compressionPct =
@@ -1134,9 +1375,14 @@ function* indexSteps(
     hasIdentifier(identifier) {
       const needle = String(identifier ?? "").toLowerCase();
       if (!needle) return false;
-      if (symbols.some((sym) => String(sym.name ?? sym.symbol ?? "").toLowerCase() === needle)) return true;
+      if (symbols.some((sym) => String(sym.name ?? sym.symbol ?? "").toLowerCase() === needle))
+        return true;
       return modules.some(
-        (m) => m.relPath.toLowerCase().includes(needle) || String(m.markdown ?? "").toLowerCase().includes(needle)
+        (m) =>
+          m.relPath.toLowerCase().includes(needle) ||
+          String(m.markdown ?? "")
+            .toLowerCase()
+            .includes(needle)
       );
     },
     readFileSlices,
@@ -1144,7 +1390,8 @@ function* indexSteps(
     get tools() {
       return getSummaryTools();
     },
-    writeSummaryBundle: (outDir, opts) => writeSummaryBundleAtomic(outDir, getSummaryBundle(opts), opts),
+    writeSummaryBundle: (outDir, opts) =>
+      writeSummaryBundleAtomic(outDir, getSummaryBundle(opts), opts),
     generateRepoMapMarkdown,
     generateSingleFileContextMarkdown,
     invalidateSummaryCache: () => {

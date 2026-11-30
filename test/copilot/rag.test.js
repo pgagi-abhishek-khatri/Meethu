@@ -599,11 +599,13 @@ test("summarize on a long file makes N part calls plus one reduce call and retur
   const res = await analyzer.summarize({ name: "long.md", kind: "text", text: longText });
 
   // 3 parts + 1 reduce call = 4 calls total
-  assert.ok(requests.length >= 3, `expected at least 3 part calls + 1 reduce, got ${requests.length}`);
+  assert.ok(
+    requests.length >= 3,
+    `expected at least 3 part calls + 1 reduce, got ${requests.length}`
+  );
   const lastRequest = requests[requests.length - 1];
   assert.ok(lastRequest.messages[0].content[0].text.includes("Below are summaries"));
   assert.equal(res.summary, "Final reduced summary.");
   assert.equal(res.tokens, requests.length * 50);
   assert.equal(res.cost, requests.length * 0.0005);
 });
-

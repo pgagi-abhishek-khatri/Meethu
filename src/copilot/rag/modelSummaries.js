@@ -30,7 +30,9 @@ function saveModelCache(cacheFile, cache) {
 function buildFeatureDigest(feature) {
   const primaries = (feature.primary || [])
     .slice(0, 4)
-    .map((p) => `${p.relPath} (${p.role}): ${p.purpose} [${(p.slices || []).slice(0, 4).join(", ")}]`)
+    .map(
+      (p) => `${p.relPath} (${p.role}): ${p.purpose} [${(p.slices || []).slice(0, 4).join(", ")}]`
+    )
     .join("\n");
   const contracts = (feature.contracts || [])
     .slice(0, 4)
@@ -56,7 +58,8 @@ async function applyModelFeatureSummaries({
   log = () => {},
 } = {}) {
   if (!model || !apiKey || features.length === 0) return { updated: 0 };
-  const resolvedModel = typeof model === "string" && model.trim() ? model.trim() : DEFAULT_SUMMARIZER_MODEL;
+  const resolvedModel =
+    typeof model === "string" && model.trim() ? model.trim() : DEFAULT_SUMMARIZER_MODEL;
   const cacheFile = path.join(cacheDir, "model_summaries.json");
   const cache = loadModelCache(cacheFile);
 
@@ -66,7 +69,11 @@ async function applyModelFeatureSummaries({
   for (const feat of features.slice(0, maxFeatures)) {
     if (feat.source === "overridden") continue;
     const digest = buildFeatureDigest(feat);
-    const hash = crypto.createHash("sha256").update(`${resolvedModel}\n${digest}`).digest("hex").slice(0, 20);
+    const hash = crypto
+      .createHash("sha256")
+      .update(`${resolvedModel}\n${digest}`)
+      .digest("hex")
+      .slice(0, 20);
     if (cache[hash]) {
       feat.description = cache[hash];
       feat.confidence = "auto";
@@ -92,7 +99,9 @@ async function applyModelFeatureSummaries({
         },
         { apiKey, fetchImpl, retries: 1, timeoutMs: 12000 }
       );
-      const summary = String(resp?.choices?.[0]?.message?.content || "").replace(/\s+/g, " ").trim();
+      const summary = String(resp?.choices?.[0]?.message?.content || "")
+        .replace(/\s+/g, " ")
+        .trim();
       if (summary) {
         cache[hash] = summary.slice(0, 200);
         cacheDirty = true;

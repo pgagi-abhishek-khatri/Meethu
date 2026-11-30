@@ -10,7 +10,10 @@ const path = require("path");
 
 const { createRagStore } = require("../../src/copilot/rag/ragStore");
 const { createFeatureRegistry } = require("../../src/copilot/core/okf/featureRegistry");
-const { createAuthoritativeLookup, SOURCE_PRECEDENCE_TIERS } = require("../../src/copilot/rag/authoritativeLookup");
+const {
+  createAuthoritativeLookup,
+  SOURCE_PRECEDENCE_TIERS,
+} = require("../../src/copilot/rag/authoritativeLookup");
 const { createRetriever } = require("../../src/copilot/rag/retrieve");
 
 function setupTestEnvironment({ mockRegistryData = null } = {}) {
@@ -379,10 +382,12 @@ describe("Phase 4: Authoritative Lookup Service (ALS)", () => {
     const { db, temporalStore, als } = setupTestEnvironment();
 
     // Insert a rejected chunk
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO copilot_chunks (file_id, project_id, ord, text, meta, embed, hash, dims, vec, feature_id, version, lifecycle_status)
       VALUES (14, 'proj_j', 0, 'Rejected pipeline proposal.', '{}', 'text', 'hash_rej', 4, ?, 'feat:ingestion_pipeline', '2.5.0', 'rejected')
-    `).run(Buffer.alloc(16));
+    `
+    ).run(Buffer.alloc(16));
 
     const res = await als.lookup({
       projectId: "proj_j",
@@ -517,16 +522,22 @@ describe("Phase 4: Authoritative Lookup Service (ALS)", () => {
     const { db, ragStore, temporalStore, als } = setupTestEnvironment();
 
     // 1. Insert an outdated legacy chunk with text similar to query
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO copilot_project_files (id, project_id, path, name, status, chunk_count)
       VALUES (88, 1, '/docs/legacy.txt', 'legacy.txt', 'ready', 1)
-    `).run();
+    `
+    ).run();
 
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO copilot_chunks (file_id, project_id, ord, text, meta, embed, hash, dims, vec, feature_id, lifecycle_status)
       VALUES (88, 1, 0, 'Outdated pipeline specification saying throughput is 50 req/sec.', '{}', 'text', 'h_old', 4, ?, NULL, 'active')
-    `).run(Buffer.alloc(16));
-    db.prepare(`INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'Outdated pipeline specification saying throughput is 50 req/sec.')`).run();
+    `
+    ).run(Buffer.alloc(16));
+    db.prepare(
+      `INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'Outdated pipeline specification saying throughput is 50 req/sec.')`
+    ).run();
 
     // 2. Insert the canonical active requirement chunk via temporalStore
     temporalStore.insertTemporalChunk({
@@ -629,16 +640,22 @@ describe("Phase 4: Authoritative Lookup Service (ALS)", () => {
   test("Scenario Q: Unresolved queries return NOT_FOUND allowing normal RAG retrieval to proceed", async () => {
     const { db, ragStore, als } = setupTestEnvironment();
 
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO copilot_project_files (id, project_id, path, name, status, chunk_count)
       VALUES (99, 1, '/docs/general.txt', 'general.txt', 'ready', 1)
-    `).run();
+    `
+    ).run();
 
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO copilot_chunks (file_id, project_id, ord, text, meta, embed, hash, dims, vec)
       VALUES (99, 1, 0, 'General team lunch meeting notes from Friday.', '{}', 'text', 'h_lunch', 4, ?)
-    `).run(Buffer.alloc(16));
-    db.prepare(`INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'General team lunch meeting notes from Friday.')`).run();
+    `
+    ).run(Buffer.alloc(16));
+    db.prepare(
+      `INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'General team lunch meeting notes from Friday.')`
+    ).run();
 
     // ALS lookup for general query returns NOT_FOUND
     const alsRes = await als.lookup({

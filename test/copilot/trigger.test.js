@@ -39,7 +39,7 @@ test("filler and short utterances are skipped but counted", async () => {
   scheduler.noteFinal(sys("see you"));
   await clock.advance(5000);
   assert.equal(runs.length, 0);
-  assert.deepEqual(scheduler.stats.skipped, { filler: 1, too_short: 2 });
+  assert.deepEqual(scheduler.stats.skipped, { filler: 1, too_short: 1, holding: 1 }); // "okay right" is an acknowledgement
 });
 
 test("the user's own speech is judged like anyone else's", async () => {
@@ -124,7 +124,7 @@ test("an unfinished sentence is rechecked with the waited time, then the budget 
     n < 3 ? { kind: "recheck", recheckAfterMs: 800 } : { kind: "wait" }
   );
   scheduler.noteFinal(sys("So what we really need to decide today is whether we"));
-  await clock.advance(DEFAULT_TRIGGER_CONFIG.debounceMs);
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.unfinishedTurnGapMs); // it trails off: the pause wait is longer
   await clock.advance(800);
   await clock.advance(800);
   assert.equal(runs.length, 3);
@@ -213,4 +213,33 @@ test("a monologue with partials every 300 ms is still judged by maxTurnWaitMs", 
   }
   assert.ok(firedAt != null, "judged during the monologue");
   assert.ok(firedAt <= DEFAULT_TRIGGER_CONFIG.maxTurnWaitMs + 300, `fired at ${firedAt} ms`);
+});
+
+test("a line that trails off waits for the speaker to go on; the continuation is judged with it", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("We have made some changes I expected from the."));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.debounceMs + 100);
+  assert.equal(runs.length, 0, "a normal pause wait is not enough after a trailing line");
+  scheduler.noteFinal(sys("email that we shared, are those done?"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.questionDebounceMs);
+  assert.equal(runs.length, 1, "the finished thought is judged once, at once");
+});
+
+test("a trailing line with nothing after it is still judged once the longer pause ends", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("The recent policy changes that we made in the"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.unfinishedTurnGapMs - 1);
+  assert.equal(runs.length, 0);
+  await clock.advance(1);
+  assert.equal(runs.length, 1);
+});
+
+test("stalling and acknowledging replies never ask D1", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(mic("Okay, let me check that for you."));
+  scheduler.noteFinal(mic("Give me a second."));
+  scheduler.noteFinal(mic("Yeah, that makes sense, sounds good."));
+  await clock.advance(5000);
+  assert.equal(runs.length, 0);
+  assert.equal(scheduler.stats.skipped.holding, 3);
 });

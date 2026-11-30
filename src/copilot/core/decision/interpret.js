@@ -89,8 +89,12 @@ function interpret(rawAnswers, plan, ctx, cfg) {
   const reasons = [];
   const supersede =
     relEntry?.kind === "supersede" && relation.p >= cfg.replaceMin ? relEntry.jobId : undefined;
-  if (supersede) reasons.push(`replaces running ${supersede}`);
+  if (supersede) reasons.push(`redoes ${supersede}`);
   if (explicit) reasons.push(`user asked the assistant (${pct(asked)}%)`);
+
+  // Someone only answering or buying time: nothing new to judge, and never a change to a card.
+  if (!explicit && relEntry?.kind === "reply" && relation.p >= cfg.alreadyHandledThreshold)
+    return { kind: "wait", reasons: [...reasons, `reply ${pct(relation.p)}%`], raw };
 
   // Inside the cooldown with a running analysis: only an outright request or a change to it counts.
   if (ctx.updateCheck) {
@@ -121,6 +125,7 @@ function interpret(rawAnswers, plan, ctx, cfg) {
   const act = substance == null || chatter == null ? null : substance * (1 - chatter);
   raw.act = act;
   const complete = noulOf(rawAnswers, "complete");
+  raw.complete = complete;
   const kind = choiceOf(rawAnswers, "kind", Object.fromEntries(plan.kinds.map((k) => [k, k])));
   if (act == null || complete == null || asked == null || !kind)
     return {
@@ -173,8 +178,13 @@ function interpret(rawAnswers, plan, ctx, cfg) {
   if (ctx.signals.sinceLastCardMs != null && ctx.signals.sinceLastCardMs < cfg.cooldownMs)
     return { kind: "wait", reasons: [...reasons, "cooldown"], raw };
   if (alreadyAnswered >= cfg.alreadyAnsweredThreshold)
-    return { kind: "skip", reasons: [...reasons, `already_answered ${pct(alreadyAnswered)}%`], raw };
-  const needsGap = answerable < cfg.answerableMin;
+    return {
+      kind: "skip",
+      reasons: [...reasons, `already_answered ${pct(alreadyAnswered)}%`],
+      raw,
+    };
+  // "Not answerable by a short fact" holds back statements; a real question is answered, at the depth it needs.
+  const needsGap = answerable < cfg.answerableMin && !ctx.questionInNew;
   if (needsGap && gap < cfg.gapMin)
     return { kind: "wait", reasons: [...reasons, "not_answerable"], raw };
   if (act < cfg.actThreshold[ctx.settings.quiet]) {
@@ -186,7 +196,7 @@ function interpret(rawAnswers, plan, ctx, cfg) {
   if (relEntry?.kind === "covered" && relation.p >= cfg.alreadyHandledThreshold)
     return { kind: "skip", reasons: [...reasons, `already_handled ${pct(relation.p)}%`], raw };
   if (canWait) return recheck(`unfinished (complete ${pct(complete)}%)`);
-  return needsGap ? go({ kind: "gap_questions" }) : go();
+  return go();
 }
 
 // A refused key or an empty account: every call would fail the same way, so nothing runs (the banner says why).

@@ -46,17 +46,25 @@ function buildQuestions(ctx) {
   const questions = {};
   const plan = { relation: {}, kinds: [], needs: [], askedRelation: false };
 
-  if (ctx.running?.length || ctx.hasCards) {
+  if (ctx.running?.length || ctx.updatable?.length || ctx.hasCards) {
     plan.relation.new = { kind: "new" };
     plan.relation.covered = { kind: "covered" };
+    plan.relation.reply = { kind: "reply" };
     const options = {
       new: "A need that no card or running analysis covers yet.",
       covered: "Already covered by a card or running analysis, even if worded differently.",
+      reply:
+        'Only someone answering, agreeing, or buying time ("okay, I\'m checking", "let me see"), or the USER saying out loud or explaining to the others what a card already says: it adds nothing to any question.',
     };
-    for (const job of ctx.running ?? []) {
+    // A running analysis, or a card shown a moment ago, can be redone when the same person goes on with the same
+    // question after a pause: finishing it, correcting it, or narrowing it.
+    const replaceable = (ctx.running ?? []).filter(
+      (j) => !ctx.replaceable || ctx.replaceable.includes(j.id)
+    );
+    for (const job of [...replaceable, ...(ctx.updatable ?? [])]) {
       const id = safeId(job.id);
       options[`replace_${id}`] =
-        `Changes what "${clip(oneLine(job.topic), 50)}" was asked: redo it.`;
+        `Finishes the question "${clip(oneLine(job.topic), 50)}" that was cut off mid-sentence, or corrects it ("sorry, I mean…"): redo that card. NOT for a follow-up or a related new question.`;
       plan.relation[`replace_${id}`] = { kind: "supersede", jobId: job.id };
     }
     plan.askedRelation = true;

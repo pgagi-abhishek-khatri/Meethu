@@ -453,8 +453,19 @@ function createRetriever({
             const c = rag.chunk(f.id);
             if (!c) return null;
             const where =
-              c.meta.page != null ? `p.${c.meta.page}` : c.meta.start != null ? mmss(c.meta.start) : c.meta.heading || "";
-            return { id: f.id, file: c.file, where, text: c.text, rank: i, cos: cos.get(f.id) ?? null };
+              c.meta.page != null
+                ? `p.${c.meta.page}`
+                : c.meta.start != null
+                  ? mmss(c.meta.start)
+                  : c.meta.heading || "";
+            return {
+              id: f.id,
+              file: c.file,
+              where,
+              text: c.text,
+              rank: i,
+              cos: cos.get(f.id) ?? null,
+            };
           })
           .filter(Boolean);
         kept = rerankAndDedupe(candidates, { query }).map((c) => byId.get(c.id));
@@ -532,7 +543,9 @@ function createRetriever({
         if (used + body.length > supportingCharLimit && parts.length) break;
         used += body.length;
         if (s) shownStandings.set(c.file, s);
-        parts.push(`[${c.file}${where ? ` · ${where}` : ""}${s ? ` · ${passageTag(s)}` : ""}]\n${body}`);
+        parts.push(
+          `[${c.file}${where ? ` · ${where}` : ""}${s ? ` · ${passageTag(s)}` : ""}]\n${body}`
+        );
         usedInfo.push({
           file: c.file,
           fileId: c.file_id,

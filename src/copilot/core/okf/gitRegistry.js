@@ -70,7 +70,9 @@ class GitRegistry {
     // 1. Current / Active Branch inquiry
     if (
       /\b(?:current|active|present)\s+branch\b/i.test(qLower) ||
-      /\b(?:which|what)\s+branch\s+(?:are\s+we\s+on|is\s+(?:checked\s+out|this|active|current))\b/i.test(qLower) ||
+      /\b(?:which|what)\s+branch\s+(?:are\s+we\s+on|is\s+(?:checked\s+out|this|active|current))\b/i.test(
+        qLower
+      ) ||
       qLower === "branch" ||
       qLower === "git branch"
     ) {

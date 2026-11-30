@@ -23,6 +23,7 @@ const { createOpenRouterLlm, DEFAULT_SUMMARY_MODEL } = require("../core/summary/
 const { createOkfRegistry } = require("../core/okf/registry");
 const { createOkfRouter } = require("../core/okf/router");
 const { createTemporalRouter } = require("../core/okf/temporalRouter");
+const { createRepoReader } = require("../rag/repoReader");
 const { createScientistSynthesizerAsync } = require("../core/answer/scientistSynthesizer");
 const gitLocalAdapter = require("../../helpers/connectors/gitLocalAdapter");
 const { backfillProfiles } = require("../rag/profileBackfill");
@@ -64,6 +65,7 @@ function createCopilot({
   transcribeAudio = null, // optional host STT callback: (buffer, mimeType) => Promise<{ ok, text, error }>
   onStartMeeting = null, // optional host callback: start a meeting note (the app's manual meeting)
   onStopMeeting = null, // optional host callback: end the live meeting note
+  onMeetingNoteContext = null, // optional host callback: ({ projectName, title }) => files and names the live note
   onOpenReference = null, // optional host callback: ({ fileId, projectId, name, page, snippet }) => void
   onOpenSettings = null, // optional host callback: (section?: string) => void
   engineOptions = {}, // tests
@@ -103,6 +105,7 @@ function createCopilot({
   let history = []; // the current meeting's events, replayed when the window (re)loads
   let lastStats = null;
   const jobs = new Map(); // job id -> the card as started (its session, thread, focus ...)
+  const finishedCards = new Map(); // the last finished cards, so an update can mark the one it replaced
 
   const push = (e) => win.send("copilot:event", e);
 
@@ -183,6 +186,21 @@ function createCopilot({
     history = history.filter((h) => h.type !== "project");
     history.push(v);
     push(v);
+    syncMeetingNote();
+  }
+  // The meeting's note in the dashboard: filed under the project's folder and named
+  // "<project> · <first topics>" (the titles of the first answered cards). The host keeps a title the user edited.
+  let noteTopics = [];
+  function syncMeetingNote() {
+    if (typeof onMeetingNoteContext !== "function" || !sessionId) return;
+    const projectName = projectView().name;
+    const title = [projectName, noteTopics.join(", ")].filter(Boolean).join(" · ");
+    if (!projectName && !title) return;
+    try {
+      onMeetingNoteContext({ projectName, title: title.slice(0, 100) });
+    } catch (error) {
+      logError("Meeting note update failed", error);
+    }
   }
   function pickProject() {
     try {
@@ -195,7 +213,7 @@ function createCopilot({
     }
     if (calendarEvent?.summary && sessionId)
       store.setSessionTitle(sessionId, calendarEvent.summary);
-    if (settings.view().autoProject && calendarEvent)
+    if (settings.view().autoProject && calendarEvent && projectId == null)
       projectId = matchProject(calendarEvent, store.projects.rules());
     if (sessionId) store.setSessionProject(sessionId, projectId);
   }
@@ -263,7 +281,11 @@ function createCopilot({
     // Check every document against the manifest now, so a tampered or stale bundle shows up in the log at launch
     // (each failing document is also refused at lookup, see registry.getDocument).
     okfRegistry.verifyAll();
-    ragLog({ event: "okf_status", ...okfRegistry.getLoadStatus(), documents: okfRegistry.getDocuments().length });
+    ragLog({
+      event: "okf_status",
+      ...okfRegistry.getLoadStatus(),
+      documents: okfRegistry.getDocuments().length,
+    });
     const featReg = okfRegistry?.featureRegistry;
     if (featReg && featReg.hasRegistry() && store.rag?.temporal) {
       store.rag.temporal.configure({ featureRegistry: featReg, log: ragLog });
@@ -319,6 +341,20 @@ function createCopilot({
     temporalRouter,
   });
   const projectIds = () => (projectId != null ? [projectId] : store.projects.activeIds());
+  // One project per meeting: picking one (before or during the meeting) makes it the only ticked project.
+  function selectProject(id) {
+    for (const other of store.projects.activeIds())
+      if (other !== id) store.projects.setActive(other, false);
+    if (id != null) store.projects.setActive(id, true);
+    projectId = id;
+    announceProject();
+  }
+  {
+    // Older builds let several projects be ticked at once; keep only the first.
+    const [first, ...rest] = store.projects.activeIds();
+    for (const extra of rest) store.projects.setActive(extra, false);
+    if (first != null) projectId = first;
+  }
 
   function persist(e) {
     switch (e.type) {
@@ -326,13 +362,17 @@ function createCopilot({
         if (e.state === "start") {
           sessionId = crypto.randomUUID();
           store.startSession(sessionId, "Live meeting");
-          projectId = null;
+          noteTopics = [];
+          // The project picked before the meeting (Context tab or the window's dropdown) carries into it.
+          projectId = store.projects.activeIds()[0] ?? null;
           calendarEvent = null;
           pickProject();
         } else if (sessionId) {
           store.endSession(sessionId, e.summary);
           const ended = sessionId;
-          meetingMemory.record(ended).catch((error) => logError("Could not save the meeting's memory", error));
+          meetingMemory
+            .record(ended)
+            .catch((error) => logError("Could not save the meeting's memory", error));
           void behavior.maybeUpdate(); // a meeting just ended: a good time, if enough feedback has piled up
         }
         break;
@@ -356,6 +396,14 @@ function createCopilot({
         break;
       case "card_queued":
       case "card_start": {
+        // An update took this card's place: the meeting's history keeps only the newer answer.
+        if (e.type === "card_start" && e.replaces) {
+          const replaced = jobs.get(e.replaces) ?? finishedCards.get(e.replaces);
+          if (replaced) {
+            store.saveCard(replaced.sessionId, { ...replaced, status: "replaced" });
+            jobs.delete(e.replaces);
+          }
+        }
         const card = {
           ...(jobs.get(e.id) ?? {}),
           ...e,
@@ -375,6 +423,16 @@ function createCopilot({
       case "card_cancel": {
         const card = jobs.get(e.id);
         if (!card) break;
+        if (
+          e.type === "card_done" &&
+          e.title &&
+          card.label !== "Meeting recap" &&
+          noteTopics.length < 2 &&
+          !noteTopics.includes(e.title)
+        ) {
+          noteTopics.push(String(e.title).slice(0, 50));
+          syncMeetingNote();
+        }
         const status = {
           card_done: "done",
           card_error: "error",
@@ -387,6 +445,12 @@ function createCopilot({
           status,
           createdAt: card.createdAt,
         });
+        if (e.type === "card_done") {
+          finishedCards.set(e.id, { ...card, ...e, status: "done", createdAt: card.createdAt });
+          if (finishedCards.size > 20) finishedCards.delete(finishedCards.keys().next().value);
+        }
+        // An update cancelled it: the update's card_start marks it replaced, so it is not "cancelled" in history.
+        if (e.type === "card_cancel" && e.replacedBy) break;
         jobs.delete(e.id);
         break;
       }
@@ -416,6 +480,27 @@ function createCopilot({
   const codeFingerprints = new Map(); // absRepoPath -> fingerprint the cached index was built from
   const codeBuilds = new Map(); // absRepoPath -> in-flight freshSynth promise, so concurrent questions share one check
   const cachedSynth = (repoDir) => codeSynths.get(path.resolve(String(repoDir || ""))) || null;
+  const repoReaders = new Map(); // absRepoPath -> repoReader (tree, commits, safe file reads for the lookup plan)
+  const repoReader = (r) => {
+    const abs = path.resolve(r.path);
+    if (!repoReaders.has(abs))
+      repoReaders.set(abs, createRepoReader({ repoDir: abs, name: r.name }));
+    return repoReaders.get(abs);
+  };
+  // "name (function): 10-42" lines from the code index, so the planner can pick ranges of a long file.
+  const outlineOf = (synth, rel) => {
+    const st = synth?.codeIndex?.modules?.find((m) => m.relPath === rel)?.structure;
+    if (!st) return "";
+    const items = [
+      ...(st.classes ?? []).map((x) => ({ ...x, kind: "class" })),
+      ...(st.functions ?? []).map((x) => ({ ...x, kind: "function" })),
+      ...(st.constants ?? []).map((x) => ({ ...x, kind: "const" })),
+    ]
+      .filter((x) => x.name && x.line)
+      .sort((a, b) => a.line - b.line)
+      .slice(0, 80);
+    return items.map((x) => `${x.name} (${x.kind}): ${x.line}-${x.endLine ?? x.line}`).join("\n");
+  };
   const remember = (abs, synth) => {
     codeSynths.delete(abs);
     codeSynths.set(abs, synth);
@@ -444,9 +529,15 @@ function createCopilot({
     }
     const job = (async () => {
       const fp = await repoFingerprint(abs);
-      const stale = force || !codeSynths.has(abs) || (fp !== null && codeFingerprints.get(abs) !== fp);
+      const stale =
+        force || !codeSynths.has(abs) || (fp !== null && codeFingerprints.get(abs) !== fp);
       if (!stale) return codeSynths.get(abs);
-      const synth = await createScientistSynthesizerAsync({ repoDir: abs, maxFiles: 4000, db: store.db || null, log: ragLog });
+      const synth = await createScientistSynthesizerAsync({
+        repoDir: abs,
+        maxFiles: 4000,
+        db: store.db || null,
+        log: ragLog,
+      });
       try {
         if (typeof synth.codeIndex?.writeSummaryBundle === "function") {
           const commits = gitLocalAdapter.getGitLog({ count: 15 }, { cwd: abs });
@@ -502,7 +593,11 @@ function createCopilot({
     getLlm: () => {
       const st = settings.engine();
       return st.apiKey
-        ? createOpenRouterLlm({ apiKey: st.apiKey, model: st.summaryModel || DEFAULT_SUMMARY_MODEL, timeoutMs: 30000 })
+        ? createOpenRouterLlm({
+            apiKey: st.apiKey,
+            model: st.summaryModel || DEFAULT_SUMMARY_MODEL,
+            timeoutMs: 30000,
+          })
         : null;
     },
     log: (record) => ragLog(record),
@@ -519,7 +614,8 @@ function createCopilot({
     getSettings: () => engineSettings(),
     memory: {
       // The meeting on now is left out: it is the one being asked about.
-      recall: async ({ query }) => meetingMemory.recall({ query, projectId, excludeSessionId: sessionId }),
+      recall: async ({ query }) =>
+        meetingMemory.recall({ query, projectId, excludeSessionId: sessionId }),
     },
     // Files the search has not read yet (still indexing, or it failed) are inlined the old way.
     onSignal: (kind, line) => {
@@ -553,8 +649,16 @@ function createCopilot({
             freshSynth(r.path).catch((error) => logError("Background repo refresh failed", error));
             const synth = cachedSynth(r.path);
             if (synth?.codeIndex) {
-              const bundle = typeof synth.compileSummaryBundle === "function" ? synth.compileSummaryBundle({ failOnCap: false }) : null;
-              sections.push(bundle?.routerStatic || bundle?.router || bundle?.layerA || synth.codeIndex.generateRepoMapMarkdown({ maxModules: 25 }));
+              const bundle =
+                typeof synth.compileSummaryBundle === "function"
+                  ? synth.compileSummaryBundle({ failOnCap: false })
+                  : null;
+              sections.push(
+                bundle?.routerStatic ||
+                  bundle?.router ||
+                  bundle?.layerA ||
+                  synth.codeIndex.generateRepoMapMarkdown({ maxModules: 25 })
+              );
             }
           }
         }
@@ -566,7 +670,10 @@ function createCopilot({
         const out = [];
         for (const r of repos) {
           const synth = cachedSynth(r.path);
-          const bundle = typeof synth?.compileSummaryBundle === "function" ? synth.compileSummaryBundle({ failOnCap: false }) : null;
+          const bundle =
+            typeof synth?.compileSummaryBundle === "function"
+              ? synth.compileSummaryBundle({ failOnCap: false })
+              : null;
           if (bundle?.routerVolatile) out.push(`${r.name}: ${bundle.routerVolatile}`);
         }
         return out.join("\n");
@@ -576,7 +683,10 @@ function createCopilot({
         const lines = [];
         for (const r of repos.slice(0, 3)) {
           const synth = cachedSynth(r.path);
-          const feats = (synth?.codeIndex?.features || []).slice(0, 8).map((f) => `${f.fid || f.id}:${f.name}`).join(", ");
+          const feats = (synth?.codeIndex?.features || [])
+            .slice(0, 8)
+            .map((f) => `${f.fid || f.id}:${f.name}`)
+            .join(", ");
           lines.push(`code:${r.name} [${feats || `${r.stats?.codeModules ?? 0} modules`}]`);
         }
         return lines;
@@ -597,33 +707,101 @@ function createCopilot({
             freshSynth(r.path).catch((error) => logError("Background repo refresh failed", error));
             const synth = cachedSynth(r.path);
             if (synth?.codeIndex) {
-              const bundle = typeof synth.compileSummaryBundle === "function" ? synth.compileSummaryBundle({ failOnCap: false }) : null;
-              const routerMd = bundle?.router || bundle?.layerA || synth.codeIndex.generateRepoMapMarkdown({ maxModules: 25 });
+              const bundle =
+                typeof synth.compileSummaryBundle === "function"
+                  ? synth.compileSummaryBundle({ failOnCap: false })
+                  : null;
+              const routerMd =
+                bundle?.router ||
+                bundle?.layerA ||
+                synth.codeIndex.generateRepoMapMarkdown({ maxModules: 25 });
               sections.push(routerMd);
             }
           }
         }
         return sections.join("\n");
       },
-      search: async (query, { deep = false } = {}) => {
+      search: async (query, { deep = false, recent = false } = {}) => {
         const repos = localCodeRepos();
         if (!repos.length) return null;
         const sections = [];
         const files = [];
+        const read = [];
+        let commits = false;
         for (const r of repos) {
           const synth = await freshSynth(r.path);
           if (!synth) continue;
           const res = synth.analyze(query, { topK: deep ? 8 : 3, deep });
           // Commit and PR text is never on the card: it is read from git (and gh) only for a question about changes.
-          const recent = isRecentChangeQuery(query) ? await recentChangeEvidence(synth.codeIndex?.tools, query) : "";
+          const recentBlock =
+            recent || isRecentChangeQuery(query)
+              ? await recentChangeEvidence(synth.codeIndex?.tools, query)
+              : "";
+          if (recentBlock) commits = true;
           if (res?.markdown) {
-            sections.push(recent ? `${res.markdown}\n\n${recent}` : res.markdown);
+            sections.push(recentBlock ? `${res.markdown}\n\n${recentBlock}` : res.markdown);
             for (const hit of res.evidence?.codeHits || []) {
               if (hit.relPath && !files.includes(hit.relPath)) files.push(hit.relPath);
             }
+            // What was actually read from disk, for the card's evidence drawer.
+            for (const sl of res.evidence?.deepSlices || []) {
+              read.push({
+                repo: r.name,
+                file: sl.relPath,
+                lines: `L${sl.lineStart}-L${sl.lineEnd}`,
+              });
+            }
           }
         }
-        return sections.length ? { passages: sections.join("\n\n---\n\n").slice(0, deep ? 16000 : 12000), files } : null;
+        return sections.length
+          ? {
+              passages: sections.join("\n\n---\n\n").slice(0, deep ? 16000 : 12000),
+              files,
+              read,
+              commits,
+            }
+          : null;
+      },
+      // The lookup planner's view of each connected repository: tracked files as a tree, recent commit subjects.
+      brief: async () => {
+        const out = [];
+        for (const r of localCodeRepos()) {
+          if (!fs.existsSync(r.path)) continue;
+          const b = await repoReader(r).brief();
+          if (b.tree) out.push({ name: r.name, tree: b.tree, commits: b.commits });
+        }
+        return out;
+      },
+      // Is this path a readable file of a connected repository (as of the last brief)?
+      known: (rel) =>
+        localCodeRepos().some((r) => repoReaders.get(path.resolve(r.path))?.isTracked(rel)),
+      // Reads what the plan chose, from whichever connected repository has each file / commit.
+      readPlanned: async (plan, { deep = false, pickRanges = null } = {}) => {
+        const sections = [];
+        const read = [];
+        let commitsRead = 0;
+        for (const r of localCodeRepos()) {
+          if (!fs.existsSync(r.path)) continue;
+          const reader = repoReader(r);
+          await reader.brief();
+          const files = (plan.files ?? []).filter((f) => reader.isTracked(f));
+          if (!files.length && !(plan.commits ?? []).length) continue;
+          const synth = cachedSynth(r.path);
+          const res = await reader.read(
+            { files, commits: plan.commits ?? [] },
+            { deep, pickRanges, outlineOf: (rel) => outlineOf(synth, rel) }
+          );
+          sections.push(...res.sections);
+          read.push(...res.read);
+          commitsRead += res.commitsRead;
+        }
+        return sections.length
+          ? {
+              passages: `[CODE READ FROM THE REPOSITORY: the source as it is now, with line numbers; it shows what is really built. When a document says otherwise, say both and which is which.]\n\n${sections.join("\n\n")}`,
+              read,
+              commits: commitsRead > 0,
+            }
+          : null;
       },
       readSlices: async (repoDir, sliceRequests) => {
         const root = registeredRepoDir(repoDir);
@@ -648,6 +826,8 @@ function createCopilot({
   ipcMain.on("copilot:ready", () => {
     push({ type: "replay", active: true });
     for (const e of history) push(e);
+    // Before any meeting the window still shows (and can change) the project picked for the next one.
+    if (!history.some((h) => h.type === "project")) push(projectView());
     if (lastStats) push(lastStats);
     push({ type: "mode", mode: win.mode() });
     push({ type: "replay", active: false });
@@ -697,10 +877,17 @@ function createCopilot({
     const sources = [];
     try {
       if ((scope === "auto" || scope === "docs") && retriever.hasIndex(projectIds())) {
-        const r = await retriever.retrieve({ query, projectIds: projectIds(), deep: false, why: "chat", minScore: 0 });
+        const r = await retriever.retrieve({
+          query,
+          projectIds: projectIds(),
+          deep: false,
+          why: "chat",
+          minScore: 0,
+        });
         if (r?.text) {
           parts.push(r.text);
-          for (const u of r.used ?? []) if (u.file) sources.push({ kind: "docs", name: u.file, where: u.where ?? null });
+          for (const u of r.used ?? [])
+            if (u.file) sources.push({ kind: "docs", name: u.file, where: u.where ?? null });
         }
       }
       if (scope === "auto" || scope === "meetings") {
@@ -721,7 +908,12 @@ function createCopilot({
       logError("Intelligence lookup failed", error);
       return { ok: false, error: "lookup_failed" };
     }
-    return { ok: true, scope, text: parts.join("\n\n").slice(0, INTEL_MAX_CHARS), sources: sources.slice(0, 20) };
+    return {
+      ok: true,
+      scope,
+      text: parts.join("\n\n").slice(0, INTEL_MAX_CHARS),
+      sources: sources.slice(0, 20),
+    };
   });
   handle("transcribe-audio", async (audioData, mimeType = "audio/webm") => {
     const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
@@ -888,7 +1080,7 @@ function createCopilot({
   handle("project-rule-remove", (id) => store.projects.removeRule(Number(id)));
   // The user picks (or clears) the project of the meeting on now; "remember" teaches the calendar rule.
   handle("session-project", (id, remember) => {
-    projectId = id == null ? null : Number(id);
+    selectProject(id == null ? null : Number(id));
     if (sessionId) store.setSessionProject(sessionId, projectId);
     if (remember && projectId != null)
       for (const r of rulesFromEvent(calendarEvent))
@@ -924,7 +1116,10 @@ function createCopilot({
     evictUnusedRepoCaches(repoPaths);
     return res;
   });
-  handle("project-active", (id, active) => store.projects.setActive(Number(id), !!active));
+  handle("project-active", (id, active) => {
+    selectProject(active ? Number(id) : null);
+    return projectView();
+  });
   handle("project-remove-file", (id) => {
     const f = store.rag.file(Number(id));
     if (f) deleteManagedFile(f.path);

@@ -36,7 +36,8 @@ export interface CopilotSettings {
   keyError?: string; // the key just pasted was refused
 }
 
-export type FileStatus = "queued" | "reading" | "analysing" | "indexing" | "embedding" | "ready" | "error";
+export type FileStatus =
+  "queued" | "reading" | "analysing" | "indexing" | "embedding" | "ready" | "error";
 export interface ProjectFile {
   id: number;
   path: string;
@@ -347,7 +348,9 @@ export interface CopilotBridge {
     addFiles(id: number): Promise<number>;
     addDropped?(id: number, files: FileList | File[]): Promise<number>; // control panel only
     removeFile(id: number): Promise<void>;
-    downloadFile?(id: number): Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>;
+    downloadFile?(
+      id: number
+    ): Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>;
     previewFile?(id: number): Promise<ProjectFilePreview>;
     reindex(id: number): Promise<boolean>;
   };
@@ -372,9 +375,13 @@ export interface CopilotBridge {
     ): Promise<{ ok: boolean; repo?: LocalCodeRepo | null; error?: string }>;
     removeRepo(id: number, projectId?: number | null): Promise<boolean>;
     analyze(repoDir: string, query: string, topK?: number): Promise<CodeAnalysisResult>;
-    branches(repoDir: string): Promise<{ ok: boolean; current?: string; branches: LocalBranchInfo[] }>;
+    branches(
+      repoDir: string
+    ): Promise<{ ok: boolean; current?: string; branches: LocalBranchInfo[] }>;
     diff(repoDir: string, base: string, head: string): Promise<LocalBranchDiffResult>;
-    modules(repoDir: string): Promise<{ ok: boolean; stats?: LocalCodeRepoStats; modules: CodeModuleSummary[] }>;
+    modules(
+      repoDir: string
+    ): Promise<{ ok: boolean; stats?: LocalCodeRepoStats; modules: CodeModuleSummary[] }>;
     getContextFile(repoDir: string): Promise<SingleCodeContextResult>;
     downloadContextFile(
       repoDir: string
@@ -386,7 +393,10 @@ export interface CopilotBridge {
     readSlices?(
       repoDir: string,
       sliceRequests: { relPath: string; lineStart: number; lineEnd?: number }[]
-    ): Promise<{ ok: boolean; slices: { relPath: string; lineStart: number; lineEnd: number; text: string }[] }>;
+    ): Promise<{
+      ok: boolean;
+      slices: { relPath: string; lineStart: number; lineEnd: number; text: string }[];
+    }>;
     queryTool?(
       repoDir: string,
       toolName: "feature" | "find" | "symbol" | "endpoint" | "file" | "doc",
