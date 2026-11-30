@@ -458,7 +458,32 @@ function createCopilot({
     return job;
   };
   // Renderer-supplied repo paths are honoured only for repos the user added through the folder picker.
-  const registeredRepoDir = (repoDir) => resolveRegisteredRepo(repoDir, store.codeRepos.list());
+  const registeredRepoDir = (repoDir) => resolveRegisteredRepo(repoDir, store.codeRepos.listAll());
+  const normalizeProjectId = (value) => {
+    if (value == null) return null;
+    const pid = Number(value);
+    return Number.isFinite(pid) ? pid : Number.NaN;
+  };
+  const evictUnusedRepoCaches = (paths) => {
+    const remaining = new Set(store.codeRepos.listAll().map((r) => path.resolve(r.path)));
+    for (const p of paths) {
+      const abs = path.resolve(p);
+      if (!remaining.has(abs)) {
+        codeSynths.delete(abs);
+        codeFingerprints.delete(abs);
+      }
+    }
+  };
+  // Scope local code repos to the meeting's project (or active projects), falling back to global repos
+  // when no meeting project is pinned so standalone Code tab repos still assist unpinned meetings.
+  const localCodeRepos = () => {
+    const scoped = store.codeRepos.listForProjects(projectIds());
+    if (projectId != null) return scoped;
+    const globalRepos = store.codeRepos.list(null);
+    if (!globalRepos.length) return scoped;
+    const seen = new Set(scoped.map((r) => path.resolve(r.path)));
+    return [...scoped, ...globalRepos.filter((r) => !seen.has(path.resolve(r.path)))];
+  };
   const enrichRepo = (r) => {
     const abs = path.resolve(r.path);
     const activeBranch = fs.existsSync(abs) ? gitLocalAdapter.getCurrentBranch({ cwd: abs }) : null;
@@ -487,9 +512,9 @@ function createCopilot({
       log: (record) => ragLog(record), // the engine's sufficiency verdict joins the search's own records
     },
     localCode: {
-      hasRepos: () => store.codeRepos.list().length > 0,
+      hasRepos: () => localCodeRepos().length > 0,
       catalogPrefix: () => {
-        const repos = store.codeRepos.list();
+        const repos = localCodeRepos();
         if (!repos.length) return "";
         const sections = [
           "Connected local code repositories (Tier 0 Static Router Prefix — escalate via tools to Tier 1 cards / Tier 2 slices):",
@@ -510,7 +535,7 @@ function createCopilot({
         return sections.join("\n");
       },
       catalogVolatile: () => {
-        const repos = store.codeRepos.list();
+        const repos = localCodeRepos();
         if (!repos.length) return "";
         const out = [];
         for (const r of repos) {
@@ -521,7 +546,7 @@ function createCopilot({
         return out.join("\n");
       },
       deciderCatalogLines: () => {
-        const repos = store.codeRepos.list();
+        const repos = localCodeRepos();
         const lines = [];
         for (const r of repos.slice(0, 3)) {
           const synth = cachedSynth(r.path);
@@ -531,7 +556,7 @@ function createCopilot({
         return lines;
       },
       catalog: () => {
-        const repos = store.codeRepos.list();
+        const repos = localCodeRepos();
         if (!repos.length) return "";
         const sections = [
           "Connected local code repositories (Tier 0 Router Card — always-loaded fast index; escalate via tools to Tier 1 cards / Tier 2 slices):",
@@ -555,7 +580,7 @@ function createCopilot({
         return sections.join("\n");
       },
       search: async (query, { deep = false } = {}) => {
-        const repos = store.codeRepos.list();
+        const repos = localCodeRepos();
         if (!repos.length) return null;
         const sections = [];
         const files = [];
@@ -593,9 +618,11 @@ function createCopilot({
   const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
   const handle = (name, fn) => ipcMain.handle(`copilot:${name}`, (_e, ...args) => fn(...args));
   ipcMain.on("copilot:ready", () => {
+    push({ type: "replay", active: true });
     for (const e of history) push(e);
     if (lastStats) push(lastStats);
     push({ type: "mode", mode: win.mode() });
+    push({ type: "replay", active: false });
   });
   handle("ask", (q = {}) =>
     engine.ask({
@@ -825,7 +852,10 @@ function createCopilot({
     } catch (error) {
       logError("Could not remove a project's file folder", error); // best effort, but not silent
     }
-    return store.projects.remove(pid);
+    const repoPaths = store.codeRepos.list(pid).map((r) => r.path);
+    const res = store.projects.remove(pid);
+    evictUnusedRepoCaches(repoPaths);
+    return res;
   });
   handle("project-active", (id, active) => store.projects.setActive(Number(id), !!active));
   handle("project-remove-file", (id) => {
@@ -1014,8 +1044,14 @@ function createCopilot({
   handle("sessions-get", (id) => store.getSession(str(id, 80)));
   handle("sessions-remove", (id) => store.deleteSession(str(id, 80)));
 
-  handle("code-repos-list", () => store.codeRepos.list().map(enrichRepo));
-  handle("code-repo-pick", async () => {
+  handle("code-repos-list", (projectId = null) => {
+    const pid = normalizeProjectId(projectId);
+    if (pid !== null && !Number.isFinite(pid)) return [];
+    return store.codeRepos.list(pid).map(enrichRepo);
+  });
+  handle("code-repo-pick", async (projectId = null) => {
+    const pid = normalizeProjectId(projectId);
+    if (pid !== null && !Number.isFinite(pid)) return { ok: false, error: "Invalid project id." };
     const r = await dialog.showOpenDialog(
       win.webContents() ? BrowserWindow.fromWebContents(win.webContents()) : null,
       { properties: ["openDirectory"] }
@@ -1027,24 +1063,34 @@ function createCopilot({
     const saved = store.codeRepos.upsert(
       synth.repoDir,
       path.basename(synth.repoDir),
-      synth.codeIndex.stats
+      synth.codeIndex.stats,
+      pid
     );
     return { ok: true, repo: saved ? enrichRepo(saved) : null };
   });
-  handle("code-repo-refresh", async (repoDir) => {
-    const root = registeredRepoDir(repoDir);
+  handle("code-repo-refresh", async (repoDir, projectId = null) => {
+    const pid = normalizeProjectId(projectId);
+    if (pid !== null && !Number.isFinite(pid)) return { ok: false, error: "Invalid project id." };
+    const root = resolveRegisteredRepo(repoDir, store.codeRepos.list(pid));
     const synth = root ? await freshSynth(root, { force: true }) : null;
     if (!synth) return { ok: false, error: "Repository folder not found." };
-    const saved = store.codeRepos.upsert(synth.repoDir, path.basename(synth.repoDir), synth.codeIndex.stats);
+    const saved = store.codeRepos.upsert(
+      synth.repoDir,
+      path.basename(synth.repoDir),
+      synth.codeIndex.stats,
+      pid
+    );
     return { ok: true, repo: saved ? enrichRepo(saved) : null };
   });
-  handle("code-repo-remove", (id) => {
-    const target = store.codeRepos.list().find((r) => String(r.id) === String(id));
+  handle("code-repo-remove", (id, projectId = undefined) => {
+    const scoped = projectId !== undefined;
+    const pid = scoped ? normalizeProjectId(projectId) : undefined;
+    if (scoped && pid !== null && !Number.isFinite(pid)) return false;
+    const target = store.codeRepos.list(pid).find((r) => String(r.id) === String(id));
     if (!target) return false;
-    const abs = path.resolve(target.path);
-    codeSynths.delete(abs);
-    codeFingerprints.delete(abs);
-    store.codeRepos.remove(target.id);
+    const res = store.codeRepos.remove(target.id, pid);
+    if (!res?.changes) return false;
+    evictUnusedRepoCaches([target.path]);
     return true;
   });
   handle("code-analyze", async (repoDir, query, topK = 6) => {

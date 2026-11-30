@@ -130,3 +130,83 @@ test("reference: text files are inlined within one budget, others are left out",
   assert.doesNotMatch(out, /deck/);
   assert.equal(readReference([{ path: "/x.pdf", name: "x.pdf" }]), "");
 });
+
+test(
+  "codeRepos: migrates legacy schema, scopes by projectId, deduplicates, and cleans up on project removal",
+  sqlite,
+  () => {
+    const Database = require("better-sqlite3");
+    const dbPath = path.join(tmp(), "legacy.db");
+    const legacyDb = new Database(dbPath);
+    legacyDb.exec(`
+      CREATE TABLE copilot_code_repos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        path TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        last_indexed_at INTEGER,
+        stats_json TEXT
+      );
+      INSERT INTO copilot_code_repos (id, path, name, last_indexed_at, stats_json)
+      VALUES (7, '/repos/shared', 'shared-legacy', 100, '{"codeModules":2}');
+    `);
+    legacyDb.close();
+
+    let t = 500;
+    const store = openStore({ dbPath, now: () => (t += 10) });
+    try {
+      const legacyList = store.codeRepos.list(null);
+      assert.equal(legacyList.length, 1);
+      assert.equal(legacyList[0].id, 7);
+      assert.equal(legacyList[0].projectId, null);
+      assert.equal(legacyList[0].name, "shared-legacy");
+
+      // Re-upserting the global row keeps its id stable instead of replacing it.
+      const globalUpdated = store.codeRepos.upsert("/repos/shared", "shared-v2", { codeModules: 3 }, null);
+      assert.equal(globalUpdated.id, 7);
+      assert.equal(globalUpdated.projectId, null);
+      assert.equal(globalUpdated.name, "shared-v2");
+
+      const p1 = store.projects.create("Project 1");
+      const p2 = store.projects.create("Project 2");
+
+      // Attaching the same path to two projects creates distinct project-scoped rows.
+      const r1 = store.codeRepos.upsert("/repos/shared", "shared", { codeModules: 4 }, p1);
+      const r2 = store.codeRepos.upsert("/repos/shared", "shared", { codeModules: 4 }, p2);
+      const r3 = store.codeRepos.upsert("/repos/only-p2", "only-p2", { codeModules: 1 }, p2);
+      assert.notEqual(r1.id, r2.id);
+      assert.notEqual(r1.id, 7);
+      assert.equal(r1.projectId, p1);
+      assert.equal(r2.projectId, p2);
+
+      // Re-upserting within Project 1 preserves r1.id and does not overwrite r2.
+      const r1Updated = store.codeRepos.upsert("/repos/shared", "shared-renamed", { codeModules: 5 }, p1);
+      assert.equal(r1Updated.id, r1.id);
+      assert.equal(store.codeRepos.list(p2).find((r) => r.id === r2.id).name, "shared");
+
+      assert.equal(store.codeRepos.list(p1).length, 1);
+      assert.equal(store.codeRepos.list(p2).length, 2);
+      assert.equal(store.codeRepos.list(null).length, 1);
+      assert.equal(store.codeRepos.listAll().length, 4);
+      assert.equal(store.codeRepos.list().length, 4);
+
+      assert.deepEqual(store.codeRepos.listForProjects([]), []);
+      assert.deepEqual(store.codeRepos.listForProjects(null), []);
+      const combined = store.codeRepos.listForProjects([p1, p2]);
+      assert.equal(combined.length, 2, "deduplicates /repos/shared across active projects");
+
+      // Scoped remove cannot delete another project's or global row.
+      assert.equal(store.codeRepos.remove(r2.id, p1).changes, 0);
+      assert.equal(store.codeRepos.remove(7, p1).changes, 0);
+      assert.equal(store.codeRepos.remove(r3.id, p2).changes, 1);
+      assert.equal(store.codeRepos.list(p2).length, 1);
+
+      // Removing Project 1 cleans up only Project 1's rows inside the transaction.
+      store.projects.remove(p1);
+      assert.equal(store.codeRepos.list(p1).length, 0);
+      assert.equal(store.codeRepos.list(p2).length, 1);
+      assert.equal(store.codeRepos.list(null).length, 1);
+    } finally {
+      store.close();
+    }
+  }
+);

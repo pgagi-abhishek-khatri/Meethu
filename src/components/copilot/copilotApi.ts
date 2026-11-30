@@ -144,6 +144,7 @@ export interface LocalCodeRepoStats {
 
 export interface LocalCodeRepo {
   id: number;
+  projectId?: number | null;
   path: string;
   name: string;
   activeBranch: string | null;
@@ -331,10 +332,15 @@ export interface CopilotBridge {
     remove(id: string): Promise<void>;
   };
   code?: {
-    listRepos(): Promise<LocalCodeRepo[]>;
-    pickRepo(): Promise<{ ok: boolean; canceled?: boolean; repo?: LocalCodeRepo | null; error?: string }>;
-    refreshRepo(repoDir: string): Promise<{ ok: boolean; repo?: LocalCodeRepo | null; error?: string }>;
-    removeRepo(id: number): Promise<boolean>;
+    listRepos(projectId?: number | null): Promise<LocalCodeRepo[]>;
+    pickRepo(
+      projectId?: number | null
+    ): Promise<{ ok: boolean; canceled?: boolean; repo?: LocalCodeRepo | null; error?: string }>;
+    refreshRepo(
+      repoDir: string,
+      projectId?: number | null
+    ): Promise<{ ok: boolean; repo?: LocalCodeRepo | null; error?: string }>;
+    removeRepo(id: number, projectId?: number | null): Promise<boolean>;
     analyze(repoDir: string, query: string, topK?: number): Promise<CodeAnalysisResult>;
     branches(repoDir: string): Promise<{ ok: boolean; current?: string; branches: LocalBranchInfo[] }>;
     diff(repoDir: string, base: string, head: string): Promise<LocalBranchDiffResult>;

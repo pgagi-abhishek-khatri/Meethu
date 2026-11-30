@@ -285,3 +285,168 @@ test("end-to-end: picked repo flows through code-context and live ask() prompt",
     copilot.close();
   }
 });
+
+test("project-scoped repos isolate attach, refresh, and delete across projects", sqlite, async () => {
+  const rA = repo();
+  const rB = fs.mkdtempSync(path.join(os.tmpdir(), "ipc-repo-b-"));
+  fs.mkdirSync(path.join(rB, "src"));
+  fs.writeFileSync(path.join(rB, "src/inv.js"), "export function issueInvoice(id) { return id }\n");
+  git(rB, "init", "-q", "-b", "main");
+  git(rB, "add", ".");
+  git(rB, "commit", "-qm", "init");
+
+  let nextPick = rA;
+  const handlers = new Map();
+  const electron = {
+    BrowserWindow: class {
+      static fromWebContents() { return null; }
+      constructor() { this.webContents = { send() {}, isDestroyed: () => false, on() {} }; }
+      setMenuBarVisibility() {} setResizable() {} setMinimumSize() {} setBounds() {} setOpacity() {} setPosition() {}
+      getPosition() { return [0, 0]; } focus() {} close() {} once() {} on() {}
+      isDestroyed() { return false; } isVisible() { return false; } showInactive() {} show() {} hide() {}
+      getBounds() { return { x: 0, y: 0, width: 400, height: 600 }; } isMinimized() { return false; }
+    },
+    screen: {
+      getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+      getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+      getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+    },
+    ipcMain: { handle: (n, fn) => handlers.set(n, fn), on() {} },
+    dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [nextPick] }) },
+    safeStorage: null,
+  };
+  const copilot = createCopilot({
+    dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-proj-")),
+    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+    electron,
+    loadRenderer: () => Promise.resolve(),
+    setupAlwaysOnTop: () => {},
+    getActiveEvents: () => [],
+    engineOptions: {
+      mainModel: () => new Promise(() => {}),
+      client: { systemOne: async () => ({ answers: {}, inputTokens: 1 }) },
+      llm: async () => ({ text: "s" }),
+    },
+  });
+  try {
+    const invoke = (name, ...a) => handlers.get(`copilot:${name}`)({}, ...a);
+    const p1 = await invoke("project-create", "Alpha");
+    const p2 = await invoke("project-create", "Beta");
+
+    // Attach Repo A to Project 1 and Repo B to Project 2.
+    nextPick = rA;
+    const pickA1 = await invoke("code-repo-pick", p1);
+    assert.equal(pickA1.ok, true);
+    assert.equal(pickA1.repo.projectId, p1);
+
+    nextPick = rB;
+    const pickB2 = await invoke("code-repo-pick", p2);
+    assert.equal(pickB2.ok, true);
+    assert.equal(pickB2.repo.projectId, p2);
+
+    assert.deepEqual((await invoke("code-repos-list", p1)).map((r) => r.path), [path.resolve(rA)]);
+    assert.deepEqual((await invoke("code-repos-list", p2)).map((r) => r.path), [path.resolve(rB)]);
+    assert.deepEqual(await invoke("code-repos-list"), []);
+
+    // Also attach Repo A to Project 2; deleting from Project 1 must leave Project 2 and shared cache intact.
+    nextPick = rA;
+    const pickA2 = await invoke("code-repo-pick", p2);
+    assert.equal(pickA2.ok, true);
+    assert.notEqual(pickA2.repo.id, pickA1.repo.id);
+    assert.equal((await invoke("code-repos-list", p2)).length, 2);
+
+    // Wrong-project refresh or remove is rejected.
+    assert.equal((await invoke("code-repo-refresh", rB, p1)).ok, false);
+    assert.equal(await invoke("code-repo-remove", pickB2.repo.id, p1), false);
+    assert.equal((await invoke("code-repos-list", p2)).length, 2);
+
+    // Delete Repo A from Project 1 -> Project 2 still has Repo A and can query it.
+    assert.equal(await invoke("code-repo-remove", pickA1.repo.id, p1), true);
+    assert.deepEqual(await invoke("code-repos-list", p1), []);
+    assert.equal((await invoke("code-repos-list", p2)).length, 2);
+    assert.equal((await invoke("code-modules", rA)).ok, true);
+
+    // Removing Project 2 cleans up its repos and evicts caches when no references remain.
+    await invoke("project-remove", p2);
+    assert.equal((await invoke("code-modules", rA)).ok, false);
+    assert.equal((await invoke("code-modules", rB)).ok, false);
+  } finally {
+    copilot.close();
+  }
+});
+
+test("localCode scopes live ask() prompts to active or pinned project repos", sqlite, async () => {
+  const rA = repo();
+  const rB = fs.mkdtempSync(path.join(os.tmpdir(), "ipc-repo-scope-"));
+  fs.mkdirSync(path.join(rB, "src"));
+  fs.writeFileSync(path.join(rB, "src/ledger.js"), "export function settleLedger(id) { return id }\n");
+  git(rB, "init", "-q", "-b", "main");
+  git(rB, "add", ".");
+  git(rB, "commit", "-qm", "init");
+
+  let nextPick = rA;
+  const promptCalls = [];
+  const handlers = new Map();
+  const electron = {
+    BrowserWindow: class {
+      static fromWebContents() { return null; }
+      constructor() { this.webContents = { send() {}, isDestroyed: () => false, on() {} }; }
+      setMenuBarVisibility() {} setResizable() {} setMinimumSize() {} setBounds() {} setOpacity() {} setPosition() {}
+      getPosition() { return [0, 0]; } focus() {} close() {} once() {} on() {}
+      isDestroyed() { return false; } isVisible() { return false; } showInactive() {} show() {} hide() {}
+      getBounds() { return { x: 0, y: 0, width: 400, height: 600 }; } isMinimized() { return false; }
+    },
+    screen: {
+      getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+      getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+      getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+    },
+    ipcMain: { handle: (n, fn) => handlers.set(n, fn), on() {} },
+    dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [nextPick] }) },
+    safeStorage: null,
+  };
+  const copilot = createCopilot({
+    dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-scope-")),
+    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+    electron,
+    loadRenderer: () => Promise.resolve(),
+    setupAlwaysOnTop: () => {},
+    getActiveEvents: () => [],
+    engineOptions: {
+      mainModel: async ({ messages }) => {
+        promptCalls.push(messages?.[1]?.content || "");
+        return { text: "TITLE: Ok\nDone.\nCONFIDENCE: high", sources: [], usage: null, firstTokenMs: 1, totalMs: 2 };
+      },
+      client: { systemOne: async () => ({ answers: {}, inputTokens: 1 }) },
+      llm: async () => ({ text: "s" }),
+    },
+  });
+  try {
+    const invoke = (name, ...a) => handlers.get(`copilot:${name}`)({}, ...a);
+    const p1 = await invoke("project-create", "P1");
+    const p2 = await invoke("project-create", "P2");
+    await invoke("project-active", p2, false);
+
+    nextPick = rA;
+    await invoke("code-repo-pick", p1);
+    nextPick = rB;
+    await invoke("code-repo-pick", p2);
+
+    // Only P1 is active: ask() sees Repo A (src/pay.js), not Repo B (src/ledger.js).
+    await invoke("ask", { text: "where is chargeCard or settleLedger implemented?" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.match(promptCalls[0], /src\/pay\.js/);
+    assert.doesNotMatch(promptCalls[0], /src\/ledger\.js/);
+
+    // Pin meeting to P2 while P1 is also active: ask() sees ONLY Repo B (src/ledger.js).
+    await invoke("project-active", p2, true);
+    copilot.begin();
+    await invoke("session-project", p2, false);
+    await invoke("ask", { text: "where is chargeCard or settleLedger implemented?" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.match(promptCalls[1], /src\/ledger\.js/);
+    assert.doesNotMatch(promptCalls[1], /src\/pay\.js/);
+  } finally {
+    copilot.close();
+  }
+});
