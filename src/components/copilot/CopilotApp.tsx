@@ -8,7 +8,7 @@ import TranscriptView from "./TranscriptView";
 import ContextView, { SummaryBlock } from "./ContextView";
 import { LiveStrip, ProblemBanner, SkippedBox } from "./LiveHeader";
 import { Orb, Peek } from "./OrbView";
-import type { Project, CopilotSettings } from "./copilotApi";
+import type { Project, CopilotSettings, CopilotScope } from "./copilotApi";
 import { PastMeeting } from "./PastMeetings";
 import type { AttachedDocument } from "./documentReader";
 
@@ -311,10 +311,16 @@ export default function CopilotApp() {
     setViewing(null);
     if (t === "copilot") setUnseen(false);
   };
-  const send = (text: string, threadId: string, attachment?: AttachedDocument | null) => {
+  const send = (
+    text: string,
+    threadId: string,
+    attachment?: AttachedDocument | null,
+    scope?: CopilotScope
+  ) => {
     void window.copilot?.ask({
       text,
       threadId,
+      scope,
       quote,
       attachment: attachment
         ? {
@@ -605,7 +611,7 @@ export default function CopilotApp() {
             target={composerThread !== "main" ? `In: ${composerTitle}` : ""}
             quote={quote}
             onClearQuote={() => setQuote("")}
-            onSend={(t, doc) => send(t, composerThread, doc)}
+            onSend={(t, doc, scope) => send(t, composerThread, doc, scope)}
             focusToken={focusToken}
           />
         </main>
@@ -632,12 +638,13 @@ export default function CopilotApp() {
               target=""
               quote=""
               onClearQuote={() => {}}
-              onSend={async (t, doc) => {
+              onSend={async (t, doc, scope) => {
                 const id = sideThread ?? (await newThread());
                 if (id) {
                   void window.copilot?.ask({
                     text: t,
                     threadId: id,
+                    scope,
                     attachment: doc
                       ? {
                           name: doc.name,

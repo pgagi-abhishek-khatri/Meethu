@@ -17,6 +17,8 @@ const {
 const { speakerLabel, clip, oneLine } = require("../core/decision/buildState");
 const { isDuplicate } = require("../core/decision/duplicateGuard");
 const { judgeSufficiency } = require("../core/answer/sufficiency");
+const { contextualizeQuery } = require("../core/memory/conversationMemory");
+const { needsMeetingMemory } = require("../core/memory/meetingIntelligence");
 const { createScheduler, DEFAULT_TRIGGER_CONFIG } = require("../core/trigger/scheduler");
 const { classifyIntent, ROUTES } = require("../core/trigger/whenToCallRouter");
 const { getCopilotAiConfig } = require("../config/aiDefaults");
@@ -87,6 +89,7 @@ function createEngine({
   rag = null, // project search: { hasIndex(), catalog(), prefetch(query), retrieve({query, deep, why, expand}) }
   localCode = null, // offline vectorless local code repos: { hasRepos(), catalog(), search(query) }
   okf = null, // OKF knowledge router: { registry, router }
+  memory = null, // past meetings: { recall({ query }) -> text }; added only to a question about earlier meetings (core/memory)
   decisionCfg = DEFAULT_DECISION_CONFIG,
   triggerCfg = DEFAULT_TRIGGER_CONFIG,
   summaryCfg = DEFAULT_SUMMARY_CONFIG,
@@ -537,10 +540,15 @@ function createEngine({
     job.queued = false;
     s.specs.set(job.id, { spec, threadId: thread.id, topic: job.topic });
     if (s.specs.size > MAX_SPECS) s.specs.delete(s.specs.keys().next().value);
+    // A typed follow-up ("how does it handle caching?") is searched with the previous question added, so the searches
+    // see what "it" is. The model still gets the question as typed.
+    const searchFocus = spec.proactive
+      ? spec.focus
+      : contextualizeQuery({ query: spec.focus, threadTurns: thread.answers.filter((a) => a.id !== spec.of) }).query;
     const preOkfClass =
       !spec.ragGate && okf?.registry?.hasBundle?.() && okf?.router?.classifyQuery
         ? okf.router.classifyQuery({
-            query: spec.focus,
+            query: searchFocus,
             spec: { ...spec, localCodeMode: hasLocalCode() },
             registry: okf.registry,
           })
@@ -548,12 +556,31 @@ function createEngine({
     const okfNeedsPrepare = preOkfClass
       ? preOkfClass.route === "okf" || preOkfClass.route === "mixed"
       : Boolean(okf?.registry?.hasBundle?.());
-    const codeIntent = hasLocalCode() ? classifyIntent(spec.focus, { localCodeMode: true }) : null;
+    const codeIntent = hasLocalCode() ? classifyIntent(searchFocus, { localCodeMode: true, hasIndex: hasIndex() }) : null;
+    // A chosen scope (the composer's selector) overrides the router: only that place is looked in.
+    const scope = spec.scope ?? "auto";
+    const searchDocs = scope === "auto" || scope === "docs";
     const localCodeNeedsPrepare =
       hasLocalCode() &&
-      (codeIntent?.route === ROUTES.LOCAL_CODE_VECTORLESS ||
-        codeIntent?.route === ROUTES.OKF_CANONICAL ||
-        Boolean(spec.project));
+      (scope === "code" ||
+        (scope === "auto" &&
+          (codeIntent?.route === ROUTES.LOCAL_CODE_VECTORLESS ||
+            codeIntent?.route === ROUTES.OKF_CANONICAL)));
+
+    const memoryWanted = Boolean(
+      memory &&
+        (scope === "meetings" ||
+          (scope === "auto" && ((!spec.proactive && needsMeetingMemory(searchFocus)) || spec.pastMeetings)))
+    );
+    // A failing lookup is traced and the card goes ahead without it.
+    const recallMemory = async (j, query) => {
+      try {
+        return (await memory.recall({ query })) || "";
+      } catch (error) {
+        trace({ type: "memory_error", id: j.id, error: String(error?.message ?? error).slice(0, 200) });
+        return "";
+      }
+    };
 
     const handle = s.runner.run({
       id: job.id,
@@ -569,26 +596,38 @@ function createEngine({
         plan: st.plan ?? "",
         reference: getReference() ?? "",
         behavior: st.behavior ?? "",
-        catalog: [hasIndex() ? rag.catalog() : "", hasLocalCode() ? (localCode.catalogPrefix?.() || localCode.catalog?.()) : ""]
-          .filter(Boolean)
-          .join("\n\n"),
+        catalog: hasIndex() ? rag.catalog() : "",
+        repoCard: hasLocalCode() ? (localCode.catalogPrefix?.() || localCode.catalog?.() || "") : "",
         catalogVolatile: hasLocalCode() ? (localCode.catalogVolatile?.() || "") : "",
       },
       // The moment needs project or canonical documents: find and route the matching passages before the model is called.
       // Runs inside the card's own time; the question's embedding was usually warmed while the decider ran.
       prepare:
-        spec.ragGate || ((spec.project || spec.projectAuto) && hasIndex()) || okfNeedsPrepare || localCodeNeedsPrepare
+        spec.ragGate || (searchDocs && (spec.project || spec.projectAuto) && hasIndex()) || (scope === "auto" && okfNeedsPrepare) || localCodeNeedsPrepare || memoryWanted
           ? async () => {
+              // Past meetings are looked up beside the search, and only when the question is about them.
+              let memoryP = memoryWanted ? recallMemory(job, searchFocus) : null;
+              const cragLanes = { memory: false };
+              // Where the answer came from, filled in as each lane is tried: the card shows it in its evidence drawer.
+              const g = {
+                route: spec.project || spec.projectAuto ? "rag" : "none",
+                lanes: { docs: false, meetings: false, code: false, okf: false },
+                files: [],
+                sufficiency: "enough",
+                crag: { retried: false, adopted: false },
+              };
+              const searched = await (async () => {
               // Fast-path: if the query unambiguously targets a canonical OKF document (OKF-XXXX / canonical title)
               // and does not require meeting/project RAG, skip Gemma query expansion and vector search completely.
               if (
+                scope === "auto" &&
                 preOkfClass &&
                 preOkfClass.route === "okf" &&
                 Array.isArray(preOkfClass.matched_doc_ids) &&
                 preOkfClass.matched_doc_ids.length > 0
               ) {
                 const routed = await okf.router.routeContext({
-                  query: spec.focus,
+                  query: searchFocus,
                   spec,
                   registry: okf.registry,
                   ragResult: null,
@@ -620,10 +659,11 @@ function createEngine({
                 codeIntent?.route !== ROUTES.DIRECT_ANSWER
               ) {
                 try {
-                  localCodeResult = await localCode.search(spec.focus, { deep: Boolean(spec.deep) });
+                  localCodeResult = await localCode.search(searchFocus, { deep: Boolean(spec.deep) });
                 } catch {
                   localCodeResult = null;
                 }
+                g.lanes.code = Boolean(localCodeResult?.passages);
               }
 
               let ragResult = null;
@@ -631,11 +671,10 @@ function createEngine({
               let sufficiency = "enough";
               if (spec.ragGate) {
                 ragResult = await gatedContext(job, spec);
-              } else if ((spec.project || spec.projectAuto) && hasIndex()) {
-                const r = await rag.retrieve({
-                  query: spec.focus,
+              } else if (searchDocs && (spec.project || spec.projectAuto) && hasIndex()) {
+                let r = await rag.retrieve({
+                  query: searchFocus,
                   deep: !!spec.deep,
-                  vectorless: preOkfClass?.route === "local_vectorless",
                   why: spec.project
                     ? spec.proactive
                       ? "decider"
@@ -676,6 +715,60 @@ function createEngine({
                   files: [...new Set(r.used.map((u) => u.file))],
                   fileRefs: refsFromUsed(r.used),
                 };
+
+                // Corrective retrieval, once, for a question the USER typed: the first search found nothing or too
+                // little, so search again wider (high-effort limits) with other wordings. The second result is used
+                // only when it is no worse. A card nobody asked for keeps its single search.
+                if (!spec.proactive && !spec.deep && (sufficiency === "none" || sufficiency === "thin")) {
+                  const before = sufficiency;
+                  trace({ type: "crag_retry", id: job.id, before, query: searchFocus, kept: r.used.length });
+                  let second = null;
+                  try {
+                    second = await rag.retrieve({
+                      query: searchFocus,
+                      deep: true,
+                      why: "crag",
+                      minScore: 0,
+                      expand: summaryLlm ? expandQuery : writer ? writeQueries(spec) : null,
+                    });
+                  } catch (error) {
+                    trace({ type: "crag_error", id: job.id, error: String(error?.message ?? error).slice(0, 200) });
+                  }
+                  let adopted = false;
+                  const rank = { none: 0, thin: 1, enough: 2 };
+                  if (second && (second.used.length > r.used.length || (second.text ?? "").length > (r.text ?? "").length)) {
+                    const secondTemporal = Boolean(second.temporalRouting?.passages);
+                    const verdict = sufficiencyOf(job, spec, second, secondTemporal);
+                    if (rank[verdict] >= rank[sufficiency]) {
+                      r = second;
+                      resolvedByTemporal = secondTemporal;
+                      sufficiency = verdict;
+                      ragResult = {
+                        text: r.text,
+                        used: r.used,
+                        files: [...new Set(r.used.map((u) => u.file))],
+                        fileRefs: refsFromUsed(r.used),
+                      };
+                      adopted = true;
+                    }
+                  }
+                  // Still not enough: look in the other places this meeting has (the connected repo, past meetings).
+                  if (sufficiency !== "enough") {
+                    if (hasLocalCode() && !localCodeResult) {
+                      try {
+                        localCodeResult = await localCode.search(searchFocus, { deep: false });
+                      } catch (error) {
+                        trace({ type: "crag_error", id: job.id, lane: "code", error: String(error?.message ?? error).slice(0, 200) });
+                      }
+                    }
+                    if (memory) cragLanes.memory = true;
+                  }
+                  trace({ type: "crag_result", id: job.id, before, after: sufficiency, adopted, kept: r.used.length });
+                  g.crag = { retried: true, adopted };
+                  g.lanes.code = Boolean(localCodeResult?.passages);
+                }
+                g.lanes.docs = Boolean(ragResult?.text);
+                g.sufficiency = sufficiency;
               }
 
               // If temporalRouter already resolved authoritative project chunks from SQLite, return directly
@@ -696,9 +789,9 @@ function createEngine({
                 };
               }
 
-              if (okf && okf.router && okf.registry) {
+              if (scope === "auto" && okf && okf.router && okf.registry) {
                 const routed = await okf.router.routeContext({
-                  query: spec.focus,
+                  query: searchFocus,
                   spec: { ...spec, localCodeMode: hasLocalCode() },
                   registry: okf.registry,
                   ragResult,
@@ -719,6 +812,9 @@ function createEngine({
                 });
                 // a canonical OKF document answered it: the files' own search result no longer decides
                 if (routed.okfDocId || localCodeResult?.passages) sufficiency = "enough";
+                g.route = routed.route;
+                g.lanes.okf = Boolean(routed.okfDocId);
+                g.sufficiency = sufficiency;
                 const mergedPassages = [localCodeResult?.passages, routed.passages].filter(Boolean).join("\n\n");
                 const mergedFiles = [...new Set([...(localCodeResult?.files || []), ...(routed.files || [])])];
                 const routedRefs = ragResult?.fileRefs?.length
@@ -750,6 +846,18 @@ function createEngine({
                 spec,
                 sufficiency
               );
+              })();
+              if (!memoryP && cragLanes.memory) memoryP = recallMemory(job, searchFocus);
+              const meetingMemory = memoryP ? await memoryP : "";
+              g.lanes.meetings = Boolean(meetingMemory);
+              g.files = [...(searched?.files ?? [])];
+              // Nothing was searched or recalled: there is no evidence to show.
+              const grounded = g.lanes.docs || g.lanes.meetings || g.lanes.code || g.lanes.okf || g.files.length > 0;
+              return {
+                ...(searched ?? {}),
+                ...(meetingMemory ? { meetingMemory } : {}),
+                ...(grounded ? { grounding: g } : {}),
+              };
             }
           : null,
     });
@@ -763,7 +871,7 @@ function createEngine({
           kept.body = card.body;
           kept.gaps = card.gaps ?? [];
         }
-        thread.answers.push({ id: job.id, title: card.title, body: card.body });
+        thread.answers.push({ id: job.id, question: job.question, title: card.title, body: card.body });
         if (thread.answers.length > MAX_THREAD_ANSWERS) thread.answers.shift();
       }
       jobThread.delete(job.id);
@@ -1208,6 +1316,7 @@ function createEngine({
           tier: decision.tier,
           web: webOn() && !["summary", "talking_points"].includes(decision.deliverable),
           project: !!decision.needs?.project,
+          pastMeetings: !!decision.needs?.pastMeetings, // D1 says earlier meetings matter (only when that setting is on)
           projectAuto: !decision.needs?.project, // the files are still looked at when something matches closely (no model call)
           proactive: decision.trigger !== "explicit",
           gist,
@@ -1418,6 +1527,7 @@ function createEngine({
       skippedId = "",
       validate = true,
       attachment = null,
+      scope = "auto", // where to look: auto | docs | meetings | code
     }) {
       const clean = String(text ?? "").trim();
       if (!clean) return false;
@@ -1446,6 +1556,7 @@ function createEngine({
       const job = {
         id: nextJobId(),
         topic: clip(queryText, 70),
+        question: clip(queryText, 300), // kept on the thread so the next turn can be read against it
         status: "running",
         real: true,
         threadId: th,
@@ -1471,6 +1582,7 @@ function createEngine({
         web: web || webOn(),
         project: true, // a typed question may be about the project's files; the search skips itself when there are none
         proactive: false,
+        scope: ["docs", "meetings", "code"].includes(scope) ? scope : "auto",
         focus,
         attachmentName: attachment?.name,
         contextSeconds: decisionCfg.contextSeconds.fast,

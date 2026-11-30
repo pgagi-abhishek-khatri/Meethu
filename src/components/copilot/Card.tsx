@@ -17,6 +17,86 @@ const docBasename = (p: string) => {
   return parts[parts.length - 1] || p;
 };
 
+const LANE_LABEL: Record<string, string> = { docs: "Docs", meetings: "Meetings", code: "Code", okf: "OKF" };
+const SUFFICIENCY_LABEL: Record<string, string> = {
+  enough: "The sources covered the question",
+  thin: "The sources only partly covered it (thin)",
+  none: "The sources did not cover it",
+};
+
+// Which places an answer came from, as small badges.
+function GroundingBadges({ grounding }: { grounding: NonNullable<CardData["grounding"]> }) {
+  const used = Object.entries(grounding.lanes).filter(([, on]) => on);
+  if (!used.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Places this answer came from">
+      {used.map(([lane]) => (
+        <li
+          key={lane}
+          className="rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-300"
+        >
+          {LANE_LABEL[lane] ?? lane}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// "Evidence & trace": what was searched, how well it covered the question, and which passage each bullet used.
+function EvidenceDrawer({ card }: { card: CardData }) {
+  const g = card.grounding;
+  if (!g) return null;
+  const bullets = (card.body ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("- "));
+  const tagged = (card.bulletSources ?? [])
+    .map((tags, i) => ({ i, tags, text: (bullets[i]?.slice(2) ?? "").replace(/\*\*/g, "") }))
+    .filter((b) => b.tags.length);
+  return (
+    <div className="mt-1.5 space-y-1.5 rounded-md bg-black/25 p-2 text-[11px] text-slate-400">
+      <div>
+        <span className="text-slate-500">Searched: </span>
+        {Object.entries(g.lanes)
+          .filter(([, on]) => on)
+          .map(([lane]) => LANE_LABEL[lane] ?? lane)
+          .join(", ") || "nothing"}
+        <span className="text-slate-500"> · route {g.route}</span>
+      </div>
+      <div>{SUFFICIENCY_LABEL[g.sufficiency] ?? g.sufficiency}</div>
+      {g.crag.retried && (
+        <div>
+          Second search ran with other wordings
+          {g.crag.adopted ? " and its result was used." : "; it found nothing better."}
+        </div>
+      )}
+      {g.files.length > 0 && (
+        <ul className="space-y-0.5">
+          {g.files.map((f) => (
+            <li key={f} className="truncate text-sky-300">
+              {docBasename(f)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {tagged.length > 0 && (
+        <ul className="space-y-0.5 border-t border-white/10 pt-1.5">
+          {tagged.map((b) => (
+            <li key={b.i}>
+              <span className="text-slate-500">“{b.text.length > 60 ? `${b.text.slice(0, 60)}…` : b.text}” </span>
+              {b.tags.map((t) => (
+                <span key={t} className="me-1 rounded bg-white/[0.06] px-1 text-slate-300">
+                  {t} · {card.passageRefs?.[t] ?? "passage"}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   card: CardData;
   onAsk: (text: string) => void; // a tapped follow-up question
@@ -38,6 +118,7 @@ export default function Card({
 }: Props) {
   const [openSource, setOpenSource] = useState<number | null>(null);
   const [showAllRefs, setShowAllRefs] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(false);
   const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -203,6 +284,31 @@ export default function Card({
           >
             {card.sources[openSource].title || card.sources[openSource].url}
           </a>
+        </div>
+      )}
+
+      {card.status === "done" && card.grounding && (
+        <>
+          <GroundingBadges grounding={card.grounding} />
+          <button
+            type="button"
+            onClick={() => setShowEvidence((v) => !v)}
+            aria-expanded={showEvidence}
+            className="mt-1 flex items-center gap-0.5 text-[11px] text-slate-500 hover:text-emerald-300"
+          >
+            <span>{showEvidence ? "Hide evidence & trace" : "Evidence & trace"}</span>
+            <ChevronRight size={11} className={showEvidence ? "rotate-90" : ""} />
+          </button>
+          {showEvidence && <EvidenceDrawer card={card} />}
+        </>
+      )}
+
+      {card.status === "done" && card.need && !card.deep && !card.deepened && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-amber-400/20 bg-amber-400/10 px-2 py-1 text-[11px] text-amber-200">
+          <span>Needs a closer look: {card.need.reason}</span>
+          <button type="button" onClick={onDeeper} className="shrink-0 font-medium text-amber-100 underline">
+            Look closer
+          </button>
         </div>
       )}
 

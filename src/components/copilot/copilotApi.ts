@@ -72,6 +72,33 @@ export interface MeetingProject {
   name: string | null;
   event: { title: string; endsAt: number | null } | null;
 }
+export type CopilotScope = "auto" | "docs" | "meetings" | "code";
+export interface MeetingLedgerItem {
+  text: string;
+  speaker?: string | null;
+  at?: number | null;
+}
+// What one earlier meeting left behind (src/copilot/core/memory/meetingIntelligence.js).
+export interface MeetingLedger {
+  sessionId: string;
+  title: string;
+  startedAt: number;
+  projectId: number | null;
+  sameProject: boolean; // false: from another project (shown after this project's own meetings)
+  summary: string;
+  decisions: MeetingLedgerItem[];
+  commitments: MeetingLedgerItem[];
+  requirements: MeetingLedgerItem[];
+  openIssues: MeetingLedgerItem[];
+  topics: string[];
+}
+export interface IntelligenceResult {
+  ok: boolean;
+  error?: string;
+  scope?: CopilotScope;
+  text?: string;
+  sources?: { kind: "docs" | "meetings" | "code"; name: string; where?: string | null }[];
+}
 export interface PastSession {
   id: string;
   started_at: number;
@@ -275,6 +302,7 @@ export interface CopilotBridge {
     web?: boolean;
     threadId?: string;
     quote?: string;
+    scope?: CopilotScope; // where to look: everywhere (auto), only the documents, past meetings, or the repo
     skippedId?: string; // a tapped item of the Skipped box: it leaves the box
     attachment?: {
       name: string;
@@ -292,6 +320,8 @@ export interface CopilotBridge {
   togglePause?(): Promise<boolean>;
   cancel(id: string): Promise<void>;
   rerun(id: string): Promise<string | false>; // "Rerun with high effort": ask again on the deep model with its tools
+  getIntelligence(): Promise<{ ledgers: MeetingLedger[] }>; // the last 10 meetings' decisions, commitments, requirements
+  queryIntelligence(q: { query: string; scope?: CopilotScope }): Promise<IntelligenceResult>; // read-only, for the main chat
   createThread(title?: string): Promise<string>;
   renameThread(id: string, title: string): Promise<boolean>;
   closeThread(id: string): Promise<boolean>;

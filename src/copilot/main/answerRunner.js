@@ -18,6 +18,14 @@ const maybeSkip = (text) => {
   return head.length < 4 && "SKIP".startsWith(head);
 };
 
+// The numbered passage headers the prompt carried: "[S2 · other.md · Refund]" -> { S2: "other.md · Refund" }.
+function passageRefsOf(messages) {
+  const text = String(messages?.[1]?.content ?? "");
+  const refs = {};
+  for (const m of text.matchAll(/(?:^|\n)\[(S\d+) · ([^\]\n]+)\]/g)) refs[m[1]] = m[2];
+  return refs;
+}
+
 function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
   // job: { id, deliverable, tier, web, proactive, focus, context: {meeting, summary, transcript, contextSeconds, thread} }
   function run(job) {
@@ -67,6 +75,8 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
         ...job.context,
         ...extra,
       });
+    let grounding = null; // where the answer came from (set by `prepare`): shown in the card's evidence drawer
+    let passageRefs = {}; // "S1" -> "plans.md · p.1": what each numbered passage in the prompt was
     let deliverable = job.deliverable; // `prepare` may turn a card the files cannot answer into gap questions
     let cancelled = false;
     let settled = false;
@@ -80,12 +90,16 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
         );
         fileRefs = Array.isArray(extra?.fileRefs) ? extra.fileRefs : [];
         if (extra?.deliverable) deliverable = extra.deliverable;
-        return model({
-          messages: build({
+        grounding = extra?.grounding ?? null;
+        const messages = build({
             passages: extra?.passages ?? "",
+            meetingMemory: extra?.meetingMemory ?? "",
             deliverable,
             caveat: extra?.caveat ?? "",
-          }),
+          });
+        passageRefs = passageRefsOf(messages);
+        return model({
+          messages,
           tier: job.tier,
           web: job.web,
           model: job.model,
@@ -136,6 +150,10 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
               confidence: a.confidence ?? "low", // an asked card with no label is not trusted
               truncated: r.finishReason === "length",
               sources: r.sources,
+              ...(a.need ? { need: a.need } : {}),
+              ...(a.bulletSources ? { bulletSources: a.bulletSources } : {}),
+              ...(Object.keys(passageRefs).length ? { passageRefs } : {}),
+              ...(grounding ? { grounding } : {}),
               timing: {
                 firstTokenMs: r.firstTokenMs,
                 totalMs: r.totalMs,

@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { classify } = require("./config");
+const { createHistoryLookup, readHeadLine } = require("./historyLookup");
 const {
   extractCodeStructure,
   convertCodeToMarkdown,
@@ -903,9 +904,14 @@ function* indexSteps(
     return slices;
   }
 
-  let compiledBundleCache = null;
+  // Keyed by failOnCap: the answer path asks for the non-throwing bundle on every card, and a strict bundle must still
+  // throw when over the cap, so the two are not interchangeable.
+  const compiledBundleCache = { strict: null, loose: null };
+  let headLineCache = null; // one `git log -1` per index; the card shows only this commit
   function getSummaryBundle({ recentCommits = [], budgets = null, failOnCap = true } = {}) {
-    if (compiledBundleCache && recentCommits.length === 0 && !budgets && failOnCap) return compiledBundleCache;
+    const cacheKey = failOnCap ? "strict" : "loose";
+    const cacheable = recentCommits.length === 0 && !budgets;
+    if (cacheable && compiledBundleCache[cacheKey]) return compiledBundleCache[cacheKey];
     const repoName = path.basename(absRoot) || "Repository";
     const binaries = [...binaryByDir.values()].map((b) => ({ ...b, exts: [...b.exts].sort() }));
     const bundle = compileSummaryBundle({
@@ -927,6 +933,7 @@ function* indexSteps(
       dataAndConfig,
       graph,
       commits: recentCommits,
+      headLine: (headLineCache ??= readHeadLine(absRoot)),
       coverage: discovery.coverage,
       configsIndexed,
       indexedDocsMeta,
@@ -939,7 +946,7 @@ function* indexSteps(
       failOnCap,
       formatCompactFileEntry,
     });
-    if (recentCommits.length === 0 && !budgets && failOnCap) compiledBundleCache = bundle;
+    if (cacheable) compiledBundleCache[cacheKey] = bundle;
     return bundle;
   }
 
@@ -961,6 +968,7 @@ function* indexSteps(
       glossary,
       files: modules,
       readFileSlices,
+      history: createHistoryLookup({ repoDir: absRoot }),
     });
     return summaryToolsCache;
   }
@@ -1122,6 +1130,15 @@ function* indexSteps(
     dataAndConfig,
     graph,
     search,
+    // Is this identifier or path anywhere in the indexed repo: a symbol name, a file path, or a module's code summary?
+    hasIdentifier(identifier) {
+      const needle = String(identifier ?? "").toLowerCase();
+      if (!needle) return false;
+      if (symbols.some((sym) => String(sym.name ?? sym.symbol ?? "").toLowerCase() === needle)) return true;
+      return modules.some(
+        (m) => m.relPath.toLowerCase().includes(needle) || String(m.markdown ?? "").toLowerCase().includes(needle)
+      );
+    },
     readFileSlices,
     getSummaryBundle,
     get tools() {
@@ -1131,7 +1148,9 @@ function* indexSteps(
     generateRepoMapMarkdown,
     generateSingleFileContextMarkdown,
     invalidateSummaryCache: () => {
-      compiledBundleCache = null;
+      compiledBundleCache.strict = null;
+      compiledBundleCache.loose = null;
+      headLineCache = null;
       summaryToolsCache = null;
     },
   };

@@ -3,13 +3,21 @@ import { Send, X, AlertTriangle, Upload, Mic, FileText } from "../icons";
 import { validateUserInput } from "../../copilot/core/validation/inputValidation";
 import { readAttachedFile, formatFileSize, type AttachedDocument } from "./documentReader";
 import { useAudioInput } from "./useAudioInput";
+import type { CopilotScope } from "./copilotApi";
+
+const SCOPES: { value: CopilotScope; label: string }[] = [
+  { value: "auto", label: "Auto (all)" },
+  { value: "docs", label: "Docs" },
+  { value: "meetings", label: "Meetings" },
+  { value: "code", label: "Code" },
+];
 
 interface Props {
   placeholder: string;
   target: string; // "Sending to: Main"
   quote: string;
   onClearQuote: () => void;
-  onSend: (text: string, attachment?: AttachedDocument | null) => void;
+  onSend: (text: string, attachment?: AttachedDocument | null, scope?: CopilotScope) => void;
   focusToken?: number; // changes -> focus the box
   disabled?: boolean;
 }
@@ -26,6 +34,7 @@ export default function Composer({
   const [text, setText] = useState("");
   const [warning, setWarning] = useState<string | null>(null);
   const [attachment, setAttachment] = useState<AttachedDocument | null>(null);
+  const [scope, setScope] = useState<CopilotScope>("auto");
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -93,7 +102,7 @@ export default function Composer({
       return;
     }
     setWarning(null);
-    onSend(res.formattedText || t, attachment);
+    onSend(res.formattedText || t, attachment, scope);
     setText("");
     setAttachment(null);
   };
@@ -261,7 +270,23 @@ export default function Composer({
           <Send size={15} />
         </button>
       </div>
-      {target && <div className="mt-1.5 px-1 text-[11px] text-slate-400">{target}</div>}
+      <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+        <span className="truncate">{target}</span>
+        <select
+          aria-label="Where the copilot should look"
+          title="Where the copilot should look for this question"
+          value={scope}
+          onChange={(e) => setScope(e.target.value as CopilotScope)}
+          disabled={disabled}
+          className="shrink-0 rounded-md border border-white/10 bg-transparent px-1 py-0.5 text-[11px] text-slate-300 outline-none hover:border-white/20 focus:border-emerald-400/50"
+        >
+          {SCOPES.map((o) => (
+            <option key={o.value} value={o.value} className="bg-slate-900">
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }

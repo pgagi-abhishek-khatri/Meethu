@@ -11,6 +11,9 @@ const ANSWER_BUDGET = {
   plan: 1500,
   reference: 4000, // project files not indexed yet, inlined (first part of each)
   catalog: 6500, // what each indexed project file holds (the retriever keeps it to its own budget per mode)
+  repoCard: 5200, // a connected repo's Tier 0 router card (~1.3k tokens; router_target is 1200), kept apart from the doc catalog so neither cuts the other
+  catalogVolatile: 600, // git/dirty state that follows the static prefix
+  meetingMemory: 3500, // past meetings: ledgers of the last 10 plus matching transcript windows; added only for a question about earlier meetings
   passages: 8000, // matching pieces of the project files (the search caps its own: 2800 fast, 7000 high effort)
 };
 

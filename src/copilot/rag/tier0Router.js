@@ -141,6 +141,7 @@ function buildTier0RouterCard({
   keyFacts = [],
   vocabulary = [],
   dirtyFeatureIds = [],
+  headLine = "", // "abc1234 Subject": the only commit text on the card; the rest comes from history() on demand
   scriptsByComp = new Map(),
   targetTokens = 1200,
   hardCapTokens = 5000,
@@ -167,13 +168,16 @@ function buildTier0RouterCard({
   const rulesBlock = [
     "## Escalation Rules",
     "Answer from card: overview, roles, status, architecture.",
-    "Escalate via tools for limits, flow, callers, impact: feature(id) · find(term) · symbol(name) · endpoint(path) · file(path,lines) · doc(path,sec)",
+    "Limits, flow, callers or impact are not on this card: answer what it shows, then add NEED: deep(<feature id, term, symbol, route or file to read>). A deeper pass reads it.",
     "Never guess missing paths/numbers.",
   ].join("\n");
 
-  const volatileSuffix = dirtyFeatureIds.length > 0
-    ? `## Dirty State\nUncommitted edits in: ${dirtyFeatureIds.slice(0, 8).join(", ")}`
-    : "";
+  const volatileSuffix = [
+    headLine ? `HEAD ${headLine}` : "",
+    dirtyFeatureIds.length > 0 ? `## Dirty State\nUncommitted edits in: ${dirtyFeatureIds.slice(0, 8).join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
   const volatileTokens = volatileSuffix ? countTokens(volatileSuffix) : 0;
 
   const mandatorySections = [headerLines.join("\n"), sysBlock, componentsBlock, rulesBlock];

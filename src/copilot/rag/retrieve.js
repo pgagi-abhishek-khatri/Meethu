@@ -6,6 +6,7 @@ const { RAG } = require("./config");
 const { fenceRetrieved } = require("./fence");
 const { rewriteQuery } = require("./queryRewrite");
 const { mmss } = require("./chunker");
+const { rerankAndDedupe } = require("./rerank");
 const { allocate, renderForDecider, renderForAnswer, renderForWriter } = require("./profile");
 const { standingMap, precedenceNote, passageTag } = require("./docPrecedence");
 
@@ -429,7 +430,7 @@ function createRetriever({
           },
           out: { skipped: "weak_match", queries, cost: expandCost + embedCost, expandMs, embedMs },
         });
-      const kept = fused
+      let kept = fused
         .filter((f) => {
           if (vectorless) return true;
           const c = cos.get(f.id) ?? -1;
@@ -442,6 +443,22 @@ function createRetriever({
           );
         })
         .slice(0, lim.k);
+
+      // Collapse near-identical chunks, keep one section from crowding out the other matches, and lift a chunk that
+      // holds the very words asked over one that only sounds close.
+      if (kept.length > 1) {
+        const byId = new Map(kept.map((f) => [f.id, f]));
+        const candidates = kept
+          .map((f, i) => {
+            const c = rag.chunk(f.id);
+            if (!c) return null;
+            const where =
+              c.meta.page != null ? `p.${c.meta.page}` : c.meta.start != null ? mmss(c.meta.start) : c.meta.heading || "";
+            return { id: f.id, file: c.file, where, text: c.text, rank: i, cos: cos.get(f.id) ?? null };
+          })
+          .filter(Boolean);
+        kept = rerankAndDedupe(candidates, { query }).map((c) => byId.get(c.id));
+      }
 
       // Documents of different standing (a proposal, then what was built): a passage from an older one may be
       // outdated by a newer one the search ranked lower. The best match from each newer document is kept too,

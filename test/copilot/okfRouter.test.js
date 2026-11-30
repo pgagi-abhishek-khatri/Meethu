@@ -209,3 +209,11 @@ test("Test 12: Router execution latency is < 5ms", async () => {
   const avgMs = (performance.now() - t0) / 50;
   assert.ok(avgMs < 5.0, `Average classification took ${avgMs}ms, expected < 5ms`);
 });
+
+test("assemblePassages: direct and local_vectorless keep whatever the document search found", () => {
+  const router = createOkfRouter({ registry: null });
+  for (const route of ["direct", "local_vectorless"]) {
+    assert.equal(router.assemblePassages({ route, ragText: "[plans.md]\nRefunds in 14 days.", budget: 2000 }), "[plans.md]\nRefunds in 14 days.");
+    assert.equal(router.assemblePassages({ route, okfDoc: null, ragText: "", budget: 2000 }), "");
+  }
+});

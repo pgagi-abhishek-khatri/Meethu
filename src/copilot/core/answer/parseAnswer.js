@@ -66,7 +66,41 @@ function parseAnswer(text) {
     rest = rest.replace(g[0], "");
   }
   rest = rest.replace(/(?:^|\n)[ \t]*\**G(?:A(?:P(?:S)?)?)?\**[ \t]*$/i, "");
-  return { title, body: rest.trim(), confidence, followups, gaps };
+  // NEED: deep(<what a closer read must find>): the card could not answer from what it was given. Parsed out of the
+  // body; a line still streaming ("NEED: dee", "NE") is hidden too.
+  let need = null;
+  const n = /(?:^|\n)[ \t]*\**NEED:\**[ \t]*([^\n]*)/i.exec(rest);
+  if (n) {
+    const d = /^deep\((.*)\)\s*$/i.exec(n[1].trim());
+    if (d) need = { kind: "deep", reason: d[1].trim() };
+    rest = rest.replace(n[0], "");
+  }
+  rest = rest.replace(/(?:^|\n)[ \t]*\**N(?:E(?:E(?:D:?)?)?)?\**[ \t]*$/i, "");
+  // [S2] tags name the numbered passage a bullet rests on. They leave the text (the words are spoken aloud) and come
+  // back per bullet, so the card can show where each point came from. A tag still streaming is hidden.
+  let bulletSources;
+  const TAG = /\s*\[S(\d+)\]/g;
+  if (TAG.test(rest)) {
+    bulletSources = [];
+    rest = rest
+      .split("\n")
+      .map((line) => {
+        if (!/^\s*-\s/.test(line)) return line.replace(TAG, "");
+        bulletSources.push([...line.matchAll(/\[S(\d+)\]/g)].map((m) => `S${m[1]}`));
+        return line.replace(TAG, "").trimEnd();
+      })
+      .join("\n");
+  }
+  rest = rest.replace(/[ \t]*\[S?\d*$/, "");
+  return {
+    title,
+    body: rest.trim(),
+    confidence,
+    followups,
+    gaps,
+    ...(need ? { need } : {}),
+    ...(bulletSources ? { bulletSources } : {}),
+  };
 }
 
 module.exports = { parseAnswer };

@@ -83,6 +83,43 @@ describe("When-to-Call Intent Classifier (Vectorless Local Code & Git)", () => {
     });
   });
 
+  describe("Code search is gated by intent, not by a repo being attached", () => {
+    const ambiguous = "what did the client say about pricing for the Pro plan";
+
+    test("ambiguous query with docs indexed and a repo attached goes to docs, not code", () => {
+      const res = classifyIntent(ambiguous, { localCodeMode: true, hasIndex: true });
+      assert.notStrictEqual(res.route, ROUTES.LOCAL_CODE_VECTORLESS);
+    });
+
+    test("ambiguous query with a repo and no docs still reaches the code", () => {
+      const res = classifyIntent(ambiguous, { localCodeMode: true, hasIndex: false });
+      assert.strictEqual(res.route, ROUTES.LOCAL_CODE_VECTORLESS);
+    });
+  });
+
+  describe("Direct answers are for questions with nothing in the workspace to read", () => {
+    const q = "how to reduce the token cost of our retrieval pipeline";
+    test("with project documents indexed it is searched, not answered from memory", () => {
+      assert.notStrictEqual(classifyIntent(q, { hasIndex: true }).route, ROUTES.DIRECT_ANSWER);
+    });
+    test("with a repo attached it is not answered from memory either", () => {
+      assert.notStrictEqual(classifyIntent(q, { localCodeMode: true }).route, ROUTES.DIRECT_ANSWER);
+    });
+    test("with no workspace at all a general how-to is still a direct answer", () => {
+      assert.strictEqual(classifyIntent("how to write a debounce function in javascript", {}).route, ROUTES.DIRECT_ANSWER);
+      assert.strictEqual(classifyIntent(q, {}).route, ROUTES.DIRECT_ANSWER);
+    });
+  });
+
+  describe("Recent-change questions reach git history even when documents are indexed", () => {
+    ["what changed recently", "what changed in the repo lately?", "show the latest commits", "what PRs were merged recently", "who last changed the refund logic"].forEach((q) => {
+      test(`"${q}" routes to local code/git`, () => {
+        const res = classifyIntent(q, { localCodeMode: true, hasIndex: true });
+        assert.strictEqual(res.route, ROUTES.LOCAL_CODE_VECTORLESS);
+      });
+    });
+  });
+
   describe("Tier 1: Non-Code Document / Meeting RAG Queries", () => {
     const ragQueries = [
       "who said we need to update sqlite schema in the meeting notes?",

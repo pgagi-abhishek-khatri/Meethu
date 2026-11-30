@@ -232,6 +232,11 @@ function createScientistSynthesizer({
       deepSlices = codeIndex.readFileSlices(sliceReqs, { maxTokens: 3200 });
     }
 
+    const missingSymbols =
+      typeof codeIndex.hasIdentifier === "function"
+        ? extractExplicitIdentifiers(query).filter((id) => !codeIndex.hasIdentifier(id))
+        : [];
+
     const totalMs = Date.now() - t0;
     const md = renderScientistReport({
       query,
@@ -245,6 +250,9 @@ function createScientistSynthesizer({
       deepSlices,
       codeStats: codeIndex.stats,
       totalMs,
+      previewChars: deep ? 1500 : FAST_PREVIEW_CHARS,
+      missingSymbols,
+      repoName: path.basename(absRepo),
     });
 
     return {
@@ -258,6 +266,7 @@ function createScientistSynthesizer({
         commitMatches,
         codeHits,
         deepSlices,
+        missingSymbols,
       },
       telemetry: {
         totalMs,
@@ -299,6 +308,19 @@ function createScientistSynthesizer({
   };
 }
 
+// A fast card is read in seconds mid-meeting; 3 short hits carry the evidence for ~0.8k tokens instead of ~2.1k.
+const FAST_PREVIEW_CHARS = 600;
+
+// camelCase / PascalCase / snake_case names and file paths the question names outright. Plain words are not identifiers.
+function extractExplicitIdentifiers(query) {
+  const text = String(query ?? "");
+  const found = new Set();
+  for (const m of text.matchAll(/\b[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+\b|\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b|\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b|\b[\w./-]+\.(?:js|jsx|ts|tsx|py|go|rs|java|kt|swift|rb|md|json|ya?ml|sql|sh)\b/g)) {
+    found.add(m[0]);
+  }
+  return [...found];
+}
+
 function renderScientistReport({
   query,
   repoDir,
@@ -311,6 +333,9 @@ function renderScientistReport({
   deepSlices = [],
   codeStats,
   totalMs,
+  previewChars = 1500,
+  missingSymbols = [],
+  repoName = "",
 }) {
   const lines = [];
   lines.push(`# Scientist Code & Repository Analysis`);
@@ -356,13 +381,19 @@ function renderScientistReport({
 
   lines.push("");
   lines.push(`## 3. Code-to-MD & cAST Evidence Matrix`);
+  // Said before the hits: BM25 still returns the closest-sounding files for a name the repo does not have.
+  for (const sym of missingSymbols) {
+    lines.push(
+      `- **No matching symbol or file '${sym}' found in connected repository '${repoName}'** (checked symbol names, file paths and code summaries). The hits below are the nearest matches by wording, not the thing named; say it is not in this repository rather than describing them as it.`
+    );
+  }
   if (codeHits.length === 0) {
     lines.push(`- No matching source code blocks found for query terms.`);
   } else {
     for (const hit of codeHits) {
       lines.push(`### \`${hit.relPath}\` (${hit.type}, BM25 score: ${hit.score}, L${hit.lineStart}${hit.lineEnd ? `-L${hit.lineEnd}` : ""})`);
       lines.push(`- Matched terms: \`${hit.matchedTerms.join("`, `")}\``);
-      const preview = hit.text.length > 1500 ? hit.text.slice(0, 1500).trimEnd() + "\n..." : hit.text;
+      const preview = hit.text.length > previewChars ? hit.text.slice(0, previewChars).trimEnd() + "\n..." : hit.text;
       lines.push("```markdown\n" + preview + "\n```");
     }
   }
@@ -396,4 +427,5 @@ module.exports = {
   createScientistSynthesizerAsync,
   parseBranchCompare,
   renderScientistReport,
+  extractExplicitIdentifiers,
 };

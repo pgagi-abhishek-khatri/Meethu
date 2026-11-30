@@ -51,7 +51,8 @@ test("Milestone 1 & 3: cache-invariant determinism, ignored dir file count, lock
   assert.ok(idxCold.stats.secretsRedacted >= 1);
   const bCold = idxCold.getSummaryBundle();
   const bWarm = idxWarm.getSummaryBundle();
-  assert.equal(bCold.files["00_index.md"], bWarm.files["00_index.md"]);
+  assert.ok(bCold.files["00_router.md"]);
+  assert.equal(bCold.files["00_router.md"], bWarm.files["00_router.md"]);
   assert.equal(bCold.files["90_coverage.md"], bWarm.files["90_coverage.md"]);
 
   // #5, #6, #7 Accounting: configsIndexed counted, sample-data.json not labeled "code", node_modules counts 2 files
