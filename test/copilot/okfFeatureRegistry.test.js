@@ -5,7 +5,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { createOkfRegistry } = require("../../src/copilot/core/okf/registry");
-const { createFeatureRegistry, normalizeTitle, normalizeKeyword } = require("../../src/copilot/core/okf/featureRegistry");
+const {
+  createFeatureRegistry,
+  normalizeTitle,
+  normalizeKeyword,
+} = require("../../src/copilot/core/okf/featureRegistry");
 const { validateFeatureRegistry } = require("../../src/copilot/core/okf/featureRegistryValidator");
 const { createAuthoritativeLookupService } = require("../../src/copilot/core/okf/lookup");
 const { createOkfRouter } = require("../../src/copilot/core/okf/router");
@@ -165,7 +169,10 @@ test("F09: Multiple candidate ambiguity in resolveFeature()", () => {
   assert.equal(aliasRes.matched, false);
   assert.equal(aliasRes.ambiguous, true);
   assert.equal(aliasRes.resolution, "requires_disambiguation");
-  assert.deepEqual(aliasRes.candidates.sort(), ["feat:analytics_pipeline", "feat:ingestion_pipeline"]);
+  assert.deepEqual(aliasRes.candidates.sort(), [
+    "feat:analytics_pipeline",
+    "feat:ingestion_pipeline",
+  ]);
 
   const kwRes = featReg.resolveFeature("shared-keyword");
   assert.equal(kwRes.matched, false);
@@ -195,7 +202,9 @@ test("F10: Exact match precedence over semantic fallback", () => {
   assert.equal(aliasRes.matchTier, "alias");
 
   // Semantic fallback when no exact match exists
-  const fallbackRes = featReg.resolveFeature("how does our system do complex machine learning inference?");
+  const fallbackRes = featReg.resolveFeature(
+    "how does our system do complex machine learning inference?"
+  );
   assert.equal(fallbackRes.matched, false);
   assert.equal(fallbackRes.ambiguous, false);
   assert.ok(fallbackRes.reason.includes("fallback to semantic retrieval"));

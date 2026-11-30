@@ -29,7 +29,11 @@ const RULES = [
 ];
 
 const SENTENCE_SPLIT = /(?<=[.!?])\s+/;
-const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const norm = (s) =>
+  String(s)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
 const words = (s) => String(s).trim().split(/\s+/).filter(Boolean);
 
@@ -50,15 +54,21 @@ function rulesLedger({ segments, cards }) {
       out[key].push({ text, speaker: seg.speaker ?? null, at: seg.at ?? null });
     }
   }
-  const topics = [...new Set((cards ?? []).map((c) => String(c.title ?? "").trim()).filter(Boolean))].slice(0, MAX_ITEMS);
+  const topics = [
+    ...new Set((cards ?? []).map((c) => String(c.title ?? "").trim()).filter(Boolean)),
+  ].slice(0, MAX_ITEMS);
   return { ...out, topics };
 }
 
 function fallbackSummary(ledger, segments) {
-  const key = [ledger.decisions[0], ledger.commitments[0], ledger.requirements[0]].filter(Boolean).map((i) => i.text);
+  const key = [ledger.decisions[0], ledger.commitments[0], ledger.requirements[0]]
+    .filter(Boolean)
+    .map((i) => i.text);
   if (key.length) return clip(`Key points: ${key.join("; ")}`, 400);
   if (ledger.topics.length) return clip(`Topics: ${ledger.topics.join(", ")}`, 400);
-  const first = words(segments.map((s) => s.text).join(" ")).slice(0, 30).join(" ");
+  const first = words(segments.map((s) => s.text).join(" "))
+    .slice(0, 30)
+    .join(" ");
   return first ? `${first}…` : "";
 }
 
@@ -75,7 +85,13 @@ function parseLlmLedger(text) {
   } catch {
     return null;
   }
-  const list = (v) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean).slice(0, MAX_ITEMS) : []);
+  const list = (v) =>
+    Array.isArray(v)
+      ? v
+          .map((x) => String(x ?? "").trim())
+          .filter(Boolean)
+          .slice(0, MAX_ITEMS)
+      : [];
   const items = (v) => list(v).map((text) => ({ text: clip(text, MAX_ITEM_CHARS) }));
   if (typeof p.summary !== "string" && !Array.isArray(p.decisions)) return null;
   return {
@@ -89,7 +105,14 @@ function parseLlmLedger(text) {
 }
 
 // { title, segments: [{ speaker, text, at }], cards: [{ title }], summary?, llm?, log? } -> the ledger.
-async function extractLedger({ title = "", segments = [], cards = [], summary = "", llm = null, log = () => {} } = {}) {
+async function extractLedger({
+  title = "",
+  segments = [],
+  cards = [],
+  summary = "",
+  llm = null,
+  log = () => {},
+} = {}) {
   const base = rulesLedger({ segments, cards });
   const transcript = segments.map((s) => `${s.speaker ?? "?"}: ${s.text}`).join("\n");
   let ledger = { ...base, summary: String(summary || "").trim() };
@@ -98,11 +121,15 @@ async function extractLedger({ title = "", segments = [], cards = [], summary = 
       const r = await llm({
         messages: [
           { role: "system", content: LLM_PROMPT },
-          { role: "user", content: `Meeting: ${title}\n\n${transcript.slice(-MAX_LLM_TRANSCRIPT_CHARS)}` },
+          {
+            role: "user",
+            content: `Meeting: ${title}\n\n${transcript.slice(-MAX_LLM_TRANSCRIPT_CHARS)}`,
+          },
         ],
       });
       const parsed = parseLlmLedger(r?.text);
-      if (parsed) ledger = { ...parsed, topics: parsed.topics.length ? parsed.topics : base.topics };
+      if (parsed)
+        ledger = { ...parsed, topics: parsed.topics.length ? parsed.topics : base.topics };
       else log({ event: "ledger_llm_failed", error: "reply was not the expected JSON" });
     } catch (error) {
       log({ event: "ledger_llm_failed", error: String(error?.message ?? error).slice(0, 200) });
@@ -117,7 +144,14 @@ function windowSegments(segments = [], { max = 700 } = {}) {
   const out = [];
   let cur = null;
   const flush = () => {
-    if (cur) out.push({ ord: out.length, speaker: cur.speakers[0] ?? null, text: cur.parts.join(" "), startAt: cur.startAt, endAt: cur.endAt });
+    if (cur)
+      out.push({
+        ord: out.length,
+        speaker: cur.speakers[0] ?? null,
+        text: cur.parts.join(" "),
+        startAt: cur.startAt,
+        endAt: cur.endAt,
+      });
     cur = null;
   };
   for (const s of segments) {
@@ -144,7 +178,11 @@ const MEMORY_CUES = [
 const needsMeetingMemory = (query) => MEMORY_CUES.some((re) => re.test(String(query ?? "")));
 
 const day = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : "");
-const list = (items, n) => items.slice(0, n).map((i) => clip(i.text, 140)).join("; ");
+const list = (items, n) =>
+  items
+    .slice(0, n)
+    .map((i) => clip(i.text, 140))
+    .join("; ");
 
 function formatMemoryBlock({ ledgers = [], excerpts = [], budget = 3500 } = {}) {
   if (!ledgers.length && !excerpts.length) return "";
@@ -181,4 +219,10 @@ function formatMemoryBlock({ ledgers = [], excerpts = [], budget = 3500 } = {}) 
   return lines.join("\n").slice(0, budget);
 }
 
-module.exports = { extractLedger, windowSegments, needsMeetingMemory, formatMemoryBlock, MAX_ITEMS };
+module.exports = {
+  extractLedger,
+  windowSegments,
+  needsMeetingMemory,
+  formatMemoryBlock,
+  MAX_ITEMS,
+};

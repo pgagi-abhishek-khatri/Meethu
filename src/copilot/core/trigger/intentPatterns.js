@@ -45,6 +45,11 @@ const RECENT_CHANGE_PATTERNS = [
   /\b(?:recent|latest|last(?:\s+\d+)?)\s+(?:commits?|changes?|prs?|pull\s+requests?|merges?)\b/i,
   /\b(?:open|merged|recent|latest)\s+(?:prs?|pull\s+requests?)\b|\bwhat\s+(?:prs?|pull\s+requests?)\b/i,
   /\b(?:who|when)\s+(?:last\s+)?(?:changed|touched|modified)\b/i,
+  // "latest changes that happened in the project", "newest updates", "recent progress"
+  /\b(?:latest|recent|newest)\s+(?:\w+\s+){0,3}(?:changes?|updates?|commits?|progress|development|activity|merges?|prs?|pull\s+requests?)\b/i,
+  // a change word and a recency word in one sentence, either order ("what happened in the recent days")
+  /\b(?:chang(?:e|es|ed)|happen(?:ed|s)?|updates?|updated|shipped|merged|commits?|new)\b[^?.!]*\b(?:recent(?:ly)?(?:\s+days?)?|lately|(?:last|past)\s+(?:few\s+|\d+\s+)?(?:days?|weeks?|commits?)|this\s+week|today|yesterday|since)\b/i,
+  /\b(?:recent(?:ly)?(?:\s+days?)?|lately|(?:last|past)\s+(?:few\s+|\d+\s+)?(?:days?|weeks?)|this\s+week|yesterday)\b[^?.!]*\b(?:chang(?:e|es|ed)|happen(?:ed|s)?|updates?|updated|shipped|merged|commits?)\b/i,
 ];
 LOCAL_CODE_VECTORLESS_PATTERNS.push(...RECENT_CHANGE_PATTERNS);
 

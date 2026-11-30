@@ -130,7 +130,9 @@ function createAuthoritativeLookupService({
 
   // Exact ID Lookup
   function lookupById(id, options = {}) {
-    const idUpper = String(id || "").trim().toUpperCase();
+    const idUpper = String(id || "")
+      .trim()
+      .toUpperCase();
     const candidates = idIndex.get(idUpper) || [];
     return resolvePrecedence(candidates, options);
   }
@@ -193,7 +195,13 @@ function createAuthoritativeLookupService({
   // Canonical Tag Lookup (Supports AND / OR)
   function lookupByTag(tags, { operator = "AND", ...options } = {}) {
     const tagList = Array.isArray(tags) ? tags : [tags];
-    const normalizedTags = tagList.map((t) => String(t || "").trim().toLowerCase()).filter(Boolean);
+    const normalizedTags = tagList
+      .map((t) =>
+        String(t || "")
+          .trim()
+          .toLowerCase()
+      )
+      .filter(Boolean);
 
     if (normalizedTags.length === 0) {
       return { status: "not_found", resolvedRecord: null, reason: "No valid tags provided" };
@@ -216,7 +224,11 @@ function createAuthoritativeLookupService({
     }
 
     if (!matchingDocs || matchingDocs.size === 0) {
-      return { status: "not_found", resolvedRecord: null, reason: `Tags '${normalizedTags.join(", ")}' not found` };
+      return {
+        status: "not_found",
+        resolvedRecord: null,
+        reason: `Tags '${normalizedTags.join(", ")}' not found`,
+      };
     }
 
     const candidates = Array.from(matchingDocs);

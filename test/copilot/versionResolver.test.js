@@ -224,7 +224,11 @@ describe("Phase 6: Evidence Precedence Resolver (EPR)", () => {
     const result = resolveEvidence(candidates, { intent: "CURRENT_STATE" });
 
     assert.equal(result.status, RESOLUTION_STATES.CONFLICT_UNRESOLVED);
-    assert.equal(result.selected.length, 0, "No winner must be selected when approved sources contradict");
+    assert.equal(
+      result.selected.length,
+      0,
+      "No winner must be selected when approved sources contradict"
+    );
     assert.ok(result.conflicts.length > 0);
     assert.equal(result.conflicts[0].type, CONFLICT_TYPES.SOURCE_CONFLICT);
     assert.match(result.resolution_reason, /Both records are approved/);
@@ -323,7 +327,10 @@ describe("Phase 6: Evidence Precedence Resolver (EPR)", () => {
     const result = resolveEvidence(candidates, { intent: "CURRENT_STATE", now: 3000 });
 
     assert.equal(result.selected.length, 0);
-    assert.ok(result.status === RESOLUTION_STATES.HISTORICAL_ONLY || result.status === RESOLUTION_STATES.INSUFFICIENT_EVIDENCE);
+    assert.ok(
+      result.status === RESOLUTION_STATES.HISTORICAL_ONLY ||
+        result.status === RESOLUTION_STATES.INSUFFICIENT_EVIDENCE
+    );
   });
 
   // =========================================================================
@@ -532,7 +539,11 @@ describe("Phase 6: Evidence Precedence Resolver (EPR)", () => {
           feature_id: "feat:ingestion_pipeline",
           version: "2.0.0",
           content: "The system processes 2,000 req/sec over 4 parallel streaming channels.",
-          source: { document_name: "Client_Requirements_v2.pdf", section: "System Architecture > Ingestion", page: 4 },
+          source: {
+            document_name: "Client_Requirements_v2.pdf",
+            section: "System Architecture > Ingestion",
+            page: 4,
+          },
           authority: { approval_status: "approved", lifecycle_status: "active" },
           provenance: {
             resolution: {
@@ -557,7 +568,11 @@ describe("Phase 6: Evidence Precedence Resolver (EPR)", () => {
     assert.ok(user1.content.includes("Approval: APPROVED"));
     assert.ok(user1.content.includes("Rule: EXPLICIT_SUPERSESSION"));
     assert.ok(user1.content.includes("Supersedes: Version 1.0.0"));
-    assert.ok(user1.content.includes("The system processes 2,000 req/sec over 4 parallel streaming channels."));
+    assert.ok(
+      user1.content.includes(
+        "The system processes 2,000 req/sec over 4 parallel streaming channels."
+      )
+    );
 
     // 2. Unresolved conflict formatting
     const conflictResolution = {
@@ -572,7 +587,8 @@ describe("Phase 6: Evidence Precedence Resolver (EPR)", () => {
           ],
         },
       ],
-      resolution_reason: "Both records are approved and no authoritative supersession relationship establishes precedence.",
+      resolution_reason:
+        "Both records are approved and no authoritative supersession relationship establishes precedence.",
     };
 
     const [sys2, user2] = buildAnswerMessages({
@@ -585,7 +601,9 @@ describe("Phase 6: Evidence Precedence Resolver (EPR)", () => {
     assert.ok(user2.content.includes("Client_Requirements_v2.pdf (v2.0.0): 4 pipelines"));
     assert.ok(user2.content.includes("Architecture_ADR_04.md (v1.1.0): 3 pipelines"));
     assert.ok(user2.content.includes("Instruction:"));
-    assert.ok(user2.content.includes("Do not present either value as an established current fact."));
+    assert.ok(
+      user2.content.includes("Do not present either value as an established current fact.")
+    );
   });
 
   // =========================================================================

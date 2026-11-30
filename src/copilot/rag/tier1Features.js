@@ -12,7 +12,8 @@ function loadCardCache(cacheDir, absRoot) {
   const key = crypto.createHash("sha256").update(path.resolve(absRoot)).digest("hex").slice(0, 16);
   const file = path.join(dir, `tier1-cards-${key}.json`);
   try {
-    if (fs.existsSync(file)) return { file, cards: JSON.parse(fs.readFileSync(file, "utf8")) || {} };
+    if (fs.existsSync(file))
+      return { file, cards: JSON.parse(fs.readFileSync(file, "utf8")) || {} };
   } catch {}
   return { file, cards: {} };
 }
@@ -45,9 +46,15 @@ function collectMultiSymbolSlices(mod) {
 function buildFeatureFlow(feature, modByRel) {
   const steps = [];
   const routes = feature.primary.filter((f) => f.role === "route/page");
-  const ctrls = feature.primary.filter((f) => f.role === "hook/controller" || f.role === "UI component");
-  const svcs = feature.primary.filter((f) => f.role === "service/API client" || f.role === "middleware");
-  const stores = feature.primary.filter((f) => f.role === "state store" || f.role === "model/schema");
+  const ctrls = feature.primary.filter(
+    (f) => f.role === "hook/controller" || f.role === "UI component"
+  );
+  const svcs = feature.primary.filter(
+    (f) => f.role === "service/API client" || f.role === "middleware"
+  );
+  const stores = feature.primary.filter(
+    (f) => f.role === "state store" || f.role === "model/schema"
+  );
 
   if (routes.length) steps.push(`1. Entry/Route: \`${routes[0].relPath}\``);
   if (ctrls.length) steps.push(`${steps.length + 1}. UI/Hook: \`${ctrls[0].relPath}\``);
@@ -55,12 +62,15 @@ function buildFeatureFlow(feature, modByRel) {
   if (stores.length) steps.push(`${steps.length + 1}. State/Data: \`${stores[0].relPath}\``);
   if (steps.length < 2 && feature.contracts?.length) {
     const c = feature.contracts[0];
-    steps.push(`${steps.length + 1}. Endpoint \`${c.method} ${c.path}\` handled at \`${c.handlerFile}:L${c.handlerLine}\``);
+    steps.push(
+      `${steps.length + 1}. Endpoint \`${c.method} ${c.path}\` handled at \`${c.handlerFile}:L${c.handlerLine}\``
+    );
   }
   if (steps.length === 0 && feature.primary?.length) {
     feature.primary.slice(0, 3).forEach((pf, idx) => {
       const m = modByRel.get(pf.relPath);
-      const topSym = m?.structure?.functions?.[0]?.name || m?.structure?.classes?.[0]?.name || pf.role;
+      const topSym =
+        m?.structure?.functions?.[0]?.name || m?.structure?.classes?.[0]?.name || pf.role;
       steps.push(`${idx + 1}. \`${pf.relPath}\` (${topSym})`);
     });
   }
@@ -107,10 +117,14 @@ function buildTier1FeatureCards({
 
     const lines = [`# ${f.fid} ${f.name} · ${f.status || "unknown"} · ${owners}${revStr}`];
     const confTag = f.confidence || (f.source === "overridden" ? "stated" : "derived");
-    lines.push(`**What** [${confTag}]: ${f.description || `purpose unknown (${f.files?.length || 0} files)`}`);
+    lines.push(
+      `**What** [${confTag}]: ${f.description || `purpose unknown (${f.files?.length || 0} files)`}`
+    );
 
     if (f.roles || (f.limits && f.limits.length)) {
-      lines.push(`**Who / Limits:** ${[f.roles ? `Roles: ${f.roles}` : "", f.limits?.length ? `Limits: ${f.limits.join("; ")}` : ""].filter(Boolean).join(" | ")}`);
+      lines.push(
+        `**Who / Limits:** ${[f.roles ? `Roles: ${f.roles}` : "", f.limits?.length ? `Limits: ${f.limits.join("; ")}` : ""].filter(Boolean).join(" | ")}`
+      );
     }
 
     // Rules attached to this feature's docs
@@ -118,7 +132,9 @@ function buildTier1FeatureCards({
     for (const d of f.docs || []) {
       if (d.excludeFromRules) continue;
       for (const r of d.rules || []) {
-        featRules.push(`R${featRules.length + 1} ${r.text} (\`${d.relPath}:L${r.line}\`) [${r.confidence || "stated"}]`);
+        featRules.push(
+          `R${featRules.length + 1} ${r.text} (\`${d.relPath}:L${r.line}\`) [${r.confidence || "stated"}]`
+        );
         if (featRules.length >= 6) break;
       }
       if (featRules.length >= 6) break;
@@ -139,12 +155,17 @@ function buildTier1FeatureCards({
       for (const pf of f.primary) {
         const mod = modByRel.get(pf.relPath);
         const multiSlices = mod ? collectMultiSymbolSlices(mod) : pf.slices || [];
-        lines.push(`- \`${pf.relPath}\` · ${pf.role} · ~${pf.estTokens}t${multiSlices.length ? ` · slices: ${multiSlices.join(", ")}` : ""}`);
+        lines.push(
+          `- \`${pf.relPath}\` · ${pf.role} · ~${pf.estTokens}t${multiSlices.length ? ` · slices: ${multiSlices.join(", ")}` : ""}`
+        );
       }
     }
 
     if ((f.supporting || []).length > 0) {
-      const supSample = f.supporting.slice(0, 12).map((s) => `\`${s.relPath}\``).join(", ");
+      const supSample = f.supporting
+        .slice(0, 12)
+        .map((s) => `\`${s.relPath}\``)
+        .join(", ");
       const more = f.supporting.length > 12 ? ` (+${f.supporting.length - 12} via find())` : "";
       lines.push(`**Supporting (${f.supporting.length}):** ${supSample}${more}`);
     }
@@ -153,8 +174,12 @@ function buildTier1FeatureCards({
     if ((f.contracts || []).length > 0) {
       lines.push("", "**Contracts:**");
       for (const c of f.contracts.slice(0, 12)) {
-        const callerText = c.callers?.length ? `callers: ${c.callers.slice(0, 3).join(", ")}` : `callers: none (${c.confidence || "likely"})`;
-        lines.push(`- \`${c.method} ${c.path}\` → \`${c.handlerFile}:L${c.handlerLine}\` (${callerText}, conf: ${c.confidence || "certain"})`);
+        const callerText = c.callers?.length
+          ? `callers: ${c.callers.slice(0, 3).join(", ")}`
+          : `callers: none (${c.confidence || "likely"})`;
+        lines.push(
+          `- \`${c.method} ${c.path}\` → \`${c.handlerFile}:L${c.handlerLine}\` (${callerText}, conf: ${c.confidence || "certain"})`
+        );
       }
       if (f.contracts.length > 12) lines.push(`- +${f.contracts.length - 12} more via endpoint()`);
     }
@@ -162,7 +187,10 @@ function buildTier1FeatureCards({
     // Data models/tables touched
     const featTables = new Set();
     const featFileSet = new Set((f.files || []).map((x) => x.relPath));
-    const matchedModels = models.filter((m) => featFileSet.has(m.file)).slice(0, 6).map((m) => `\`${m.name}\` (${m.kind})`);
+    const matchedModels = models
+      .filter((m) => featFileSet.has(m.file))
+      .slice(0, 6)
+      .map((m) => `\`${m.name}\` (${m.kind})`);
     for (const pf of f.primary || []) {
       const m = modByRel.get(pf.relPath);
       for (const t of m?.structure?.tables || []) featTables.add(`\`${t}\``);
@@ -176,10 +204,15 @@ function buildTier1FeatureCards({
     const todos = [];
     for (const xf of (f.files || []).slice(0, 15)) {
       const m = modByRel.get(xf.relPath);
-      for (const td of m?.todos || []) todos.push(`${td.tag} ${td.text} (\`${td.relPath}:L${td.line}\`)`);
+      for (const td of m?.todos || [])
+        todos.push(`${td.tag} ${td.text} (\`${td.relPath}:L${td.line}\`)`);
     }
     const relCommits = recentCommits
-      .filter((c) => Array.isArray(c.areas) && c.areas.some((a) => [...featFileSet].some((fp) => fp.startsWith(a))))
+      .filter(
+        (c) =>
+          Array.isArray(c.areas) &&
+          c.areas.some((a) => [...featFileSet].some((fp) => fp.startsWith(a)))
+      )
       .slice(0, 3)
       .map((c) => `\`${c.sha}\` ${c.message.slice(0, 60)}`);
 
@@ -210,7 +243,9 @@ function buildTier1FeatureCards({
       while (countTokens(compactLines.join("\n")) > maxTokensPerCard && compactLines.length > 8) {
         compactLines.pop();
       }
-      compactLines.push(`> TRUNCATED: trimmed tail lines to respect ${maxTokensPerCard}t Tier 1 card cap; full symbols/contracts via Tier 2 tools.`);
+      compactLines.push(
+        `> TRUNCATED: trimmed tail lines to respect ${maxTokensPerCard}t Tier 1 card cap; full symbols/contracts via Tier 2 tools.`
+      );
       md = compactLines.join("\n");
       tokens = countTokens(md);
     }

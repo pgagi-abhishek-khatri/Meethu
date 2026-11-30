@@ -66,12 +66,10 @@ import {
   setSessionDiarizationEnabled,
   setSessionExpectedCount,
 } from "../../stores/meetingRecordingStore";
-import { useNotesOnboarding } from "../../hooks/useNotesOnboarding";
 import { startRecordingForNote, useCreateNote } from "../../hooks/useCreateNote";
 import { useTeamSpacesCapability } from "../../hooks/useTeamSpacesCapability";
 import { useAuth } from "../../hooks/useAuth";
 import { usePolicySnapshot, useTranscriptionContextAllowed } from "../../hooks/usePolicy";
-import NotesOnboarding from "./NotesOnboarding";
 import { defaultFolderDisplayName, notesEmptyTitleKey } from "./shared";
 import { isRegenerableNoteTitle } from "../../helpers/regenerableNoteTitle";
 import { isMeetingAutoEndEligible } from "../../helpers/meetingRecordingSession";
@@ -275,7 +273,6 @@ export default function PersonalNotesView({
   );
   const isCloudMode = noteFormatting.isCloudMode;
   const effectiveModelId = noteFormatting.modelId;
-  const { isComplete: isOnboardingComplete, complete: completeOnboarding } = useNotesOnboarding();
   const { isSignedIn, user } = useAuth();
   const teamSpacesAvailable = useTeamSpacesCapability(isSignedIn);
   const isTreeLoading = useIsTreeLoading();
@@ -314,7 +311,6 @@ export default function PersonalNotesView({
   useEffect(() => {
     if (
       structureIntroPending &&
-      isOnboardingComplete &&
       isSignedIn &&
       teamSpacesAvailable &&
       !isTreeLoading &&
@@ -322,14 +318,7 @@ export default function PersonalNotesView({
     ) {
       setShowStructureIntro(true);
     }
-  }, [
-    structureIntroPending,
-    isOnboardingComplete,
-    isSignedIn,
-    teamSpacesAvailable,
-    isTreeLoading,
-    isSidePanelLayout,
-  ]);
+  }, [structureIntroPending, isSignedIn, teamSpacesAvailable, isTreeLoading, isSidePanelLayout]);
 
   // Arriving via an accepted invitation reopens the structure intro even when
   // this device has already seen it, and even before notes onboarding is done
@@ -830,18 +819,6 @@ export default function PersonalNotesView({
       ),
     });
   };
-
-  if (!isOnboardingComplete) {
-    return (
-      <>
-        <NotesOnboarding onComplete={completeOnboarding} />
-        <NotesStructureIntroDialog
-          open={showStructureIntro}
-          onOpenChange={handleStructureIntroOpenChange}
-        />
-      </>
-    );
-  }
 
   return (
     <div className="flex h-full">

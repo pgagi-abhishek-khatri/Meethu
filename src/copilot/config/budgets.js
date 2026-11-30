@@ -14,12 +14,13 @@ const ANSWER_BUDGET = {
   repoCard: 5200, // a connected repo's Tier 0 router card (~1.3k tokens; router_target is 1200), kept apart from the doc catalog so neither cuts the other
   catalogVolatile: 600, // git/dirty state that follows the static prefix
   meetingMemory: 3500, // past meetings: ledgers of the last 10 plus matching transcript windows; added only for a question about earlier meetings
-  passages: 8000, // matching pieces of the project files (the search caps its own: 2800 fast, 7000 high effort)
+  passages: 40000, // documents (2800 fast, 7000 high effort) plus code and commit diffs the lookup plan read (rag/repoReader.js: ~16k fast, ~33k high effort)
 };
 
 // Output caps per tier. The fast tier is short on purpose: a card is read in seconds mid-meeting.
 const ANSWER_LIMITS = {
-  fast: { maxTokens: 320, reasoning: { effort: "low" }, timeoutMs: 30000 },
+  // Room for an explanation or a plan (up to ~8 bullets); a plain fact still stops after a line or two.
+  fast: { maxTokens: 700, reasoning: { effort: "low" }, timeoutMs: 30000 },
   // The "Go deeper" re-run: a stronger model with web search, still short (bullets), a little thinking allowed.
   deep: { maxTokens: 1200, reasoning: { effort: "low" }, timeoutMs: 60000 },
   reasoning: { maxTokens: 4000, reasoning: null, timeoutMs: 90000 }, // null = the model's own default effort; the cap includes thinking tokens

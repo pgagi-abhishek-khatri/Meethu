@@ -128,7 +128,10 @@ function createAnalyzer({
       const parts = splitSummaryParts(s, partLimit);
       let totalTokens = 0;
       let totalCost = 0;
-      const partWords = Math.max(50, Math.min(120, Math.round(budget.targetWords / Math.max(1.5, parts.length * 0.55))));
+      const partWords = Math.max(
+        50,
+        Math.min(120, Math.round(budget.targetWords / Math.max(1.5, parts.length * 0.55)))
+      );
 
       const partSummaries = [];
       for (let i = 0; i < parts.length; i++) {

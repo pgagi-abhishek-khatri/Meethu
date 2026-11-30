@@ -23,7 +23,9 @@ function setup(opts = {}, main = fakeMain()) {
       onAsk: () => {},
     },
     mainModel: main,
-    d1: async () => ({ text: JSON.stringify({ action: "run", kind: "quick_answer", gist: "test" }) }),
+    d1: async () => ({
+      text: JSON.stringify({ action: "run", kind: "quick_answer", gist: "test" }),
+    }),
     now: clock.now,
     setTimer: clock.setTimer,
     clearTimer: clock.clearTimer,

@@ -46,7 +46,10 @@ const SOURCE_PRECEDENCE_TIERS = {
 /**
  * Classifies a document source into an authority tier.
  */
-function classifySourceAuthority(source, { approvalStatus = "approved", lifecycleStatus = "active" } = {}) {
+function classifySourceAuthority(
+  source,
+  { approvalStatus = "approved", lifecycleStatus = "active" } = {}
+) {
   if (approvalStatus === "rejected" || lifecycleStatus === "deprecated") {
     return SOURCE_PRECEDENCE_TIERS.DEPRECATED_OR_REJECTED;
   }
@@ -56,13 +59,26 @@ function classifySourceAuthority(source, { approvalStatus = "approved", lifecycl
 
   const srcStr = String(source?.source_name || source?.document_name || source || "").toLowerCase();
 
-  if (srcStr.includes("okf-") || srcStr.includes("canonical") || source?.source_type === "canonical_okf") {
+  if (
+    srcStr.includes("okf-") ||
+    srcStr.includes("canonical") ||
+    source?.source_type === "canonical_okf"
+  ) {
     return SOURCE_PRECEDENCE_TIERS.CANONICAL_OKF;
   }
-  if (srcStr.includes("client_requirements") || srcStr.includes("prd") || source?.source_type === "authoritative_requirement") {
+  if (
+    srcStr.includes("client_requirements") ||
+    srcStr.includes("prd") ||
+    source?.source_type === "authoritative_requirement"
+  ) {
     return SOURCE_PRECEDENCE_TIERS.AUTHORITATIVE_REQUIREMENT;
   }
-  if (srcStr.includes("addendum") || srcStr.includes("rfc") || srcStr.includes("update") || source?.source_type === "project_update") {
+  if (
+    srcStr.includes("addendum") ||
+    srcStr.includes("rfc") ||
+    srcStr.includes("update") ||
+    source?.source_type === "project_update"
+  ) {
     return SOURCE_PRECEDENCE_TIERS.PROJECT_REQUIREMENT_UPDATE;
   }
   return SOURCE_PRECEDENCE_TIERS.SUPPORTING_DOCUMENT;
@@ -78,7 +94,12 @@ const SEMVER_PATTERN = /\bv?([0-9]+\.[0-9]+\.[0-9]+)\b/i;
 /**
  * Resolves a query against the Feature Registry using strict deterministic precedence.
  */
-function matchDeterministicPrecedence({ query, featureId = null, featureRegistry, projectId = null }) {
+function matchDeterministicPrecedence({
+  query,
+  featureId = null,
+  featureRegistry,
+  projectId = null,
+}) {
   if (!featureRegistry) {
     return { status: "NOT_FOUND", reason: "Feature registry unavailable", level: 6 };
   }
@@ -110,7 +131,8 @@ function matchDeterministicPrecedence({ query, featureId = null, featureRegistry
     return { status: "NOT_FOUND", reason: "Empty query", level: 6 };
   }
 
-  const allFeatures = typeof featureRegistry.getFeatures === "function" ? featureRegistry.getFeatures(projectId) : [];
+  const allFeatures =
+    typeof featureRegistry.getFeatures === "function" ? featureRegistry.getFeatures(projectId) : [];
 
   // LEVEL 2 — Exact Canonical Title
   let byName = featureRegistry.getFeatureByName(q, projectId);
@@ -405,8 +427,17 @@ function createAuthoritativeLookup({
     // Branch A: Point-in-Time / Range Resolution (asOf / asOfStart..asOfEnd)
     if ((asOf != null || (asOfStart != null && asOfEnd != null)) && resolvedTemporal) {
       isPointInTime = true;
-      if (asOfStart != null && asOfEnd != null && typeof resolvedTemporal.getFeatureInRange === "function") {
-        chunks = resolvedTemporal.getFeatureInRange(projectId, featId, Number(asOfStart), Number(asOfEnd));
+      if (
+        asOfStart != null &&
+        asOfEnd != null &&
+        typeof resolvedTemporal.getFeatureInRange === "function"
+      ) {
+        chunks = resolvedTemporal.getFeatureInRange(
+          projectId,
+          featId,
+          Number(asOfStart),
+          Number(asOfEnd)
+        );
       } else if (asOf != null) {
         chunks = resolvedTemporal.getFeatureAt(projectId, featId, Number(asOf));
       }
@@ -469,7 +500,9 @@ function createAuthoritativeLookup({
           lifecycleStatus = drafts[0].lifecycle_status;
           approvalStatus = "draft";
         } else if (chunks.length === 0) {
-          warnings.push(`Feature '${featId}' has pending draft records, but draft records are excluded by default.`);
+          warnings.push(
+            `Feature '${featId}' has pending draft records, but draft records are excluded by default.`
+          );
         }
       }
     }
@@ -613,7 +646,11 @@ function createAuthoritativeLookup({
           conflicts.push({
             type: "CONFLICTING_APPROVED_SOURCES",
             severity: "warning",
-            sources: topFacts.map((f) => ({ source_id: f.source_id, source_name: f.source_name, chunk_id: f.chunk_id })),
+            sources: topFacts.map((f) => ({
+              source_id: f.source_id,
+              source_name: f.source_name,
+              chunk_id: f.chunk_id,
+            })),
             message: `Multiple approved sources at authority tier '${topFacts[0].authority_tier}' provide differing requirements for '${featId}'.`,
           });
         }

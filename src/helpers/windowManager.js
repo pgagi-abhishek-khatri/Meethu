@@ -63,6 +63,12 @@ const { centeredBounds, clampedBounds } = require("./onboardingWindowBounds");
 const { ONBOARDING_DEMO_KINDS, isOnboardingInputAllowed } = require("./onboardingInputPolicy");
 const { createHotkeyRepeatGate } = require("./hotkeyRepeatGate");
 
+// Meethu has no dictation: the dictation pill (bottom-right) is never shown and every dictation, voice-assistant
+// and translation trigger (F8 and other hotkeys, Globe/Fn, native key listeners) does nothing. The main window is
+// still created (hidden), since other parts of the app are wired to it.
+// (A WindowManager's `dictationEnabled` starts from this; the dictation tests turn it back on.)
+const DICTATION_ENABLED = false;
+
 class WindowManager {
   constructor() {
     this.mainWindow = null;
@@ -114,6 +120,7 @@ class WindowManager {
     this.winPushState = null;
     this._cachedActivationMode = "tap";
     this._floatingIconAutoHide = false;
+    this.dictationEnabled = DICTATION_ENABLED;
     this._panelStartPosition = "bottom-right";
     this._activeHorizontalDirection = null;
     this._isDictatingToggle = false;
@@ -778,6 +785,7 @@ class WindowManager {
   }
 
   createHotkeyCallback() {
+    if (!this.dictationEnabled) return async () => {};
     const isPress = createHotkeyRepeatGate();
 
     // globalShortcut registrations pass the hotkey that fired; native shortcuts
@@ -1111,6 +1119,7 @@ class WindowManager {
   }
 
   _sendDictationToggle(channel, inputKind) {
+    if (!this.dictationEnabled) return;
     if (!this._isOnboardingInputAllowed(inputKind)) return;
     if (this._shouldBlockDictationInput(inputKind)) {
       return;
@@ -1234,6 +1243,7 @@ class WindowManager {
   }
 
   sendStartDictation() {
+    if (!this.dictationEnabled) return;
     if (!this._isOnboardingInputAllowed("dictation")) return;
     if (this._shouldBlockDictationInput("dictation")) {
       return;
@@ -1262,6 +1272,7 @@ class WindowManager {
   }
 
   sendPrepareDictation({ inputKind = "dictation" } = {}) {
+    if (!this.dictationEnabled) return;
     if (!this._isOnboardingInputAllowed(inputKind)) return;
     if (this._shouldBlockDictationInput(inputKind)) {
       return;
@@ -1615,6 +1626,7 @@ class WindowManager {
   }
 
   async showTranscriptionPreview(text) {
+    if (!this.dictationEnabled) return;
     if (this._onboardingActive) return;
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
     this.mainWindow.webContents.send("preview-text", text);
@@ -1788,6 +1800,7 @@ class WindowManager {
   }
 
   showDictationPanel(options = {}) {
+    if (!this.dictationEnabled) return;
     if (this._onboardingActive) return;
     const { focus = false, reposition = false, targetPidPromise } = options;
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;

@@ -395,8 +395,8 @@ test("a run decision starts a real card that stays 'running' for D1 until it fin
   assert.equal(main.calls[0].web, false, "quick answers do not search unless the setting is on");
   assert.match(main.calls[0].messages[1].content, /revenue for the last quarter/);
   assert.ok(
-    !events.some((e) => e.type === "card_start"),
-    "a proactive card without web shows once it is done"
+    events.some((e) => e.type === "card_start"),
+    "a proactive card shows at once as working"
   );
 
   // While it runs, D1 is told about the running job.
@@ -776,7 +776,7 @@ function fakeRag({ index = true, result = null } = {}) {
 const EMPTY_RETRIEVAL = { text: "", used: [], skipped: "no_match", ms: 9 };
 const GAP_PROMPT = /Do not answer\. Name what is missing/;
 
-test("sufficiency: a search D1 asked for that finds nothing turns a proactive factual card into gap questions", async () => {
+test("sufficiency: a search D1 asked for that finds nothing still gives a card, saying what the files do not cover (never questions back)", async () => {
   const main = fakeMain();
   const rag = fakeRag({ result: EMPTY_RETRIEVAL });
   const { clock, events, service } = setup({}, main, { rag });
@@ -786,21 +786,20 @@ test("sufficiency: a search D1 asked for that finds nothing turns a proactive fa
   assert.equal(rag.calls.retrieve.length, 1);
   assert.equal(rag.calls.retrieve[0].why, "decider", "D1 said the files are needed");
   assert.equal(main.calls.length, 1);
-  assert.match(main.calls[0].messages[0].content, GAP_PROMPT, "the prompt asks for gap questions");
+  assert.doesNotMatch(main.calls[0].messages[0].content, GAP_PROMPT);
+  assert.doesNotMatch(main.calls[0].messages[0].content, /GAPS/);
+  assert.match(main.calls[0].messages[1].content, /State what is not in the files\./);
   main.calls[0].finish(
-    "TITLE: Refund period not in the files\n- The files do not give a refund period.\nGAPS: What refund period did you agree? | Is it from delivery or invoice?\nCONFIDENCE: high"
+    "TITLE: Refund period not in the files\n- The files do not give a refund period.\nGAPS: What refund period did you agree?\nCONFIDENCE: high"
   );
   await tick();
   const done = events.find((e) => e.type === "card_done");
-  assert.deepEqual(done.gaps, [
-    "What refund period did you agree?",
-    "Is it from delivery or invoice?",
-  ]);
-  assert.equal(done.deliverable, "gap_questions");
+  assert.deepEqual(done.gaps, [], "a GAPS line, if the model writes one, is dropped");
+  assert.notEqual(done.deliverable, "gap_questions");
   assert.ok(rag.calls.log.some((r) => r.event === "sufficiency" && r.verdict === "none"));
 });
 
-test("summary: finished cards and their open gaps reach the rolling-summary call", async () => {
+test("summary: finished cards reach the rolling-summary call", async () => {
   const main = fakeMain();
   const rag = fakeRag({ result: EMPTY_RETRIEVAL });
   const { clock, service, summaryCalls } = setup({}, main, { rag });
@@ -808,7 +807,7 @@ test("summary: finished cards and their open gaps reach the rolling-summary call
   await clock.advance(5000);
   await tick();
   main.calls[0].finish(
-    "TITLE: Refund period not in the files\n- The files do not give a refund period.\nGAPS: What refund period did you agree?\nCONFIDENCE: high"
+    "TITLE: Refund period not in the files\n- The files do not give a refund period.\nCONFIDENCE: high"
   );
   await tick();
   for (let i = 0; i < 8; i++)
@@ -816,9 +815,8 @@ test("summary: finished cards and their open gaps reach the rolling-summary call
   await clock.advance(100);
   const withExtras = summaryCalls
     .map((c) => c.messages[1].content)
-    .find((c) => c.includes("Still unanswered:"));
-  assert.ok(withExtras, "a summary call carried the open gap");
-  assert.match(withExtras, /What refund period did you agree\?/);
+    .find((c) => c.includes("Facts already shown from the project files:"));
+  assert.ok(withExtras, "a summary call carried the card");
   assert.match(
     withExtras,
     /Facts already shown from the project files:\nRefund period not in the files/
@@ -1164,7 +1162,13 @@ const fakeCode = (route = "local_vectorless") => ({
         route,
         passages: ragResult?.text || "",
         files: [],
-        classification: { confidence: 1, reason: "test", matched_doc_ids: [], matched_signals: [], classifier_version: "t" },
+        classification: {
+          confidence: 1,
+          reason: "test",
+          matched_doc_ids: [],
+          matched_signals: [],
+          classifier_version: "t",
+        },
         latencyMs: 1,
         fallback: null,
         provenance: null,
@@ -1175,7 +1179,10 @@ const fakeCode = (route = "local_vectorless") => ({
     hasRepos: () => true,
     catalogPrefix: () => "Connected local code repositories:\n- app (/repo)",
     catalogVolatile: () => "",
-    search: async () => ({ passages: "[src/rag.js]\nfunction retrieve() {}", files: ["src/rag.js"] }),
+    search: async () => ({
+      passages: "[src/rag.js]\nfunction retrieve() {}",
+      files: ["src/rag.js"],
+    }),
   },
 });
 
@@ -1228,7 +1235,9 @@ const traceRecords = (logDir) => {
     .filter(Boolean)
     .map((l) => JSON.parse(l));
 };
-const fakeMemory = (text = "Past meetings (newest first; earlier sessions, not this call):\n- 2026-11-24 \"Acme kickoff\": Go with the annual plan") => {
+const fakeMemory = (
+  text = 'Past meetings (newest first; earlier sessions, not this call):\n- 2026-11-24 "Acme kickoff": Go with the annual plan'
+) => {
   const calls = [];
   return { calls, recall: async (o) => (calls.push(o), text) };
 };
@@ -1252,7 +1261,11 @@ test("memory is added to a typed question that is about earlier meetings, and on
 
 test("a failing past-meeting lookup never blocks the card", async () => {
   const main = fakeMain();
-  const failing = { recall: async () => { throw new Error("db locked"); } };
+  const failing = {
+    recall: async () => {
+      throw new Error("db locked");
+    },
+  };
   const { service } = setup({}, main, { memory: failing });
   service.ask({ text: "Remind me what the client asked for in the previous call" });
   await tick();
@@ -1269,7 +1282,10 @@ const GOOD = {
 const sequencedRag = (...results) => {
   const rag = fakeRag();
   let i = 0;
-  rag.retrieve = async (o) => (rag.calls.retrieve.push(o), results[Math.min(i++, results.length - 1)]);
+  rag.retrieve = async (o) => (
+    rag.calls.retrieve.push(o),
+    results[Math.min(i++, results.length - 1)]
+  );
   return rag;
 };
 
@@ -1282,7 +1298,11 @@ test("CRAG: a typed question the files could not answer gets one corrective pass
   assert.equal(rag.calls.retrieve.length, 2);
   assert.equal(rag.calls.retrieve[1].why, "crag");
   assert.equal(rag.calls.retrieve[1].deep, true, "the corrective pass searches wider");
-  assert.match(main.calls[0].messages[1].content, /Refunds within 14 days/, "the second pass's passages reach the model");
+  assert.match(
+    main.calls[0].messages[1].content,
+    /Refunds within 14 days/,
+    "the second pass's passages reach the model"
+  );
   const retry = traceRecords(logDir).find((r) => r.type === "crag_retry");
   assert.ok(retry, "crag_retry is emitted");
   assert.equal(retry.before, "none");
@@ -1298,7 +1318,11 @@ test("CRAG runs at most once, even when the second pass finds nothing either", a
   service.ask({ text: "What is the refund period?" });
   await tick();
   assert.equal(rag.calls.retrieve.length, 2);
-  assert.equal(main.calls.length, 1, "the card is still answered, with the usual 'files do not cover it' caveat");
+  assert.equal(
+    main.calls.length,
+    1,
+    "the card is still answered, with the usual 'files do not cover it' caveat"
+  );
   assert.equal(traceRecords(logDir).find((r) => r.type === "crag_result").adopted, false);
 });
 
@@ -1309,15 +1333,29 @@ test("CRAG does not run when the first pass was enough, or for a card nobody ask
   service.ask({ text: "What is the refund period?" });
   await tick();
   assert.equal(rag.calls.retrieve.length, 1);
-  assert.equal(traceRecords(logDir).some((r) => r.type === "crag_retry"), false);
+  assert.equal(
+    traceRecords(logDir).some((r) => r.type === "crag_retry"),
+    false
+  );
 
   const rag2 = sequencedRag(EMPTY_RETRIEVAL, GOOD);
-  const { clock, service: s2, logDir: dir2 } = setup({ COPILOT_LOG: "1" }, fakeMain(), { rag: rag2 });
+  const {
+    clock,
+    service: s2,
+    logDir: dir2,
+  } = setup({ COPILOT_LOG: "1" }, fakeMain(), { rag: rag2 });
   say(s2, "system", "What does the contract say about the refund period?");
   await clock.advance(5000);
   await tick();
-  assert.equal(rag2.calls.retrieve.length, 1, "a proactive card keeps its single search (it becomes gap questions)");
-  assert.equal(traceRecords(dir2).some((r) => r.type === "crag_retry"), false);
+  assert.equal(
+    rag2.calls.retrieve.length,
+    1,
+    "a proactive card keeps its single search (it becomes gap questions)"
+  );
+  assert.equal(
+    traceRecords(dir2).some((r) => r.type === "crag_retry"),
+    false
+  );
 });
 
 // ---- Phase 6: the card says where its answer came from
@@ -1398,7 +1436,10 @@ test("scope: code searches the repo and nothing else", async () => {
   const memory = fakeMemory();
   const code = fakeCode("local_vectorless");
   let codeCalls = 0;
-  code.localCode.search = async () => (codeCalls++, { passages: "[src/rag.js]\nfunction retrieve() {}", files: ["src/rag.js"] });
+  code.localCode.search = async () => (
+    codeCalls++,
+    { passages: "[src/rag.js]\nfunction retrieve() {}", files: ["src/rag.js"] }
+  );
   const { service } = setup({}, main, { rag, memory, ...code });
   service.ask({ text: "What is the refund period?", scope: "code" });
   await tick();
@@ -1414,4 +1455,314 @@ test("scope: an unknown value behaves like auto", async () => {
   service.ask({ text: "What is the refund period?", scope: "everything" });
   await tick();
   assert.equal(rag.calls.retrieve.length, 1);
+});
+
+// ---- Two-phase lookup: the planner frames the question and picks what to read
+function fakePlanCode({ plan, readResult }) {
+  const calls = { plan: [], read: [], search: 0 };
+  const investigator = {
+    plan: async (input) => (calls.plan.push(input), typeof plan === "function" ? plan() : plan),
+    ranges: async () => [],
+  };
+  const localCode = {
+    hasRepos: () => true,
+    catalogPrefix: () => "Connected local code repositories:\n- app (/repo)",
+    catalogVolatile: () => "",
+    brief: async () => [
+      {
+        name: "app",
+        tree: "src/: rag.js, refund.js",
+        commits: "abc1234 2026-11-30 Refund window to 30 days",
+      },
+    ],
+    known: (f) => ["src/rag.js", "src/refund.js"].includes(f),
+    readPlanned: async (p, opts) => (calls.read.push({ p, opts }), readResult),
+    search: async () => (
+      calls.search++,
+      { passages: "[src/rag.js]\nkeyword hit", files: ["src/rag.js"] }
+    ),
+  };
+  return { calls, extra: { investigator, localCode } };
+}
+const REFUND_PLAN = {
+  question: "Was the refund window changed to 30 days as the email asked?",
+  needs: { code: true, changes: true, docs: true },
+  files: ["src/refund.js"],
+  commits: ["abc1234"],
+  docQueries: ["refund window days"],
+};
+
+test("lookup plan: the framed question drives the document search and the planned files are read, not keyword hits", async () => {
+  const main = fakeMain();
+  const rag = fakeRag();
+  const { calls, extra } = fakePlanCode({
+    plan: REFUND_PLAN,
+    readResult: {
+      passages:
+        "[CODE READ FROM THE REPOSITORY: x]\n\n[app/src/refund.js · L1-L3]\n1| const REFUND_DAYS = 30;",
+      read: [{ repo: "app", file: "src/refund.js", lines: "L1-L3" }],
+      commits: true,
+    },
+  });
+  const { service } = setup({}, main, { rag, ...extra });
+  service.ask({ text: "so is that done?" });
+  for (let i = 0; i < 5; i++) await tick();
+  assert.equal(calls.plan.length, 1);
+  assert.equal(calls.plan[0].typed.includes("so is that done?"), true);
+  assert.equal(calls.read.length, 1, "the planned files are read");
+  assert.deepEqual(calls.read[0].p.files, ["src/refund.js"]);
+  assert.equal(calls.search, 0, "no keyword search when the plan's files were read");
+  assert.equal(rag.calls.retrieve[0].query, REFUND_PLAN.question);
+  const prompt = main.calls[0].messages[1].content;
+  assert.match(prompt, /QUESTION TO ANSWER: Was the refund window changed/);
+  assert.match(prompt, /REFUND_DAYS = 30/);
+});
+
+test("lookup plan: a failed plan falls back to the keyword search; a plan with nothing chosen does too", async () => {
+  for (const plan of [
+    () => Promise.reject(new Error("timeout")),
+    { ...REFUND_PLAN, files: [], commits: [] },
+  ]) {
+    const main = fakeMain();
+    const { calls, extra } = fakePlanCode({ plan, readResult: null });
+    const { service } = setup({}, main, { rag: fakeRag(), ...extra });
+    service.ask({ text: "How does the refund work?" });
+    for (let i = 0; i < 5; i++) await tick();
+    assert.equal(calls.search >= 1, true, "keyword search used as the fallback");
+    assert.match(main.calls[0].messages[1].content, /keyword hit/);
+  }
+});
+
+test("lookup plan: small talk the planner says needs nothing reads no code", async () => {
+  const main = fakeMain();
+  const { calls, extra } = fakePlanCode({
+    plan: {
+      question: "How was the weekend?",
+      needs: { code: false, changes: false, docs: false },
+      files: [],
+      commits: [],
+      docQueries: [],
+    },
+    readResult: null,
+  });
+  const { service } = setup({}, main, { rag: fakeRag(), ...extra });
+  service.ask({ text: "how was your weekend?" });
+  for (let i = 0; i < 5; i++) await tick();
+  assert.equal(calls.read.length, 0);
+  assert.equal(calls.search, 0);
+});
+
+// ---- Timing: pauses, continuations and replies
+// A D1 that redoes any card it may redo whenever `redoWhen` matches the new words, else judges them on their own.
+function redoD1(redoWhen) {
+  const d1 = fakeD1();
+  const base = d1.systemOne.bind(d1);
+  d1.systemOne = async (req) => {
+    const res = await base(req);
+    const text = req.state.new_text.join(" ");
+    const keys = req.questions.relation ? Object.keys(req.questions.relation.criteria) : [];
+    const replace = keys.find((k) => k.startsWith("replace_"));
+    if (replace && redoWhen.test(text))
+      res.answers.relation = {
+        type: "choice",
+        choice: replace,
+        confidence: 0.9,
+        probabilities: probs(keys, replace, 0.9),
+      };
+    return res;
+  };
+  return d1;
+}
+
+test("timing: a client who finishes the question after a pause gets the shown card redone in its place", async () => {
+  const main = fakeMain();
+  const d1 = redoD1(/specifically/i);
+  const { clock, events, service } = setup({}, main, { client: d1 });
+  say(service, "system", "Can you tell me whether the refund changes are live?");
+  await clock.advance(1500);
+  assert.equal(main.calls.length, 1);
+  main.calls[0].finish("TITLE: Refund changes\n- Yes, live since **Monday**.\nCONFIDENCE: high");
+  await tick();
+  // a pause, then the client narrows the same question
+  await clock.advance(6000);
+  say(service, "system", "I mean specifically for the annual plans, are those changed too?");
+  await clock.advance(3000);
+  assert.equal(main.calls.length, 2, "the card is redone");
+  const start = events.filter((e) => e.type === "card_start").at(-1);
+  assert.ok(start.replaces, "the new card takes the old one's place");
+  assert.match(
+    main.calls[1].messages[1].content,
+    /refund changes are live/i,
+    "the earlier ask is kept"
+  );
+  assert.match(main.calls[1].messages[1].content, /annual plans/i);
+});
+
+test("timing: the USER saying they are checking never redoes the client's card", async () => {
+  const main = fakeMain();
+  const d1 = redoD1(/./); // a D1 that would redo anything
+  const { clock, service } = setup({}, main, { client: d1 });
+  say(service, "system", "Can you tell me whether the refund changes are live?");
+  await clock.advance(1500);
+  main.calls[0].finish("TITLE: Refund changes\n- Yes.\nCONFIDENCE: high");
+  await tick();
+  const d1Before = d1.calls.length;
+  say(service, "mic", "Okay, let me check that for you.");
+  await clock.advance(4000);
+  assert.equal(d1.calls.length, d1Before, "a stalling reply never even asks D1");
+  say(service, "mic", "Sure, noted, one moment please.");
+  await clock.advance(4000);
+  say(service, "mic", "Right, I see it here now.");
+  await clock.advance(4000);
+  assert.equal(main.calls.length, 1, "no redo from the USER's short replies");
+});
+
+test("timing: a running card is redone (cancelled, kept in place) when the speaker corrects the ask", async () => {
+  const main = fakeMain();
+  const d1 = redoD1(/sorry/i);
+  const { clock, events, service } = setup({}, main, { client: d1 });
+  say(service, "system", "What was the revenue for the last quarter?");
+  await clock.advance(1500);
+  assert.equal(main.calls.length, 1);
+  say(service, "system", "Sorry, I mean the gross margin for the last quarter?");
+  await clock.advance(3000);
+  assert.equal(main.calls[0].aborted, true, "the outdated call is stopped");
+  assert.equal(main.calls.length, 2);
+  const cancel = events.find((e) => e.type === "card_cancel");
+  assert.equal(
+    cancel.replacedBy,
+    true,
+    "the window keeps the card in place until the update arrives"
+  );
+});
+
+test("timing: a trailing line waits for the rest before a card is decided", async () => {
+  const main = fakeMain();
+  const { clock, client, service } = setup({}, main);
+  say(service, "system", "We have made some changes that I expected from the.");
+  await clock.advance(1000);
+  assert.equal(client.calls.length, 0, "a mid-thought pause is not the end of the turn");
+  say(service, "system", "email that we shared, are those things done?");
+  await clock.advance(1000);
+  assert.equal(client.calls.length, 1);
+  assert.match(client.calls[0].state.new_text.join(" "), /expected from the.*email that we shared/);
+});
+
+test("timing: a related follow-up question gets its own card; it never redoes the earlier one", async () => {
+  const main = fakeMain();
+  const d1 = redoD1(/./); // a D1 that would redo anything it is offered
+  const { clock, service } = setup({}, main, { client: d1 });
+  say(service, "system", "Is it possible to add recommendations based on past decisions?");
+  await clock.advance(1500);
+  main.calls[0].finish("TITLE: Feasible\n- Yes.\nCONFIDENCE: high");
+  await tick();
+  await clock.advance(5000);
+  const offered = d1.calls.length;
+  say(service, "system", "And what would be a good plan to build something like that?");
+  await clock.advance(3000);
+  const lastQ = d1.calls.at(-1).questions;
+  assert.ok(d1.calls.length > offered);
+  assert.ok(
+    !Object.keys(lastQ.relation?.criteria ?? {}).some((k) => k.startsWith("replace_")),
+    "a complete question's card is not offered for a redo"
+  );
+  assert.equal(main.calls.length, 2, "the follow-up is a second card");
+});
+
+test("timing: a question cut off mid-sentence and finished later redoes its card", async () => {
+  const main = fakeMain();
+  const d1 = redoD1(/./);
+  const judge = d1.systemOne;
+  d1.systemOne = async (req) => {
+    const res = await judge(req);
+    if (res.answers.act) res.answers.act = N(0.9); // the cut-off line is still worth a card
+    return res;
+  };
+  // the cut-off line still makes a card when the speaker stays silent past the pause wait
+  const { clock, events, service } = setup({}, main, { client: d1 });
+  say(service, "system", "Can you check whether the kill switch actually covers the");
+  await clock.advance(3000);
+  assert.equal(main.calls.length, 1);
+  main.calls[0].finish("TITLE: Kill switch\n- Covers IBKR orders.\nCONFIDENCE: medium");
+  await tick();
+  say(service, "system", "London shares on the Flagship book as well.");
+  await clock.advance(3000);
+  assert.equal(main.calls.length, 2);
+  assert.ok(
+    events.filter((e) => e.type === "card_start").at(-1).replaces,
+    "the cut-off card is redone"
+  );
+  assert.match(main.calls[1].messages[1].content, /covers the London shares/);
+});
+
+// ---- The USER explaining a card aloud is not a new question
+const KILL_CARD =
+  "TITLE: Kill switch\n- It cancels open orders in under **10** seconds.\n- Only orders tagged simat- are cancelled.\nCONFIDENCE: high";
+async function cardThenUser(userLines, { verifyReply } = {}) {
+  const main = fakeMain();
+  const d1 = fakeD1();
+  const { clock, events, service } = setup({}, main, { client: d1 });
+  say(service, "system", "How fast does the kill switch cancel orders on IBKR?");
+  await clock.advance(1500);
+  main.calls[0].finish(KILL_CARD);
+  await tick();
+  await clock.advance(6000);
+  const d1Before = d1.calls.length;
+  for (const l of userLines) {
+    say(service, "mic", l);
+    await clock.advance(2500);
+  }
+  await clock.advance(3000);
+  if (verifyReply && main.calls[1]) main.calls[1].finish(verifyReply);
+  await tick();
+  return { main, d1, d1Before, events, clock };
+}
+
+test("explaining: the USER saying the card's answer to the client makes no card and asks no decider", async () => {
+  const r = await cardThenUser([
+    "So it cancels all the open orders in under ten seconds for us.",
+    "And only the orders that are tagged simat are cancelled, never yours.",
+  ]);
+  assert.equal(r.main.calls.length, 1, "no new card, no check: nothing in it is new");
+  assert.equal(r.d1.calls.length, r.d1Before, "the decider is not even asked");
+});
+
+test("explaining: a number that differs from the card is checked, and a wrong one is corrected", async () => {
+  const r = await cardThenUser(
+    ["So it cancels all the open orders in under thirty seconds for us."],
+    {
+      verifyReply:
+        "TITLE: Correction\n- The kill switch cancels in under **10** seconds, not thirty.\nCONFIDENCE: high",
+    }
+  );
+  assert.equal(r.main.calls.length, 2, "a check ran");
+  assert.match(r.main.calls[1].messages[1].content, /thirty seconds/);
+  assert.match(r.main.calls[1].messages[0].content, /SKIP: correct/);
+  assert.equal(r.d1.calls.length, r.d1Before, "it is a check, not a new card decision");
+  const shown = r.events.filter((e) => e.type === "card_start").map((e) => e.id);
+  assert.equal(shown.length, 2, "the correction is shown");
+});
+
+test("explaining: a check that finds everything correct stays invisible", async () => {
+  const r = await cardThenUser(
+    ["So it cancels all the open orders in under thirty seconds for us."],
+    {
+      verifyReply: "SKIP: correct",
+    }
+  );
+  assert.equal(r.main.calls.length, 2);
+  assert.equal(
+    r.events.filter((e) => e.type === "card_start").length,
+    1,
+    "only the original card was ever shown"
+  );
+  assert.ok(!r.events.some((e) => e.type === "card_skip" && e.shown), "no 'skipped' line either");
+});
+
+test("explaining: a new question from the USER still gets its own card", async () => {
+  const r = await cardThenUser([
+    "And does the kill switch also cover the London shares on the Flagship book?",
+  ]);
+  assert.ok(r.d1.calls.length > r.d1Before, "a question is judged as usual");
+  assert.equal(r.main.calls.length, 2);
 });

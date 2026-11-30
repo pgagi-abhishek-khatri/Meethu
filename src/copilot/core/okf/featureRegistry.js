@@ -30,7 +30,8 @@ function createFeatureRegistry({
 } = {}) {
   const resolvedOkfDir = okfDir || path.resolve(__dirname, "../../../../OKF");
   const resolvedRegistryDir = registryDir || path.join(resolvedOkfDir, "registry");
-  const resolvedRegistryPath = registryPath || path.join(resolvedRegistryDir, "feature_registry.yaml");
+  const resolvedRegistryPath =
+    registryPath || path.join(resolvedRegistryDir, "feature_registry.yaml");
 
   let rawData = null;
   let validationResult = { valid: false, errors: [], warnings: [] };
@@ -200,7 +201,11 @@ function createFeatureRegistry({
     const key = String(featureId).trim().toLowerCase();
     const feat = featuresById.get(key) || null;
     if (!feat) return null;
-    if (projectId != null && feat.project_id != null && String(feat.project_id) !== String(projectId)) {
+    if (
+      projectId != null &&
+      feat.project_id != null &&
+      String(feat.project_id) !== String(projectId)
+    ) {
       return null;
     }
     return feat;
@@ -306,7 +311,11 @@ function createFeatureRegistry({
     const versions = Array.isArray(feat.versions) ? feat.versions : [];
     const verEntry = versions.find((v) => v.version === appVerStr);
 
-    if (!verEntry || verEntry.approval_status !== "approved" || verEntry.lifecycle_status !== "active") {
+    if (
+      !verEntry ||
+      verEntry.approval_status !== "approved" ||
+      verEntry.lifecycle_status !== "active"
+    ) {
       return {
         status: "no_authoritative_version",
         feature_id: feat.feature_id,
@@ -326,7 +335,8 @@ function createFeatureRegistry({
       created_at: verEntry.created_at || null,
       approved_at: verEntry.approved_at || null,
       sources: verEntry.sources || feat.sources || [],
-      supersession: verEntry.supersession || feat.supersession || { supersedes: [], superseded_by: [] },
+      supersession: verEntry.supersession ||
+        feat.supersession || { supersedes: [], superseded_by: [] },
       spec: verEntry.spec || null,
     };
   }
@@ -390,7 +400,10 @@ function createFeatureRegistry({
 
     // Registered keyword phrase match (word-bounded, multi-word keywords score higher)
     for (const [normPhrase, featSet] of featuresByKeywordPhrase.entries()) {
-      if (normPhrase.length >= 3 && new RegExp(`\\b${escapeRegex(normPhrase)}\\b`, "i").test(norm)) {
+      if (
+        normPhrase.length >= 3 &&
+        new RegExp(`\\b${escapeRegex(normPhrase)}\\b`, "i").test(norm)
+      ) {
         const multiWordBonus = normPhrase.includes(" ") ? 4 : 0;
         const allowed = filterByProject([...featSet], projectId);
         // Penalize shared keywords inversely by how many features share them
@@ -505,7 +518,9 @@ function createFeatureRegistry({
     }
 
     // 4b. Title-First Weighted Specificity Scoring (handles natural section headings like "3.4 Live Bidding Engine and Real Time Updates")
-    const titleScores = q ? scoreTextMatches(qStripped || q, projectId, { isTitle: true }) : new Map();
+    const titleScores = q
+      ? scoreTextMatches(qStripped || q, projectId, { isTitle: true })
+      : new Map();
     if (titleScores.size > 0) {
       const rankedTitle = [...titleScores.values()].sort(
         (a, b) => b.score - a.score || a.feature.feature_id.localeCompare(b.feature.feature_id)

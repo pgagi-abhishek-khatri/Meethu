@@ -98,9 +98,16 @@ describe("Temporal OKF + RAG Edge Cases", () => {
     });
 
     const hitsAfter = ragStore.vector(pid, qVec, 5);
-    assert.equal(hitsAfter.length, 1, "Only active successor should appear in default vector search");
+    assert.equal(
+      hitsAfter.length,
+      1,
+      "Only active successor should appear in default vector search"
+    );
     assert.equal(hitsAfter[0].id, act.successor.id);
-    assert.ok(!hitsAfter.some((h) => h.id === c1.id), "Superseded v1 must not leak into vector search");
+    assert.ok(
+      !hitsAfter.some((h) => h.id === c1.id),
+      "Superseded v1 must not leak into vector search"
+    );
 
     const kwAfter = ragStore.keyword(pid, "premium");
     assert.ok(kwAfter.includes(act.successor.id));
@@ -150,9 +157,13 @@ Highest bidder can cancel once per lot before reserve is met.
 Available when the lot has a reserve price, reserve is not met, and outside Golden Closing.
 `;
 
-    const sections = extractSections(doc, { sourceFilename: "CarZilla_Feature_Completion_Document_Phase_2.md" });
+    const sections = extractSections(doc, {
+      sourceFilename: "CarZilla_Feature_Completion_Document_Phase_2.md",
+    });
     // Duplicate headings collapsed: no empty stub sections for "2. Staff Invite System" or "Staff roles"
-    assert.ok(!sections.some((s) => s.section_title === "2. Staff Invite System" && s.body_text === ""));
+    assert.ok(
+      !sections.some((s) => s.section_title === "2. Staff Invite System" && s.body_text === "")
+    );
     const whenSec = sections.find((s) => s.section_title === "When it is available");
     assert.ok(whenSec, "Sub-section 'When it is available' extracted");
     assert.ok(
@@ -173,7 +184,11 @@ Available when the lot has a reserve price, reserve is not met, and outside Gold
     assert.equal(embedder.getCallCount(), 1, "All sections must be embedded in ONE batched call");
     assert.equal(res.summary.ambiguous_features, 0, "Zero false AMBIGUOUS drops");
     const staffChunks = ragStore.temporal.getActiveFeatureChunks(7, "feat:carzilla_staff_roles");
-    assert.equal(staffChunks.length, 2, "Both sibling sections of Staff Invite System remain active (no self-supersession)");
+    assert.equal(
+      staffChunks.length,
+      2,
+      "Both sibling sections of Staff Invite System remain active (no self-supersession)"
+    );
     const cancelChunks = ragStore.temporal.getActiveFeatureChunks(7, "feat:carzilla_cancel_bid");
     assert.equal(cancelChunks.length, 2, "Sub-section inherited feat:carzilla_cancel_bid cleanly");
   });
@@ -231,7 +246,11 @@ Five fixed roles: Sales, Finance, Support, Inspector, Auction BRO.
     assert.equal(embedder.getTotalEmbedded(), 4, "Total embeddings across both runs = 3 + 1 = 4");
 
     const activeAfter = ragStore.temporal.getActiveFeatureChunks(8, "feat:carzilla_staff_roles");
-    assert.equal(activeAfter.length, 3, "All 3 sections (1 updated + 2 preserved unchanged siblings) remain active");
+    assert.equal(
+      activeAfter.length,
+      3,
+      "All 3 sections (1 updated + 2 preserved unchanged siblings) remain active"
+    );
     assert.ok(activeAfter.some((c) => c.text.includes("14-day temporary password")));
     assert.ok(activeAfter.some((c) => c.text.includes("Auction BRO")));
   });
@@ -340,7 +359,10 @@ Five fixed roles: Sales, Finance, Support, Inspector, Auction BRO.
       query: "What are the staff roles and Auction BRO permissions?",
     });
     assert.equal(qCur.plan.intent, "CURRENT_STATE");
-    assert.ok(qCur.evidence[0].text.includes("Auction BRO"), "Highest-relevance sub-section must rank first");
+    assert.ok(
+      qCur.evidence[0].text.includes("Auction BRO"),
+      "Highest-relevance sub-section must rank first"
+    );
   });
 
   test("EC-8: assembleTemporalContext places SUPPORTING before AUTHORITATIVE (recency-anchored) while prioritizing authoritative budget", () => {
@@ -371,10 +393,17 @@ Five fixed roles: Sales, Finance, Support, Inspector, Auction BRO.
       selected: [auth],
       supporting: [sup],
     };
-    const assembled = assembleTemporalContext({ resolution: res, intent: "CURRENT_STATE", budget: 8000 });
+    const assembled = assembleTemporalContext({
+      resolution: res,
+      intent: "CURRENT_STATE",
+      budget: 8000,
+    });
     const idxSup = assembled.text.indexOf("[SUPPORTING EVIDENCE]");
     const idxAuth = assembled.text.indexOf("[AUTHORITATIVE EVIDENCE:");
     assert.ok(idxSup >= 0 && idxAuth >= 0);
-    assert.ok(idxSup < idxAuth, "Supporting evidence must appear BEFORE Authoritative evidence (recency-anchored)");
+    assert.ok(
+      idxSup < idxAuth,
+      "Supporting evidence must appear BEFORE Authoritative evidence (recency-anchored)"
+    );
   });
 });

@@ -18,8 +18,14 @@ describe("Frontend IPC & Store Code Integration", () => {
 
   test("store.js declares copilot_code_repos table and methods cleanly", () => {
     const fs = require("fs");
-    const storeSrc = fs.readFileSync(path.resolve(__dirname, "../../src/copilot/main/store.js"), "utf8");
-    assert(storeSrc.includes("copilot_code_repos"), "store.js must define copilot_code_repos table");
+    const storeSrc = fs.readFileSync(
+      path.resolve(__dirname, "../../src/copilot/main/store.js"),
+      "utf8"
+    );
+    assert(
+      storeSrc.includes("copilot_code_repos"),
+      "store.js must define copilot_code_repos table"
+    );
     assert(storeSrc.includes("codeRepos:"), "store.js must expose codeRepos CRUD");
     assert(storeSrc.includes("listForProjects("), "store.js must expose listForProjects");
     assert(storeSrc.includes("removeByProject:"), "store.js must expose removeByProject");
@@ -27,9 +33,15 @@ describe("Frontend IPC & Store Code Integration", () => {
 
   test("service.js and preload bridges expose all code intelligence IPC channels", () => {
     const fs = require("fs");
-    const serviceSrc = fs.readFileSync(path.resolve(__dirname, "../../src/copilot/main/service.js"), "utf8");
+    const serviceSrc = fs.readFileSync(
+      path.resolve(__dirname, "../../src/copilot/main/service.js"),
+      "utf8"
+    );
     const rootPreload = fs.readFileSync(path.resolve(__dirname, "../../preload.js"), "utf8");
-    const copilotPreload = fs.readFileSync(path.resolve(__dirname, "../../src/copilot/main/preload.js"), "utf8");
+    const copilotPreload = fs.readFileSync(
+      path.resolve(__dirname, "../../src/copilot/main/preload.js"),
+      "utf8"
+    );
 
     const channels = [
       "code-repos-list",
@@ -85,7 +97,13 @@ describe("Frontend IPC & Store Code Integration", () => {
     await engine.ask({ text: "how does credit_service.py enforce daily allowance?" });
     await new Promise((r) => setTimeout(r, 60));
 
-    assert(userPrompt.includes("doula.ai-backend"), "Meeting AI prompt must include connected local repo catalog");
-    assert(userPrompt.includes("DailyCreditLimitExceededError"), "Meeting AI prompt must receive vectorless localCode passages");
+    assert(
+      userPrompt.includes("doula.ai-backend"),
+      "Meeting AI prompt must include connected local repo catalog"
+    );
+    assert(
+      userPrompt.includes("DailyCreditLimitExceededError"),
+      "Meeting AI prompt must receive vectorless localCode passages"
+    );
   });
 });

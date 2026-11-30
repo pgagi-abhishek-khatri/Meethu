@@ -235,9 +235,21 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
 
   // What earlier meetings left behind (core/memory/meetingIntelligence.js): a structured ledger per meeting and
   // speaker-attributed transcript windows with a keyword index. Lives here, in copilot.db, never in the notes database.
-  const FTS_STOP = new Set("the and for are but not you your what which when where why how does did this that with from about have has was were will can last time previous earlier meeting call".split(" "));
+  const FTS_STOP = new Set(
+    "the and for are but not you your what which when where why how does did this that with from about have has was were will can last time previous earlier meeting call".split(
+      " "
+    )
+  );
   const ftsMatch = (text) => {
-    const terms = [...new Set((String(text ?? "").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !FTS_STOP.has(w)))].slice(0, 12);
+    const terms = [
+      ...new Set(
+        (
+          String(text ?? "")
+            .toLowerCase()
+            .match(/[\p{L}\p{N}]{3,}/gu) ?? []
+        ).filter((w) => !FTS_STOP.has(w))
+      ),
+    ].slice(0, 12);
     return terms.map((t) => `"${t}"`).join(" OR ");
   };
   const ledgerRow = (r, sameProject) => ({
@@ -290,15 +302,29 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
         const ins = db.prepare(
           "INSERT INTO copilot_meeting_chunks (session_id, project_id, ord, speaker, text, start_at, end_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
         );
-        const fts = db.prepare("INSERT INTO copilot_meeting_chunks_fts (rowid, text) VALUES (?, ?)");
+        const fts = db.prepare(
+          "INSERT INTO copilot_meeting_chunks_fts (rowid, text) VALUES (?, ?)"
+        );
         for (const c of chunks ?? []) {
-          const id = Number(ins.run(sessionId, projectId ?? null, c.ord, c.speaker ?? null, c.text, c.startAt ?? null, c.endAt ?? null).lastInsertRowid);
+          const id = Number(
+            ins.run(
+              sessionId,
+              projectId ?? null,
+              c.ord,
+              c.speaker ?? null,
+              c.text,
+              c.startAt ?? null,
+              c.endAt ?? null
+            ).lastInsertRowid
+          );
           fts.run(id, c.text);
         }
       })();
     },
     dropChunks(sessionId) {
-      const ids = db.prepare("SELECT id FROM copilot_meeting_chunks WHERE session_id = ?").all(sessionId);
+      const ids = db
+        .prepare("SELECT id FROM copilot_meeting_chunks WHERE session_id = ?")
+        .all(sessionId);
       const del = db.prepare("DELETE FROM copilot_meeting_chunks_fts WHERE rowid = ?");
       ids.forEach(({ id }) => del.run(id));
       db.prepare("DELETE FROM copilot_meeting_chunks WHERE session_id = ?").run(sessionId);

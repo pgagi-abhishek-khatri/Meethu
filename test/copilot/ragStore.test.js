@@ -115,7 +115,10 @@ test(
       clients: fakeClients(),
       catalogMode: "summary",
     });
-    assert.match(summaryMode.catalog([pid]), /plans\.md: Oyaara plans and refunds\. Prices and the refund rule\./);
+    assert.match(
+      summaryMode.catalog([pid]),
+      /plans\.md: Oyaara plans and refunds\. Prices and the refund rule\./
+    );
     const out = await r.retrieve({ query: "what is the refund policy", projectIds: [pid] });
     assert.match(out.text, /\[plans\.md · Refund\]/);
     assert.match(out.text, /14 days/);
@@ -301,28 +304,50 @@ test("removeFile deletes all chunks and FTS rows (count is 0)", sqlite, () => {
     assert.equal(rag.keyword(10, w, 5, { includeInactive: true }).length, 0, w);
 });
 
-test("the file name and heading are searchable by keyword, while the stored passage stays clean", sqlite, async () => {
-  const { store, pid, write } = setup();
-  const ing = createIngestor({ rag: store.rag, clients: fakeClients(), media: { available: () => false } });
-  const f = write("onboarding-handbook.md", "# Safety Rules\n\nWear a helmet on site. Report any near miss to the foreman the same day.");
-  await ing.ingest(f);
-  const byName = store.rag.keyword(pid, "onboarding handbook", 5);
-  assert.equal(byName.length, 1, "the file name finds it");
-  const byHeading = store.rag.keyword(pid, "safety rules", 5);
-  assert.equal(byHeading.length, 1, "the heading finds it");
-  const chunk = store.rag.chunk(byName[0].id ?? byName[0]);
-  assert.doesNotMatch(chunk.text, /onboarding-handbook/);
-  store.close();
-});
+test(
+  "the file name and heading are searchable by keyword, while the stored passage stays clean",
+  sqlite,
+  async () => {
+    const { store, pid, write } = setup();
+    const ing = createIngestor({
+      rag: store.rag,
+      clients: fakeClients(),
+      media: { available: () => false },
+    });
+    const f = write(
+      "onboarding-handbook.md",
+      "# Safety Rules\n\nWear a helmet on site. Report any near miss to the foreman the same day."
+    );
+    await ing.ingest(f);
+    const byName = store.rag.keyword(pid, "onboarding handbook", 5);
+    assert.equal(byName.length, 1, "the file name finds it");
+    const byHeading = store.rag.keyword(pid, "safety rules", 5);
+    assert.equal(byHeading.length, 1, "the heading finds it");
+    const chunk = store.rag.chunk(byName[0].id ?? byName[0]);
+    assert.doesNotMatch(chunk.text, /onboarding-handbook/);
+    store.close();
+  }
+);
 
 test("two identical sections in one file are shown once", sqlite, async () => {
   const { store, pid, write } = setup();
-  const ing = createIngestor({ rag: store.rag, clients: fakeClients(), media: { available: () => false } });
-  const block = "# Configuration Checklist\n\nSet the API key and the region before the first run, then restart the worker.";
-  const f = write("setup.md", `${block}\n\n# Other\n\nSomething else entirely about invoices and billing cycles that is long enough to keep.\n\n${block}`);
+  const ing = createIngestor({
+    rag: store.rag,
+    clients: fakeClients(),
+    media: { available: () => false },
+  });
+  const block =
+    "# Configuration Checklist\n\nSet the API key and the region before the first run, then restart the worker.";
+  const f = write(
+    "setup.md",
+    `${block}\n\n# Other\n\nSomething else entirely about invoices and billing cycles that is long enough to keep.\n\n${block}`
+  );
   await ing.ingest(f);
   const r = createRetriever({ rag: store.rag, clients: fakeClients() });
-  const out = await r.retrieve({ query: "configuration checklist api key region", projectIds: [pid] });
+  const out = await r.retrieve({
+    query: "configuration checklist api key region",
+    projectIds: [pid],
+  });
   const shown = (out.text.match(/Set the API key and the region/g) || []).length;
   assert.equal(shown, 1);
   store.close();

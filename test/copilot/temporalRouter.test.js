@@ -371,7 +371,11 @@ describe("Phase 5: Temporal OKF Router Gate", () => {
 
       assert.equal(res.status, "RESOLVED");
       assert.equal(res.plan.intent, "HISTORICAL_STATE");
-      assert.equal(res.evidence.length, 0, "Must not return current version when historical time point had no record");
+      assert.equal(
+        res.evidence.length,
+        0,
+        "Must not return current version when historical time point had no record"
+      );
       assert.ok(!res.passages.includes("Active 2026 specification."));
     });
 
@@ -432,7 +436,8 @@ describe("Phase 5: Temporal OKF Router Gate", () => {
         valid_from: 2000,
         valid_to: null,
         predecessor_id: c1.id,
-        superseded_reason: "Upgraded from 1 single synchronous pipeline to 4 parallel streaming pipelines",
+        superseded_reason:
+          "Upgraded from 1 single synchronous pipeline to 4 parallel streaming pipelines",
         text: "4 parallel streaming pipelines throughput limit 2,000 req/sec.",
         meta: { source: "Client_Requirements_v2.pdf" },
       });
@@ -565,8 +570,14 @@ describe("Phase 5: Temporal OKF Router Gate", () => {
         query: "What is the ingestion pipeline architecture?",
       });
 
-      assert.ok(res.conflicts.length > 0, "Conflicts should be surfaced when conflicting facts exist at same tier");
-      assert.ok(res.conflicts[0].type.includes("CONFLICT") || res.conflicts[0].reason.includes("Conflicting"));
+      assert.ok(
+        res.conflicts.length > 0,
+        "Conflicts should be surfaced when conflicting facts exist at same tier"
+      );
+      assert.ok(
+        res.conflicts[0].type.includes("CONFLICT") ||
+          res.conflicts[0].reason.includes("Conflicting")
+      );
     });
   });
 
@@ -651,17 +662,23 @@ describe("Phase 5: Temporal OKF Router Gate", () => {
       const projectId = 101;
 
       // Seed project files in SQLite
-      db.prepare(`
+      db.prepare(
+        `
         INSERT INTO copilot_project_files (id, project_id, path, name, status, chunk_count)
         VALUES (1, 101, '/path/notes.txt', 'notes.txt', 'ready', 1)
-      `).run();
+      `
+      ).run();
 
       // Seed standard vector chunk in copilot_chunks
-      db.prepare(`
+      db.prepare(
+        `
         INSERT INTO copilot_chunks (id, file_id, project_id, ord, text, meta, embed, hash, dims, vec, feature_id, lifecycle_status)
         VALUES (1, 1, 101, 0, 'General meeting note: The team talked about pipeline scaling.', '{}', 'text', 'hash1', 4, ?, NULL, 'active')
-      `).run(Buffer.alloc(16));
-      db.prepare(`INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'General meeting note: The team talked about pipeline scaling.')`).run();
+      `
+      ).run(Buffer.alloc(16));
+      db.prepare(
+        `INSERT INTO copilot_chunks_fts (rowid, text) VALUES (1, 'General meeting note: The team talked about pipeline scaling.')`
+      ).run();
 
       // Insert authoritative temporal chunk
       temporalStore.insertTemporalChunk({
@@ -690,7 +707,10 @@ describe("Phase 5: Temporal OKF Router Gate", () => {
       });
 
       assert.ok(res.text.includes("[QUERY INTENT: CURRENT_STATE]"));
-      assert.ok(res.text.indexOf("[QUERY INTENT: CURRENT_STATE]") < res.text.indexOf("General meeting note:"));
+      assert.ok(
+        res.text.indexOf("[QUERY INTENT: CURRENT_STATE]") <
+          res.text.indexOf("General meeting note:")
+      );
       assert.ok(res.temporalRouting != null);
       assert.equal(res.temporalRouting.plan.intent, "CURRENT_STATE");
       assert.ok(res.used.some((u) => u.temporal === true && u.role === "CURRENT"));
@@ -776,7 +796,10 @@ The system processes 2,000 requests per second with high throughput streaming.
       assert.equal(result.summary.total_sections, 1);
       assert.equal(result.summary.new_features, 1);
 
-      const activeChunks = temporalStore.getActiveFeatureChunks(projectId, "feat:ingestion_pipeline");
+      const activeChunks = temporalStore.getActiveFeatureChunks(
+        projectId,
+        "feat:ingestion_pipeline"
+      );
       assert.ok(activeChunks.length >= 1);
     });
 

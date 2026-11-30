@@ -49,7 +49,10 @@ export function mapMediaErrorMessage(err: unknown): string {
   return message ? `Could not start audio input: ${message}` : "Could not start audio input.";
 }
 
-export function useAudioInput({ onTranscript, onError }: UseAudioInputOptions): UseAudioInputReturn {
+export function useAudioInput({
+  onTranscript,
+  onError,
+}: UseAudioInputOptions): UseAudioInputReturn {
   const [status, setStatus] = useState<AudioInputStatus>("idle");
   const [durationSeconds, setDurationSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);

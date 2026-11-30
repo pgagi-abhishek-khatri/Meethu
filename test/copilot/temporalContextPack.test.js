@@ -57,7 +57,8 @@ const chunkV2 = {
   source_doc: "Client_Requirements_v2.pdf",
   section: "System Architecture > Ingestion Layer",
   page: 4,
-  content: "The data ingestion pipeline architecture processes up to 2,000 req/sec over 4 parallel streaming channels.",
+  content:
+    "The data ingestion pipeline architecture processes up to 2,000 req/sec over 4 parallel streaming channels.",
   content_hash: "hash_v2_stream",
   valid_from: "2026-03-01T00:00:00.000Z",
   valid_to: null,
@@ -262,7 +263,9 @@ test("TEST 5: Missing metadata is represented cleanly without fabricating dates 
   });
   // Non-critical warning recorded for missing temporal bounds
   assert.equal(evalReport.status, EVALUATION_STATUS.WARNING);
-  assert.ok(evalReport.issues.some((i) => i.type === CONTEXT_ISSUE_TYPES.MISSING_TEMPORAL_BOUNDARIES));
+  assert.ok(
+    evalReport.issues.some((i) => i.type === CONTEXT_ISSUE_TYPES.MISSING_TEMPORAL_BOUNDARIES)
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -317,7 +320,10 @@ test("TEST 7: Requirements and implementation records remain distinct with expli
     budget: 8000,
   });
 
-  assert.match(assembled.text, /\[AUTHORITATIVE EVIDENCE: (?:CANONICAL SPECIFICATION|AUTHORITATIVE REQUIREMENT)\]/);
+  assert.match(
+    assembled.text,
+    /\[AUTHORITATIVE EVIDENCE: (?:CANONICAL SPECIFICATION|AUTHORITATIVE REQUIREMENT)\]/
+  );
   assert.match(assembled.text, /\[AUTHORITATIVE EVIDENCE: AS-BUILT IMPLEMENTATION RECORD\]/);
   assert.match(assembled.text, /\[REQUIREMENT VS IMPLEMENTATION NOTICE\]/);
   assert.match(assembled.text, /4 parallel streaming channels/);
@@ -347,7 +353,9 @@ test("TEST 8: evaluateContextIntegrity detects stale evidence, contradictions, a
     resolution: { intent: "DIFF_EVOLUTION", evolution: [{ role: "BEFORE", ...chunkV1 }] },
   });
   assert.equal(incompleteEvoEval.status, EVALUATION_STATUS.FAIL);
-  assert.ok(incompleteEvoEval.issues.some((i) => i.type === CONTEXT_ISSUE_TYPES.INCOMPLETE_EVOLUTION_PAIR));
+  assert.ok(
+    incompleteEvoEval.issues.some((i) => i.type === CONTEXT_ISSUE_TYPES.INCOMPLETE_EVOLUTION_PAIR)
+  );
 
   // Duplicate evidence detection
   const dupEval = evaluateContextIntegrity({
@@ -366,7 +374,11 @@ test("TEST 9: Deterministic evaluation metrics benchmark achieves expected accur
   const scenarios = [
     { intent: "CURRENT_STATE", candidates: [chunkV2] },
     { intent: "CURRENT_STATE", candidates: [chunkV2, implementationRecord] },
-    { intent: "HISTORICAL_STATE", candidates: [chunkV1], asOf: Date.parse("2026-01-20T00:00:00.000Z") },
+    {
+      intent: "HISTORICAL_STATE",
+      candidates: [chunkV1],
+      asOf: Date.parse("2026-01-20T00:00:00.000Z"),
+    },
     { intent: "DIFF_EVOLUTION", candidates: [chunkV1, chunkV2] },
     { intent: "CURRENT_STATE", candidates: [chunkV2, conflictingApprovedRecord] },
   ];
@@ -385,7 +397,10 @@ test("TEST 9: Deterministic evaluation metrics benchmark achieves expected accur
     totalDuplicates += assembled.metrics.duplicate_evidence_rate || 0;
     totalProvScore += assembled.metrics.provenance_completeness || 1.0;
 
-    if (assembled.evaluation.status !== EVALUATION_STATUS.FAIL || res.status === RESOLUTION_STATES.CONFLICT_UNRESOLVED) {
+    if (
+      assembled.evaluation.status !== EVALUATION_STATUS.FAIL ||
+      res.status === RESOLUTION_STATES.CONFLICT_UNRESOLVED
+    ) {
       passedIntegrity++;
     }
   }

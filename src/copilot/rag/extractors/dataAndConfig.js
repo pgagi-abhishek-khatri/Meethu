@@ -2,7 +2,13 @@
 // scripts, env var names (never values), feature flags, CI/deploy targets, and component-level dependencies.
 const path = require("path");
 
-function extractFileConfigSignals({ relPath, text, specialKind, componentId = "root", lockfileVersions = new Map() } = {}) {
+function extractFileConfigSignals({
+  relPath,
+  text,
+  specialKind,
+  componentId = "root",
+  lockfileVersions = new Map(),
+} = {}) {
   const res = {
     models: [],
     migrations: [],
@@ -35,7 +41,8 @@ function extractFileConfigSignals({ relPath, text, specialKind, componentId = "r
   }
 
   // SQL CREATE TABLE
-  const sqlTblRe = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+([A-Za-z0-9_."`]+)\s*\(([\s\S]*?)\);/gi;
+  const sqlTblRe =
+    /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+([A-Za-z0-9_."`]+)\s*\(([\s\S]*?)\);/gi;
   let m;
   while ((m = sqlTblRe.exec(text)) !== null) {
     const tableName = m[1].replace(/["`]/g, "");
@@ -45,38 +52,70 @@ function extractFileConfigSignals({ relPath, text, specialKind, componentId = "r
       .filter((l) => l && !/^(?:PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT|--)/i.test(l))
       .slice(0, 12)
       .map((l) => l.split(/\s+/).slice(0, 2).join(" "));
-    res.models.push({ name: tableName, kind: "sql_table", file: relPath, line: text.slice(0, m.index).split("\n").length, fields: cols });
+    res.models.push({
+      name: tableName,
+      kind: "sql_table",
+      file: relPath,
+      line: text.slice(0, m.index).split("\n").length,
+      fields: cols,
+    });
   }
 
   // Prisma models
   if (base.endsWith(".prisma")) {
     const pmRe = /^model\s+([A-Za-z0-9_]+)\s*\{([\s\S]*?)\}/gm;
     while ((m = pmRe.exec(text)) !== null) {
-      const fields = m[2].split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("//") && !l.startsWith("@@")).slice(0, 12);
-      res.models.push({ name: m[1], kind: "prisma_model", file: relPath, line: text.slice(0, m.index).split("\n").length, fields });
+      const fields = m[2]
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("//") && !l.startsWith("@@"))
+        .slice(0, 12);
+      res.models.push({
+        name: m[1],
+        kind: "prisma_model",
+        file: relPath,
+        line: text.slice(0, m.index).split("\n").length,
+        fields,
+      });
     }
   }
 
   // Python SQLAlchemy / Pydantic models
   if (relPath.endsWith(".py")) {
-    const pyModelRe = /^class\s+([A-Za-z0-9_]+)\(([^)]*(?:Base|Model|BaseModel|SQLModel)[^)]*)\):/gm;
+    const pyModelRe =
+      /^class\s+([A-Za-z0-9_]+)\(([^)]*(?:Base|Model|BaseModel|SQLModel)[^)]*)\):/gm;
     while ((m = pyModelRe.exec(text)) !== null) {
       const lineNum = text.slice(0, m.index).split("\n").length;
-      const tbl = /__tablename__\s*=\s*['"]([^'"]+)['"]/.exec(text.slice(m.index, m.index + 400))?.[1];
-      res.models.push({ name: tbl ? `${m[1]} (${tbl})` : m[1], kind: "py_model", file: relPath, line: lineNum, fields: [] });
+      const tbl = /__tablename__\s*=\s*['"]([^'"]+)['"]/.exec(
+        text.slice(m.index, m.index + 400)
+      )?.[1];
+      res.models.push({
+        name: tbl ? `${m[1]} (${tbl})` : m[1],
+        kind: "py_model",
+        file: relPath,
+        line: lineNum,
+        fields: [],
+      });
     }
   }
 
   // Env vars with default check
-  const envAssignRe = /(?:process\.env\.([A-Z0-9_]{2,60})|os\.(?:getenv|environ\.get)\(\s*['"]([A-Z0-9_]{2,60})['"])\s*(\|\||\?\?|,)?/g;
+  const envAssignRe =
+    /(?:process\.env\.([A-Z0-9_]{2,60})|os\.(?:getenv|environ\.get)\(\s*['"]([A-Z0-9_]{2,60})['"])\s*(\|\||\?\?|,)?/g;
   while ((m = envAssignRe.exec(text)) !== null) {
     res.envVars.push({ name: m[1] || m[2], file: relPath, hasDefault: Boolean(m[3]) });
   }
 
   // Feature flags
-  const flagRe = /(?:isFeatureEnabled|hasFeature|featureFlag|useFlag)\(\s*['"]([a-zA-Z0-9_.-]{2,60})['"]/g;
+  const flagRe =
+    /(?:isFeatureEnabled|hasFeature|featureFlag|useFlag)\(\s*['"]([a-zA-Z0-9_.-]{2,60})['"]/g;
   while ((m = flagRe.exec(text)) !== null) {
-    res.featureFlags.push({ name: m[1], file: relPath, line: text.slice(0, m.index).split("\n").length, defaultVal: "unknown" });
+    res.featureFlags.push({
+      name: m[1],
+      file: relPath,
+      line: text.slice(0, m.index).split("\n").length,
+      defaultVal: "unknown",
+    });
   }
 
   // package.json scripts & dependencies
@@ -87,42 +126,90 @@ function extractFileConfigSignals({ relPath, text, specialKind, componentId = "r
       const pkgDir = path.dirname(relPath) === "." ? "." : path.dirname(relPath);
       const isRootManifest = relPath === "package.json" || pkgDir === comp;
       if (isRootManifest && (pkg.description || pkg.name)) {
-        res.projectMeta = { name: String(pkg.name || "").trim(), description: String(pkg.description || "").trim() };
+        res.projectMeta = {
+          name: String(pkg.name || "").trim(),
+          description: String(pkg.description || "").trim(),
+        };
       }
       if (pkg.scripts && typeof pkg.scripts === "object") {
         for (const [k, cmd] of Object.entries(pkg.scripts)) {
-          res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: isRootManifest, name: k, command: String(cmd), file: relPath });
+          res.scripts.push({
+            component: comp,
+            packageRelPath: relPath,
+            isComponentRoot: isRootManifest,
+            name: k,
+            command: String(cmd),
+            file: relPath,
+          });
         }
       }
       const prod = [];
       const dev = [];
-      for (const [dep, ver] of Object.entries(pkg.dependencies || {})) prod.push([dep, lockfileVersions.get(dep) || ver]);
-      for (const [dep, ver] of Object.entries(pkg.devDependencies || {})) dev.push([dep, lockfileVersions.get(dep) || ver]);
-      res.declaredDeps.push({ pkgKey: `${comp}::${relPath}`, component: comp, packageFile: relPath, prod, dev });
+      for (const [dep, ver] of Object.entries(pkg.dependencies || {}))
+        prod.push([dep, lockfileVersions.get(dep) || ver]);
+      for (const [dep, ver] of Object.entries(pkg.devDependencies || {}))
+        dev.push([dep, lockfileVersions.get(dep) || ver]);
+      res.declaredDeps.push({
+        pkgKey: `${comp}::${relPath}`,
+        component: comp,
+        packageFile: relPath,
+        prod,
+        dev,
+      });
     } catch {}
   }
 
-  if (base === "makefile" || base === "dockerfile" || base.startsWith("dockerfile.") || base === "procfile" || base === "docker-compose.yml" || base === "docker-compose.yaml") {
+  if (
+    base === "makefile" ||
+    base === "dockerfile" ||
+    base.startsWith("dockerfile.") ||
+    base === "procfile" ||
+    base === "docker-compose.yml" ||
+    base === "docker-compose.yaml"
+  ) {
     res.deployFiles.push(relPath);
     const comp = componentId || "root";
-    const isRoot = comp === "root" || path.dirname(relPath) === comp || path.dirname(relPath) === ".";
+    const isRoot =
+      comp === "root" || path.dirname(relPath) === comp || path.dirname(relPath) === ".";
     if (base === "makefile") {
       const tgtRe = /^([A-Za-z0-9_.-]+)\s*:(?![=])/gm;
       let tm;
       while ((tm = tgtRe.exec(text)) !== null) {
         if (!tm[1].startsWith(".")) {
-          res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: isRoot, name: `make ${tm[1]}`, command: `make ${tm[1]}`, file: relPath });
+          res.scripts.push({
+            component: comp,
+            packageRelPath: relPath,
+            isComponentRoot: isRoot,
+            name: `make ${tm[1]}`,
+            command: `make ${tm[1]}`,
+            file: relPath,
+          });
         }
       }
     } else if (base === "dockerfile" || base.startsWith("dockerfile.")) {
       const cmdMatch = /^(?:ENTRYPOINT|CMD)\s+(.+)$/im.exec(text);
       if (cmdMatch) {
-        res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: isRoot, name: "docker-entry", command: cmdMatch[1].trim(), file: relPath });
+        res.scripts.push({
+          component: comp,
+          packageRelPath: relPath,
+          isComponentRoot: isRoot,
+          name: "docker-entry",
+          command: cmdMatch[1].trim(),
+          file: relPath,
+        });
       }
     } else if (base === "procfile") {
       for (const pl of text.split("\n")) {
         const pm = /^([A-Za-z0-9_-]+)\s*:\s*(.+)$/.exec(pl.trim());
-        if (pm) res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: isRoot, name: `proc:${pm[1]}`, command: pm[2].trim(), file: relPath });
+        if (pm)
+          res.scripts.push({
+            component: comp,
+            packageRelPath: relPath,
+            isComponentRoot: isRoot,
+            name: `proc:${pm[1]}`,
+            command: pm[2].trim(),
+            file: relPath,
+          });
       }
     }
   }
@@ -137,19 +224,57 @@ function extractFileConfigSignals({ relPath, text, specialKind, componentId = "r
     if (scriptsSec) {
       for (const line of scriptsSec[1].split("\n")) {
         const sm = /^\s*([A-Za-z0-9_.-]+)\s*=\s*["']([^"']+)["']/.exec(line);
-        if (sm) res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: true, name: sm[1], command: sm[2], file: relPath });
+        if (sm)
+          res.scripts.push({
+            component: comp,
+            packageRelPath: relPath,
+            isComponentRoot: true,
+            name: sm[1],
+            command: sm[2],
+            file: relPath,
+          });
       }
     }
-    if (/\[tool\.pytest/i.test(text)) res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: true, name: "pytest", command: "pytest", file: relPath });
+    if (/\[tool\.pytest/i.test(text))
+      res.scripts.push({
+        component: comp,
+        packageRelPath: relPath,
+        isComponentRoot: true,
+        name: "pytest",
+        command: "pytest",
+        file: relPath,
+      });
   } else if (base === "cargo.toml" && specialKind === "config") {
     const comp = componentId || "root";
     if (/\[package\]/.test(text)) {
-      res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: true, name: "cargo test", command: "cargo test", file: relPath });
-      if (/\[\[bin\]\]/.test(text)) res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: true, name: "cargo run", command: "cargo run", file: relPath });
+      res.scripts.push({
+        component: comp,
+        packageRelPath: relPath,
+        isComponentRoot: true,
+        name: "cargo test",
+        command: "cargo test",
+        file: relPath,
+      });
+      if (/\[\[bin\]\]/.test(text))
+        res.scripts.push({
+          component: comp,
+          packageRelPath: relPath,
+          isComponentRoot: true,
+          name: "cargo run",
+          command: "cargo run",
+          file: relPath,
+        });
     }
   } else if (base === "go.mod" && specialKind === "config") {
     const comp = componentId || "root";
-    res.scripts.push({ component: comp, packageRelPath: relPath, isComponentRoot: true, name: "go test", command: "go test ./...", file: relPath });
+    res.scripts.push({
+      component: comp,
+      packageRelPath: relPath,
+      isComponentRoot: true,
+      name: "go test",
+      command: "go test ./...",
+      file: relPath,
+    });
   }
 
   if (/^\.github\/workflows\/.+\.ya?ml$/i.test(relPath)) {
@@ -165,7 +290,12 @@ function extractFileConfigSignals({ relPath, text, specialKind, componentId = "r
   return res;
 }
 
-function extractDataAndConfig({ fileSources = [], cachedSignals = [], lockfileVersions = new Map(), modules = [] } = {}) {
+function extractDataAndConfig({
+  fileSources = [],
+  cachedSignals = [],
+  lockfileVersions = new Map(),
+  modules = [],
+} = {}) {
   const models = [];
   const migrations = [];
   const scripts = [];
@@ -184,7 +314,8 @@ function extractDataAndConfig({ fileSources = [], cachedSignals = [], lockfileVe
       externalUsageCounts.set(pkg, (externalUsageCounts.get(pkg) || 0) + 1);
     }
     for (const ev of mod.structure?.talksTo?.envVars || []) {
-      if (!envVars.has(ev)) envVars.set(ev, { name: ev, files: new Set(), hasDefault: false, documented: false });
+      if (!envVars.has(ev))
+        envVars.set(ev, { name: ev, files: new Set(), hasDefault: false, documented: false });
       envVars.get(ev).files.add(mod.relPath);
     }
   }
@@ -201,7 +332,13 @@ function extractDataAndConfig({ fileSources = [], cachedSignals = [], lockfileVe
     for (const mg of sig.migrations || []) migrations.push(mg);
     for (const sc of sig.scripts || []) scripts.push(sc);
     for (const ev of sig.envVars || []) {
-      if (!envVars.has(ev.name)) envVars.set(ev.name, { name: ev.name, files: new Set(), hasDefault: false, documented: false });
+      if (!envVars.has(ev.name))
+        envVars.set(ev.name, {
+          name: ev.name,
+          files: new Set(),
+          hasDefault: false,
+          documented: false,
+        });
       const rec = envVars.get(ev.name);
       rec.files.add(ev.file);
       if (ev.hasDefault) rec.hasDefault = true;
@@ -210,11 +347,17 @@ function extractDataAndConfig({ fileSources = [], cachedSignals = [], lockfileVe
     for (const cj of sig.ciJobs || []) ciJobs.push(cj);
     for (const df of sig.deployFiles || []) deployFiles.push(df);
     if (sig.projectMeta) {
-      if (!projectMeta.description && sig.projectMeta.description) projectMeta.description = sig.projectMeta.description;
+      if (!projectMeta.description && sig.projectMeta.description)
+        projectMeta.description = sig.projectMeta.description;
       if (!projectMeta.name && sig.projectMeta.name) projectMeta.name = sig.projectMeta.name;
     }
     for (const dd of sig.declaredDeps || []) {
-      const entry = declaredDeps.get(dd.pkgKey) || { component: dd.component, packageFile: dd.packageFile, prod: new Map(), dev: new Map() };
+      const entry = declaredDeps.get(dd.pkgKey) || {
+        component: dd.component,
+        packageFile: dd.packageFile,
+        prod: new Map(),
+        dev: new Map(),
+      };
       for (const [dep, ver] of dd.prod || []) entry.prod.set(dep, lockfileVersions.get(dep) || ver);
       for (const [dep, ver] of dd.dev || []) entry.dev.set(dep, lockfileVersions.get(dep) || ver);
       declaredDeps.set(dd.pkgKey, entry);
@@ -240,13 +383,33 @@ function extractDataAndConfig({ fileSources = [], cachedSignals = [], lockfileVe
   const externalPackages = [];
   for (const deps of declaredDeps.values()) {
     for (const [pkg, ver] of deps.prod.entries()) {
-      externalPackages.push({ component: deps.component, packageFile: deps.packageFile, name: pkg, version: ver, kind: "prod", sites: externalUsageCounts.get(pkg) || 0 });
+      externalPackages.push({
+        component: deps.component,
+        packageFile: deps.packageFile,
+        name: pkg,
+        version: ver,
+        kind: "prod",
+        sites: externalUsageCounts.get(pkg) || 0,
+      });
     }
     for (const [pkg, ver] of deps.dev.entries()) {
-      externalPackages.push({ component: deps.component, packageFile: deps.packageFile, name: pkg, version: ver, kind: "dev", sites: externalUsageCounts.get(pkg) || 0 });
+      externalPackages.push({
+        component: deps.component,
+        packageFile: deps.packageFile,
+        name: pkg,
+        version: ver,
+        kind: "dev",
+        sites: externalUsageCounts.get(pkg) || 0,
+      });
     }
   }
-  externalPackages.sort((a, b) => (a.kind !== b.kind ? (a.kind === "prod" ? -1 : 1) : b.sites - a.sites || a.name.localeCompare(b.name)));
+  externalPackages.sort((a, b) =>
+    a.kind !== b.kind
+      ? a.kind === "prod"
+        ? -1
+        : 1
+      : b.sites - a.sites || a.name.localeCompare(b.name)
+  );
 
   // Collapse identical scripts across sibling sub-packages (e.g., 12 expo-module packages)
   const scriptGroups = new Map();

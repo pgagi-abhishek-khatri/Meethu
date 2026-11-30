@@ -17,35 +17,30 @@ const docBasename = (p: string) => {
   return parts[parts.length - 1] || p;
 };
 
-const LANE_LABEL: Record<string, string> = { docs: "Docs", meetings: "Meetings", code: "Code", okf: "OKF" };
+const LANE_LABEL: Record<string, string> = {
+  docs: "Docs",
+  meetings: "Meetings",
+  code: "Code",
+  okf: "OKF",
+};
 const SUFFICIENCY_LABEL: Record<string, string> = {
   enough: "The sources covered the question",
   thin: "The sources only partly covered it (thin)",
   none: "The sources did not cover it",
 };
 
-// Which places an answer came from, as small badges.
-function GroundingBadges({ grounding }: { grounding: NonNullable<CardData["grounding"]> }) {
-  const used = Object.entries(grounding.lanes).filter(([, on]) => on);
-  if (!used.length) return null;
-  return (
-    <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Places this answer came from">
-      {used.map(([lane]) => (
-        <li
-          key={lane}
-          className="rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-300"
-        >
-          {LANE_LABEL[lane] ?? lane}
-        </li>
-      ))}
-    </ul>
-  );
+interface DocRef {
+  name: string;
+  fileId?: number;
+  page?: number | null;
+  where?: string;
+  snippet?: string;
 }
 
-// "Evidence & trace": what was searched, how well it covered the question, and which passage each bullet used.
-function EvidenceDrawer({ card }: { card: CardData }) {
+// "Evidence & trace": where it searched, what it read (documents, code, web) and which passage each bullet used.
+// The only place sources are shown: plain grey rows, a document opens on click.
+function EvidenceDrawer({ card, docRefs }: { card: CardData; docRefs: DocRef[] }) {
   const g = card.grounding;
-  if (!g) return null;
   const bullets = (card.body ?? "")
     .split("\n")
     .map((l) => l.trim())
@@ -53,37 +48,109 @@ function EvidenceDrawer({ card }: { card: CardData }) {
   const tagged = (card.bulletSources ?? [])
     .map((tags, i) => ({ i, tags, text: (bullets[i]?.slice(2) ?? "").replace(/\*\*/g, "") }))
     .filter((b) => b.tags.length);
+  const codeRead = g?.code?.read ?? [];
+  const codeFiles = new Set(codeRead.map((c) => c.file));
+  const docs = docRefs.filter((r) => !codeFiles.has(r.name));
+  const heading = "text-[10px] uppercase tracking-wide text-slate-500";
   return (
-    <div className="mt-1.5 space-y-1.5 rounded-md bg-black/25 p-2 text-[11px] text-slate-400">
-      <div>
-        <span className="text-slate-500">Searched: </span>
-        {Object.entries(g.lanes)
-          .filter(([, on]) => on)
-          .map(([lane]) => LANE_LABEL[lane] ?? lane)
-          .join(", ") || "nothing"}
-        <span className="text-slate-500"> · route {g.route}</span>
-      </div>
-      <div>{SUFFICIENCY_LABEL[g.sufficiency] ?? g.sufficiency}</div>
-      {g.crag.retried && (
+    <div className="mt-1.5 space-y-2 rounded-md bg-black/25 p-2 text-[11px] text-slate-400">
+      {g && (
         <div>
-          Second search ran with other wordings
-          {g.crag.adopted ? " and its result was used." : "; it found nothing better."}
+          {g.question && (
+            <div className="mb-1 text-slate-300">
+              <span className="text-slate-500">Question: </span>
+              {g.question}
+            </div>
+          )}
+          <span className="text-slate-500">Searched: </span>
+          {Object.entries(g.lanes)
+            .filter(([, on]) => on)
+            .map(([lane]) => LANE_LABEL[lane] ?? lane)
+            .join(", ") || "nothing"}
+          <span className="text-slate-500"> · route {g.route}</span>
+          <div>{SUFFICIENCY_LABEL[g.sufficiency] ?? g.sufficiency}</div>
+          {g.crag.retried && (
+            <div>
+              Second search ran with other wordings
+              {g.crag.adopted ? " and its result was used." : "; it found nothing better."}
+            </div>
+          )}
         </div>
       )}
-      {g.files.length > 0 && (
-        <ul className="space-y-0.5">
-          {g.files.map((f) => (
-            <li key={f} className="truncate text-sky-300">
-              {docBasename(f)}
-            </li>
-          ))}
-        </ul>
+      {docs.length > 0 && (
+        <div>
+          <div className={heading}>Documents</div>
+          <ul className="space-y-0.5">
+            {docs.map((ref, i) => (
+              <li key={`${ref.name}-${ref.page ?? ref.where ?? i}`}>
+                <button
+                  type="button"
+                  title={ref.snippet || `Open ${ref.name}`}
+                  onClick={() =>
+                    void window.copilot?.openReference?.({
+                      fileId: ref.fileId,
+                      name: ref.name,
+                      page: ref.page ?? null,
+                      where: ref.where ?? null,
+                      snippet: ref.snippet ?? null,
+                    })
+                  }
+                  className="flex max-w-full items-center gap-1 truncate text-start text-slate-300 hover:underline"
+                >
+                  <FileText size={11} className="shrink-0 text-slate-500" />
+                  <span className="truncate">
+                    {docBasename(ref.name)}
+                    {ref.page != null ? ` · p.${ref.page}` : ref.where ? ` · ${ref.where}` : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(codeRead.length > 0 || g?.code?.commits) && (
+        <div>
+          <div className={heading}>Code read</div>
+          <ul className="space-y-0.5">
+            {g?.code?.commits && <li className="text-slate-300">Recent commits (git log)</li>}
+            {codeRead.map((c) => (
+              <li
+                key={`${c.repo}:${c.file}:${c.lines}`}
+                className="truncate font-mono text-slate-300"
+              >
+                {c.file} <span className="text-slate-500">{c.lines}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!!card.sources?.length && (
+        <div>
+          <div className={heading}>Web</div>
+          <ul className="space-y-0.5">
+            {card.sources.slice(0, 5).map((src, i) => (
+              <li key={src.url + i} className="truncate">
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={src.snippet || src.url}
+                  className="text-slate-300 hover:underline"
+                >
+                  {src.title || host(src.url)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {tagged.length > 0 && (
         <ul className="space-y-0.5 border-t border-white/10 pt-1.5">
           {tagged.map((b) => (
             <li key={b.i}>
-              <span className="text-slate-500">“{b.text.length > 60 ? `${b.text.slice(0, 60)}…` : b.text}” </span>
+              <span className="text-slate-500">
+                “{b.text.length > 60 ? `${b.text.slice(0, 60)}…` : b.text}”{" "}
+              </span>
               {b.tags.map((t) => (
                 <span key={t} className="me-1 rounded bg-white/[0.06] px-1 text-slate-300">
                   {t} · {card.passageRefs?.[t] ?? "passage"}
@@ -103,21 +170,9 @@ interface Props {
   onDeeper: () => void; // ask again on the high-effort model and its tools
   onFeedback: (value: "down" | null) => void; // "not helpful" (or undo)
   onDismissCard?: () => void; // skip/hide card for now
-  onSkipFollowups?: () => void; // skip follow-up questions
-  onSkipGaps?: () => void; // skip gap questions
 }
 
-export default function Card({
-  card,
-  onAsk,
-  onDeeper,
-  onFeedback,
-  onDismissCard,
-  onSkipFollowups,
-  onSkipGaps,
-}: Props) {
-  const [openSource, setOpenSource] = useState<number | null>(null);
-  const [showAllRefs, setShowAllRefs] = useState(false);
+export default function Card({ card, onAsk, onDeeper, onFeedback, onDismissCard }: Props) {
   const [showEvidence, setShowEvidence] = useState(false);
   const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,6 +197,8 @@ export default function Card({
     copyTimer.current = setTimeout(() => setCopied(null), 1500);
   };
   const working = card.status === "queued" || card.status === "searching";
+  // The recap comes after the meeting: there is nobody left to ask, so no gap questions or "look closer".
+  const isRecap = card.label === "Meeting recap";
 
   const docRefs: {
     name: string;
@@ -178,7 +235,28 @@ export default function Card({
       }
     }
   }
-  const visibleDocRefs = showAllRefs ? docRefs : docRefs.slice(0, 1);
+
+  if (card.status === "skipped") {
+    return (
+      <article className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-1.5 text-[12px] text-slate-500">
+        <span className="min-w-0 flex-1 truncate" title={card.focus}>
+          Skipped
+          {card.title || card.focus
+            ? ` “${(card.title || card.focus || "").slice(0, 60)}”`
+            : ""}: {card.skipReason}
+        </span>
+        {card.focus && (
+          <button
+            type="button"
+            onClick={() => onAsk(card.focus as string)}
+            className="shrink-0 text-slate-400 hover:text-emerald-300"
+          >
+            Answer anyway
+          </button>
+        )}
+      </article>
+    );
+  }
 
   return (
     <article
@@ -193,6 +271,14 @@ export default function Card({
       )}
       <h3 className="font-semibold text-slate-50">
         {card.title || (working ? card.focus : "")}
+        {card.updated && (
+          <span
+            title="Redone: the speaker finished or corrected the question after a pause"
+            className="ms-2 rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-slate-300"
+          >
+            Updated
+          </span>
+        )}
         {card.status === "done" && card.confidence === "low" && (
           <span className="ms-2 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-300">
             Unsure
@@ -219,179 +305,32 @@ export default function Card({
         <Loader2 size={14} className="mt-2 animate-spin text-slate-500" />
       )}
 
-      {(docRefs.length > 0 || !!card.sources?.length) && (
-        <ul className="mt-2 flex flex-wrap items-center gap-1.5">
-          {visibleDocRefs.map((ref, i) => (
-            <li key={`${ref.name}-${ref.page ?? ref.where ?? i}`}>
-              <button
-                type="button"
-                title={
-                  ref.snippet
-                    ? `${ref.name}${ref.where ? ` (${ref.where})` : ""}\n${ref.snippet}`
-                    : `Open ${ref.name} in desktop app`
-                }
-                onClick={() =>
-                  void window.copilot?.openReference?.({
-                    fileId: ref.fileId,
-                    name: ref.name,
-                    page: ref.page ?? null,
-                    where: ref.where ?? null,
-                    snippet: ref.snippet ?? null,
-                  })
-                }
-                className="inline-flex items-center gap-1 rounded-md border border-sky-400/20 bg-sky-400/10 px-1.5 py-0.5 text-[11px] font-medium text-sky-300 transition-colors hover:border-sky-400/40 hover:bg-sky-400/20"
-              >
-                <FileText size={11} className="shrink-0 text-sky-400" />
-                <span className="max-w-[180px] truncate">
-                  From: {docBasename(ref.name)}
-                  {ref.page != null ? ` · p.${ref.page}` : ref.where ? ` · ${ref.where}` : ""}
-                </span>
-              </button>
-            </li>
-          ))}
-          {docRefs.length > 1 && (
-            <li>
-              <button
-                type="button"
-                onClick={() => setShowAllRefs((v) => !v)}
-                className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-sky-300 hover:bg-white/10"
-              >
-                {showAllRefs ? "less" : `+${docRefs.length - 1} more`}
-              </button>
-            </li>
-          )}
-          {card.sources?.slice(0, 3).map((s, i) => (
-            <li key={s.url + i}>
-              <button
-                type="button"
-                title={s.snippet || s.url}
-                onClick={() => setOpenSource(openSource === i ? null : i)}
-                className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-sky-300 hover:bg-white/10"
-              >
-                {host(s.url)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {openSource != null && card.sources?.[openSource] && (
-        <div className="mt-1.5 rounded-md bg-black/25 p-2 text-[11px] text-slate-400">
-          <a
-            href={card.sources[openSource].url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sky-300 underline"
-          >
-            {card.sources[openSource].title || card.sources[openSource].url}
-          </a>
-        </div>
-      )}
+      {card.status === "done" &&
+        (!!card.grounding || docRefs.length > 0 || !!card.sources?.length) && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowEvidence((v) => !v)}
+              aria-expanded={showEvidence}
+              className="mt-1.5 flex items-center gap-0.5 text-[11px] text-slate-500 hover:text-emerald-300"
+            >
+              <span>Evidence & trace</span>
+              <ChevronRight size={11} className={showEvidence ? "rotate-90" : ""} />
+            </button>
+            {showEvidence && <EvidenceDrawer card={card} docRefs={docRefs} />}
+          </>
+        )}
 
-      {card.status === "done" && card.grounding && (
-        <>
-          <GroundingBadges grounding={card.grounding} />
-          <button
-            type="button"
-            onClick={() => setShowEvidence((v) => !v)}
-            aria-expanded={showEvidence}
-            className="mt-1 flex items-center gap-0.5 text-[11px] text-slate-500 hover:text-emerald-300"
-          >
-            <span>{showEvidence ? "Hide evidence & trace" : "Evidence & trace"}</span>
-            <ChevronRight size={11} className={showEvidence ? "rotate-90" : ""} />
-          </button>
-          {showEvidence && <EvidenceDrawer card={card} />}
-        </>
-      )}
-
-      {card.status === "done" && card.need && !card.deep && !card.deepened && (
+      {card.status === "done" && !isRecap && card.need && !card.deep && !card.deepened && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-amber-400/20 bg-amber-400/10 px-2 py-1 text-[11px] text-amber-200">
           <span>Needs a closer look: {card.need.reason}</span>
-          <button type="button" onClick={onDeeper} className="shrink-0 font-medium text-amber-100 underline">
-            Look closer
-          </button>
-        </div>
-      )}
-
-      {card.status === "done" && !card.skippedFollowups && !!card.followups?.length && (
-        <div className="mt-2 flex flex-col gap-1">
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span>Suggested follow-ups</span>
-            {onSkipFollowups && (
-              <button type="button" onClick={onSkipFollowups} className="hover:text-slate-300">
-                Skip for now
-              </button>
-            )}
-          </div>
-          {card.followups.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => onAsk(q)}
-              className="rounded-lg border border-white/10 px-2 py-1 text-start text-[12px] text-slate-300 hover:border-emerald-400/50 hover:text-emerald-200"
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-      )}
-      {card.status === "done" && !card.skippedGaps && !!card.gaps?.length && (
-        <div className="mt-2 flex flex-col gap-1">
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span>Ask them</span>
-            {onSkipGaps && (
-              <button type="button" onClick={onSkipGaps} className="hover:text-slate-300">
-                Skip for now
-              </button>
-            )}
-          </div>
-          {card.gaps.map((q) => (
-            <button
-              key={q}
-              type="button"
-              title="Tap to copy"
-              onClick={() => void copyGap(q)}
-              className="rounded-lg border border-white/10 px-2 py-1 text-start text-[12px] text-slate-300 hover:border-emerald-400/50 hover:text-emerald-200"
-            >
-              {q}
-              {copied?.text === q && (
-                <span className="ms-2 text-[11px] text-slate-500">
-                  {copied.ok ? "Copied" : "Copy failed"}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-      {card.status === "done" && !card.deep && !card.deepened && !card.label && (
-        <div className="mt-2 flex items-center gap-3 text-[11px]">
           <button
             type="button"
             onClick={onDeeper}
-            className="flex items-center gap-0.5 text-slate-500 hover:text-emerald-300"
+            className="shrink-0 font-medium text-amber-100 underline"
           >
-            <span>Rerun with high effort</span>
-            <ChevronRight size={11} />
+            Look closer
           </button>
-          {/* {onDismissCard && (
-            <button
-              type="button"
-              onClick={onDismissCard}
-              title="Hide this card for now"
-              className="text-slate-500 hover:text-slate-300"
-            >
-              Skip for now
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onFeedback(card.feedback === "down" ? null : "down")}
-            title="This card was not needed or not relevant: the copilot will make fewer like it"
-            className={
-              card.feedback === "down" ? "text-rose-300" : "text-slate-500 hover:text-rose-300"
-            }
-          >
-            {card.feedback === "down" ? "Marked not helpful · undo" : "Not helpful"}
-          </button> */}
         </div>
       )}
     </article>

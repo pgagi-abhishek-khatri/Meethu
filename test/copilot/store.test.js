@@ -161,7 +161,12 @@ test(
       assert.equal(legacyList[0].name, "shared-legacy");
 
       // Re-upserting the global row keeps its id stable instead of replacing it.
-      const globalUpdated = store.codeRepos.upsert("/repos/shared", "shared-v2", { codeModules: 3 }, null);
+      const globalUpdated = store.codeRepos.upsert(
+        "/repos/shared",
+        "shared-v2",
+        { codeModules: 3 },
+        null
+      );
       assert.equal(globalUpdated.id, 7);
       assert.equal(globalUpdated.projectId, null);
       assert.equal(globalUpdated.name, "shared-v2");
@@ -179,7 +184,12 @@ test(
       assert.equal(r2.projectId, p2);
 
       // Re-upserting within Project 1 preserves r1.id and does not overwrite r2.
-      const r1Updated = store.codeRepos.upsert("/repos/shared", "shared-renamed", { codeModules: 5 }, p1);
+      const r1Updated = store.codeRepos.upsert(
+        "/repos/shared",
+        "shared-renamed",
+        { codeModules: 5 },
+        p1
+      );
       assert.equal(r1Updated.id, r1.id);
       assert.equal(store.codeRepos.list(p2).find((r) => r.id === r2.id).name, "shared");
 

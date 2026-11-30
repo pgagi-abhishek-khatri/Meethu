@@ -41,7 +41,10 @@ describe("OKF Local Git Registry Integration (Vectorless)", () => {
       assert(res.matched, "Should resolve active branch through ALS");
       assert.strictEqual(res.type, "git_entity");
       assert.strictEqual(res.provenance.source, "gitRegistry");
-      assert(res.latency_ms < 10, `ALS local git lookup took ${res.latency_ms}ms (expected < 10ms)`);
+      assert(
+        res.latency_ms < 10,
+        `ALS local git lookup took ${res.latency_ms}ms (expected < 10ms)`
+      );
     });
   });
 });
@@ -54,7 +57,11 @@ refreshTest("getGitRegistry(refresh) sees a commit made after it was cached", ()
   const { execFileSync } = require("node:child_process");
   const { getGitRegistry } = require("../../src/copilot/core/okf/gitRegistry");
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "reg-"));
-  const g = (...a) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], { cwd: d, stdio: "ignore" });
+  const g = (...a) =>
+    execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], {
+      cwd: d,
+      stdio: "ignore",
+    });
   g("init", "-q");
   fs.writeFileSync(path.join(d, "a"), "1");
   g("add", ".");
@@ -68,33 +75,50 @@ refreshTest("getGitRegistry(refresh) sees a commit made after it was cached", ()
 });
 
 const { test: t6g } = require("node:test");
-t6g("lookup: a commit is found by any 7-40 character prefix of its hash, and an unknown hash is not", () => {
-  const fs = require("node:fs");
-  const os = require("node:os");
-  const path = require("node:path");
-  const { execFileSync } = require("node:child_process");
-  const { GitRegistry } = require("../../src/copilot/core/okf/gitRegistry");
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), "regsha-"));
-  const g = (...a) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], { cwd: d, encoding: "utf8" });
-  g("init", "-q", "-b", "main");
-  fs.writeFileSync(path.join(d, "a"), "1");
-  g("add", ".");
-  g("commit", "-qm", "first change");
-  const full = g("rev-parse", "HEAD").trim();
-  const reg = new GitRegistry({ cwd: d });
-  for (const len of [7, 8, 10, 12, 40]) {
-    const res = reg.lookup(`look at commit ${full.slice(0, len)}`);
-    assert.equal(res.matched, true, `prefix length ${len}`);
-    assert.equal(res.data.fullSha, full);
+t6g(
+  "lookup: a commit is found by any 7-40 character prefix of its hash, and an unknown hash is not",
+  () => {
+    const fs = require("node:fs");
+    const os = require("node:os");
+    const path = require("node:path");
+    const { execFileSync } = require("node:child_process");
+    const { GitRegistry } = require("../../src/copilot/core/okf/gitRegistry");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "regsha-"));
+    const g = (...a) =>
+      execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], {
+        cwd: d,
+        encoding: "utf8",
+      });
+    g("init", "-q", "-b", "main");
+    fs.writeFileSync(path.join(d, "a"), "1");
+    g("add", ".");
+    g("commit", "-qm", "first change");
+    const full = g("rev-parse", "HEAD").trim();
+    const reg = new GitRegistry({ cwd: d });
+    for (const len of [7, 8, 10, 12, 40]) {
+      const res = reg.lookup(`look at commit ${full.slice(0, len)}`);
+      assert.equal(res.matched, true, `prefix length ${len}`);
+      assert.equal(res.data.fullSha, full);
+    }
+    assert.equal(reg.lookup("commit deadbeefdeadbeef").matched, false);
+    assert.equal(
+      reg.lookup("the number 1234567 appears").matched,
+      false,
+      "digits that are not a known commit"
+    );
   }
-  assert.equal(reg.lookup("commit deadbeefdeadbeef").matched, false);
-  assert.equal(reg.lookup("the number 1234567 appears").matched, false, "digits that are not a known commit");
-});
+);
 
 t6g("lookup: natural ways of asking for the current branch are recognised", () => {
   const { GitRegistry } = require("../../src/copilot/core/okf/gitRegistry");
   const reg = new GitRegistry({ cwd: process.cwd() });
-  for (const q of ["which branch are we on", "what branch is this", "what branch is checked out", "current branch", "active branch"]) {
+  for (const q of [
+    "which branch are we on",
+    "what branch is this",
+    "what branch is checked out",
+    "current branch",
+    "active branch",
+  ]) {
     const res = reg.lookup(q);
     assert.equal(res.type, "active_branch", q);
   }

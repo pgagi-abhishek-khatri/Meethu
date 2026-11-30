@@ -3,11 +3,14 @@ const assert = require("node:assert/strict");
 const { buildSystemPrompt } = require("../../src/copilot/prompts/main");
 const { parseAnswer } = require("../../src/copilot/core/answer/parseAnswer");
 
-const bulletLimits = (p) => [...p.matchAll(/<point, at most (\d+) words>/g)].map((m) => Number(m[1]));
+const bulletLimits = (p) =>
+  [...p.matchAll(/<point, at most (\d+) words>/g)].map((m) => Number(m[1]));
 
 test("one bullet word limit per mode, and the format template carries it", () => {
   const limit = (o) => new Set(bulletLimits(buildSystemPrompt(o)));
-  assert.deepEqual([...limit({ deliverable: "quick_answer" })], [14]);
+  assert.deepEqual([...limit({ deliverable: "quick_answer" })], [18]);
+  assert.deepEqual([...limit({ deliverable: "explanation" })], [22]);
+  assert.deepEqual([...limit({ deliverable: "plan" })], [24]);
   assert.deepEqual([...limit({ deliverable: "talking_points" })], [10]);
   assert.deepEqual([...limit({ deliverable: "closing" })], [18]);
   assert.deepEqual([...limit({ deliverable: "summary" })], [12]);
@@ -42,13 +45,17 @@ test("NEED alone (a repo card, no numbered passages) asks for the line but not f
 });
 
 test("parseAnswer: [S#] tags leave the body and come back per bullet", () => {
-  const a = parseAnswer("TITLE: Refunds\nCONFIDENCE: high\n- Refunds within **14 days**. [S2]\n- Gold costs **$99**. [S1][S3]\n- No tag here.");
+  const a = parseAnswer(
+    "TITLE: Refunds\nCONFIDENCE: high\n- Refunds within **14 days**. [S2]\n- Gold costs **$99**. [S1][S3]\n- No tag here."
+  );
   assert.equal(a.body, "- Refunds within **14 days**.\n- Gold costs **$99**.\n- No tag here.");
   assert.deepEqual(a.bulletSources, [["S2"], ["S1", "S3"], []]);
 });
 
 test("parseAnswer: a NEED: deep(...) line is parsed and hidden from the body", () => {
-  const a = parseAnswer("TITLE: Limits\nCONFIDENCE: low\n- The card does not cover the limit.\nNEED: deep(refund amount validation in payments.ts)");
+  const a = parseAnswer(
+    "TITLE: Limits\nCONFIDENCE: low\n- The card does not cover the limit.\nNEED: deep(refund amount validation in payments.ts)"
+  );
   assert.deepEqual(a.need, { kind: "deep", reason: "refund amount validation in payments.ts" });
   assert.equal(a.body, "- The card does not cover the limit.");
 });

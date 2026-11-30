@@ -55,7 +55,8 @@ test("Test 3: Query requiring both canonical OKF and broader RAG knowledge -> mi
   const router = createOkfRouter();
 
   const res = router.classifyQuery({
-    query: "What is the official copilot architecture in OKF-0002, and what did we discuss about rolling it out?",
+    query:
+      "What is the official copilot architecture in OKF-0002, and what did we discuss about rolling it out?",
     spec: { project: true },
     registry: reg,
   });
@@ -192,7 +193,10 @@ test("Test 11: Mixed retrieval context sizing respects character budget", async 
     budget,
   });
 
-  assert.ok(passages.length <= budget + 20, `Passages length ${passages.length} exceeded budget ${budget}`);
+  assert.ok(
+    passages.length <= budget + 20,
+    `Passages length ${passages.length} exceeded budget ${budget}`
+  );
 });
 
 test("Test 12: Router execution latency is < 5ms", async () => {
@@ -213,7 +217,10 @@ test("Test 12: Router execution latency is < 5ms", async () => {
 test("assemblePassages: direct and local_vectorless keep whatever the document search found", () => {
   const router = createOkfRouter({ registry: null });
   for (const route of ["direct", "local_vectorless"]) {
-    assert.equal(router.assemblePassages({ route, ragText: "[plans.md]\nRefunds in 14 days.", budget: 2000 }), "[plans.md]\nRefunds in 14 days.");
+    assert.equal(
+      router.assemblePassages({ route, ragText: "[plans.md]\nRefunds in 14 days.", budget: 2000 }),
+      "[plans.md]\nRefunds in 14 days."
+    );
     assert.equal(router.assemblePassages({ route, okfDoc: null, ragText: "", budget: 2000 }), "");
   }
 });

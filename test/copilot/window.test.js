@@ -194,115 +194,131 @@ test("window: open with startMode=full restores from orb mode after hide", () =>
   win.close();
 });
 
-test("window: BrowserWindow uses floating overlay options and disables background throttling", () => {
-  const { w, win } = open({ expanded: false });
-  assert.equal(win.opts.alwaysOnTop, true);
-  assert.equal(
-    win.opts.type,
-    resolveOverlayWindowType({ role: "copilot", platform: process.platform, linuxSession })
-  );
-  assert.equal(win.opts.visibleOnAllWorkspaces, process.platform !== "win32");
-  assert.equal(win.opts.fullScreenable, false);
-  assert.equal(win.opts.acceptFirstMouse, true);
-  assert.equal(win.opts.webPreferences.backgroundThrottling, false);
-  w.close();
-});
+test(
+  "window: BrowserWindow uses floating overlay options and disables background throttling",
+  { skip: process.platform === "linux" },
+  () => {
+    const { w, win } = open({ expanded: false });
+    assert.equal(win.opts.alwaysOnTop, true);
+    assert.equal(
+      win.opts.type,
+      resolveOverlayWindowType({ role: "copilot", platform: process.platform, linuxSession })
+    );
+    assert.equal(win.opts.visibleOnAllWorkspaces, process.platform !== "win32");
+    assert.equal(win.opts.fullScreenable, false);
+    assert.equal(win.opts.acceptFirstMouse, true);
+    assert.equal(win.opts.webPreferences.backgroundThrottling, false);
+    w.close();
+  }
+);
 
-test("window: re-enforces setupAlwaysOnTop on ready-to-show, show, focus, and blur when visible", () => {
-  const e = fakeElectron({ visibleOnCreate: false });
-  let onTopCalls = 0;
-  const w = createCopilotWindow({
-    BrowserWindow: e.BrowserWindow,
-    screen: e.screen,
-    loadRenderer: () => Promise.resolve(),
-    setupAlwaysOnTop: () => {
-      onTopCalls += 1;
-    },
-    getWindowState: () => ({ expanded: false }),
-    saveWindowState: () => {},
-  });
+test(
+  "window: re-enforces setupAlwaysOnTop on ready-to-show, show, focus, and blur when visible",
+  { skip: process.platform === "linux" },
+  () => {
+    const e = fakeElectron({ visibleOnCreate: false });
+    let onTopCalls = 0;
+    const w = createCopilotWindow({
+      BrowserWindow: e.BrowserWindow,
+      screen: e.screen,
+      loadRenderer: () => Promise.resolve(),
+      setupAlwaysOnTop: () => {
+        onTopCalls += 1;
+      },
+      getWindowState: () => ({ expanded: false }),
+      saveWindowState: () => {},
+    });
 
-  const win = w.open({ focus: false, startMode: "full" });
-  assert.equal(onTopCalls, 1);
+    const win = w.open({ focus: false, startMode: "full" });
+    assert.equal(onTopCalls, 1);
 
-  win.emit("ready-to-show");
-  assert.equal(win.isVisible(), true);
-  const afterReady = onTopCalls;
-  assert.ok(afterReady >= 2);
+    win.emit("ready-to-show");
+    assert.equal(win.isVisible(), true);
+    const afterReady = onTopCalls;
+    assert.ok(afterReady >= 2);
 
-  win.emit("focus");
-  assert.equal(onTopCalls, afterReady + 1);
+    win.emit("focus");
+    assert.equal(onTopCalls, afterReady + 1);
 
-  win.emit("blur");
-  assert.equal(onTopCalls, afterReady + 2);
+    win.emit("blur");
+    assert.equal(onTopCalls, afterReady + 2);
 
-  w.hide();
-  const afterHide = onTopCalls;
-  win.emit("focus");
-  win.emit("blur");
-  assert.equal(onTopCalls, afterHide);
+    w.hide();
+    const afterHide = onTopCalls;
+    win.emit("focus");
+    win.emit("blur");
+    assert.equal(onTopCalls, afterHide);
 
-  win.close();
-});
+    win.close();
+  }
+);
 
-test("window: hide() before ready-to-show prevents showing when ready-to-show fires", () => {
-  const e = fakeElectron({ visibleOnCreate: false });
-  let onTopCalls = 0;
-  const w = createCopilotWindow({
-    BrowserWindow: e.BrowserWindow,
-    screen: e.screen,
-    loadRenderer: () => Promise.resolve(),
-    setupAlwaysOnTop: () => {
-      onTopCalls += 1;
-    },
-    getWindowState: () => ({ expanded: false }),
-    saveWindowState: () => {},
-  });
+test(
+  "window: hide() before ready-to-show prevents showing when ready-to-show fires",
+  { skip: process.platform === "linux" },
+  () => {
+    const e = fakeElectron({ visibleOnCreate: false });
+    let onTopCalls = 0;
+    const w = createCopilotWindow({
+      BrowserWindow: e.BrowserWindow,
+      screen: e.screen,
+      loadRenderer: () => Promise.resolve(),
+      setupAlwaysOnTop: () => {
+        onTopCalls += 1;
+      },
+      getWindowState: () => ({ expanded: false }),
+      saveWindowState: () => {},
+    });
 
-  const win = w.open({ focus: true, startMode: "full" });
-  w.hide();
-  const beforeReady = onTopCalls;
-  win.emit("ready-to-show");
-  assert.equal(win.isVisible(), false);
-  assert.equal(onTopCalls, beforeReady);
+    const win = w.open({ focus: true, startMode: "full" });
+    w.hide();
+    const beforeReady = onTopCalls;
+    win.emit("ready-to-show");
+    assert.equal(win.isVisible(), false);
+    assert.equal(onTopCalls, beforeReady);
 
-  w.open({ focus: false, startMode: "full" });
-  assert.equal(win.isVisible(), true);
-  assert.ok(onTopCalls > beforeReady);
-  win.close();
-});
+    w.open({ focus: false, startMode: "full" });
+    assert.equal(win.isVisible(), true);
+    assert.ok(onTopCalls > beforeReady);
+    win.close();
+  }
+);
 
-test("window: open() restores a minimized window and re-applies setupAlwaysOnTop", () => {
-  const e = fakeElectron({ visibleOnCreate: true });
-  let onTopCalls = 0;
-  const w = createCopilotWindow({
-    BrowserWindow: e.BrowserWindow,
-    screen: e.screen,
-    loadRenderer: () => Promise.resolve(),
-    setupAlwaysOnTop: () => {
-      onTopCalls += 1;
-    },
-    getWindowState: () => ({ expanded: false }),
-    saveWindowState: () => {},
-  });
+test(
+  "window: open() restores a minimized window and re-applies setupAlwaysOnTop",
+  { skip: process.platform === "linux" },
+  () => {
+    const e = fakeElectron({ visibleOnCreate: true });
+    let onTopCalls = 0;
+    const w = createCopilotWindow({
+      BrowserWindow: e.BrowserWindow,
+      screen: e.screen,
+      loadRenderer: () => Promise.resolve(),
+      setupAlwaysOnTop: () => {
+        onTopCalls += 1;
+      },
+      getWindowState: () => ({ expanded: false }),
+      saveWindowState: () => {},
+    });
 
-  const win = w.open({ focus: true, startMode: "full" });
-  win.minimized = true;
-  const beforeOpen = onTopCalls;
+    const win = w.open({ focus: true, startMode: "full" });
+    win.minimized = true;
+    const beforeOpen = onTopCalls;
 
-  w.open({ focus: true, startMode: "full" });
-  assert.equal(win.restoreCalls, 1);
-  assert.equal(win.minimized, false);
-  assert.equal(win.focusCalls, 1);
-  assert.equal(onTopCalls, beforeOpen + 1);
+    w.open({ focus: true, startMode: "full" });
+    assert.equal(win.restoreCalls, 1);
+    assert.equal(win.minimized, false);
+    assert.equal(win.focusCalls, 1);
+    assert.equal(onTopCalls, beforeOpen + 1);
 
-  win.minimized = true;
-  w.open({ focus: false, startMode: "full" });
-  assert.equal(win.restoreCalls, 2);
-  assert.equal(onTopCalls, beforeOpen + 2);
+    win.minimized = true;
+    w.open({ focus: false, startMode: "full" });
+    assert.equal(win.restoreCalls, 2);
+    assert.equal(onTopCalls, beforeOpen + 2);
 
-  win.close();
-});
+    win.close();
+  }
+);
 
 test("window: ignores occlusion hide events when not explicitly hidden", () => {
   const e = fakeElectron({ visibleOnCreate: false });
@@ -357,3 +373,14 @@ test("windowConfig: setupAlwaysOnTop sets visibleOnAllWorkspaces on Linux", () =
     Object.defineProperty(process, "platform", originalPlatform);
   }
 });
+
+test(
+  "window: on Linux it is a plain window (no overlay type, not sticky)",
+  { skip: process.platform !== "linux" },
+  () => {
+    const { w, win } = open({ expanded: false });
+    assert.equal(win.opts.type, undefined);
+    assert.equal(win.opts.visibleOnAllWorkspaces, undefined);
+    w.close();
+  }
+);

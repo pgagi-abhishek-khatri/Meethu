@@ -42,17 +42,18 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
       deep: job.deep,
       of: job.of,
       attachmentName: job.attachmentName,
+      ...(job.replaces ? { replaces: job.replaces } : {}), // an update of that card: shown in its place
     };
-    // A proactive card may turn out to be a SKIP, so it appears only once its first words are known
-    // (a web card shows "searching" at once: its wait is long and the user should see work happening).
+    // Every card shows at once, so the user sees the copilot working; a proactive one that turns out to be a SKIP
+    // stays as a one-line "skipped: <reason>" (its text never streams while it could still be "SKIP").
     let started = false;
-    let firstVisibleMs = null; // when the card first reached the window (latency report)
+    let streamed = false; // answer text has reached the window
+    let firstVisibleMs = null; // when the answer's first words reached the window (latency report)
     let files = job.attachmentName ? [job.attachmentName] : [];
     let fileRefs = [];
     const start = () => {
       if (started) return;
       started = true;
-      firstVisibleMs = now() - t0;
       emit({
         type: "card_start",
         ...base,
@@ -62,7 +63,8 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
         ...(fileRefs.length ? { fileRefs } : {}),
       });
     };
-    if (!job.proactive || job.web) start();
+    // A fact-check of what the USER said aloud stays invisible unless it finds something wrong.
+    if (!job.silentSkip) start();
     // `prepare` (the project search) runs first and adds `passages`; the build and the model call follow.
     const build = (extra = {}) =>
       buildAnswerMessages({
@@ -92,11 +94,11 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
         if (extra?.deliverable) deliverable = extra.deliverable;
         grounding = extra?.grounding ?? null;
         const messages = build({
-            passages: extra?.passages ?? "",
-            meetingMemory: extra?.meetingMemory ?? "",
-            deliverable,
-            caveat: extra?.caveat ?? "",
-          });
+          passages: extra?.passages ?? "",
+          meetingMemory: extra?.meetingMemory ?? "",
+          deliverable,
+          caveat: extra?.caveat ?? "",
+        });
         passageRefs = passageRefsOf(messages);
         return model({
           messages,
@@ -113,6 +115,10 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
             // (Also for a web card that is already shown: "SK" on its way to "SKIP" is never displayed.)
             if (job.proactive && maybeSkip(text)) return;
             start();
+            if (!streamed) {
+              streamed = true;
+              firstVisibleMs = now() - t0;
+            }
             emit({
               type: "card_update",
               id: job.id,
@@ -129,12 +135,18 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
             const a = parseAnswer(r.text);
             // Cut off by the token cap: an unfinished card is worse than none when nobody asked for it, unless the
             // user is already reading it (it streamed): then it stays, marked truncated.
-            if (r.finishReason === "length" && job.proactive && !started) {
+            if (r.finishReason === "length" && job.proactive && !streamed) {
               emit({ type: "card_skip", id: job.id, reason: "truncated", shown: started });
               return { skipped: true, reason: "truncated" };
             }
             if (job.proactive && a.skip) {
-              emit({ type: "card_skip", id: job.id, reason: a.reason, shown: started });
+              emit({
+                type: "card_skip",
+                id: job.id,
+                reason: a.reason,
+                shown: started,
+                ...(job.silentSkip ? { silent: true } : {}),
+              });
               return { skipped: true, reason: a.reason };
             }
             start();
@@ -202,11 +214,12 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
     return {
       id: job.id,
       done,
-      cancel() {
+      // replacedBy: an update is taking its place, so the window keeps the card where it is until then.
+      cancel({ replacedBy = null } = {}) {
         if (cancelled || settled) return; // a finished card is not cancelled
         cancelled = true;
         ctl.abort();
-        emit({ type: "card_cancel", id: job.id });
+        emit({ type: "card_cancel", id: job.id, ...(replacedBy ? { replacedBy: true } : {}) });
       },
     };
   }

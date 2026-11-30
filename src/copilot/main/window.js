@@ -20,7 +20,7 @@ function createCopilotWindow({
   BrowserWindow,
   screen,
   loadRenderer,
-  setupAlwaysOnTop,
+  setupAlwaysOnTop: platformAlwaysOnTop,
   getWindowState,
   saveWindowState,
   onVisibilityChange = () => {},
@@ -28,6 +28,9 @@ function createCopilotWindow({
   let win = null;
   let mode = "full";
   let orbAt = null; // top-left of the orb; peek grows from its corner
+  // Linux: plain always-on-top only (no screen-saver level, no sticky workspaces) so the WM treats it as a normal window.
+  const setupAlwaysOnTop = (w) =>
+    process.platform === "linux" ? undefined : platformAlwaysOnTop(w);
   let dragTimer = null;
   let dragOffset = { x: 0, y: 0 };
   let pendingShow = false;
@@ -113,8 +116,17 @@ function createCopilotWindow({
       hasShadow: false,
       backgroundColor: "#00000000",
       alwaysOnTop: true,
-      type: resolveOverlayWindowType({ role: "copilot", platform: process.platform, linuxSession }),
-      visibleOnAllWorkspaces: process.platform !== "win32",
+      // Linux: no window type and not sticky, so compiz/mutter manage it like the dashboard window.
+      ...(process.platform === "linux"
+        ? {}
+        : {
+            type: resolveOverlayWindowType({
+              role: "copilot",
+              platform: process.platform,
+              linuxSession,
+            }),
+            visibleOnAllWorkspaces: process.platform !== "win32",
+          }),
       fullScreenable: false,
       acceptFirstMouse: true,
       resizable: mode === "full",
@@ -131,7 +143,15 @@ function createCopilotWindow({
     });
     const w = win;
     const enforceAlwaysOnTop = () => {
-      if (!w.isDestroyed() && w.isVisible() && !explicitlyHidden) {
+      // Re-asserting always-on-top/all-workspaces on every focus/blur spams the WM (compiz, mutter)
+      // and fights an in-progress drag; only repair it when it actually drifted.
+      if (
+        !w.isDestroyed() &&
+        w.isVisible() &&
+        !explicitlyHidden &&
+        !dragTimer &&
+        w.isAlwaysOnTop?.() !== true
+      ) {
         setupAlwaysOnTop(w);
       }
     };

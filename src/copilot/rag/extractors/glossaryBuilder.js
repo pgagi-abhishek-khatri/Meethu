@@ -2,7 +2,17 @@
 // to real features, files, routes, translations, and symbols.
 const path = require("path");
 
-const NOISY_BASENAMES = new Set(["index", "layout", "page", "route", "types", "constants", "utils", "helpers", "styles"]);
+const NOISY_BASENAMES = new Set([
+  "index",
+  "layout",
+  "page",
+  "route",
+  "types",
+  "constants",
+  "utils",
+  "helpers",
+  "styles",
+]);
 
 const ASR_REPLACEMENTS = [
   [/\bauth\b/g, "authentication"],
@@ -43,7 +53,8 @@ function deriveMishearings(spoken) {
 function isNoisyGlossaryKey(key, rawTarget) {
   if (!key || key.length < 3 || key.length > 48) return true;
   if (/^\(|\)|\[|\]/.test(key)) return true;
-  if (/\b(?:test|spec|mock|fixture)\b/i.test(key) || /\.(?:test|spec)\./i.test(rawTarget || "")) return true;
+  if (/\b(?:test|spec|mock|fixture)\b/i.test(key) || /\.(?:test|spec)\./i.test(rawTarget || ""))
+    return true;
   if (NOISY_BASENAMES.has(key)) return true;
   return false;
 }
@@ -72,8 +83,17 @@ function buildGlossary({
     return fileToFid.get(cleanFile) || fallbackId || "";
   };
 
-  const add = (spoken, targetType, target, featureId = "", source = "derived", extraMishearings = []) => {
-    const clean = String(spoken || "").replace(/\s+/g, " ").trim();
+  const add = (
+    spoken,
+    targetType,
+    target,
+    featureId = "",
+    source = "derived",
+    extraMishearings = []
+  ) => {
+    const clean = String(spoken || "")
+      .replace(/\s+/g, " ")
+      .trim();
     const key = clean.toLowerCase();
     if (source !== "manual" && isNoisyGlossaryKey(key, target)) return;
     // V2 §5.1 #8: never emit entries that merely restate a filename (unless manual)
@@ -99,7 +119,14 @@ function buildGlossary({
       if (typeof def === "string") {
         add(spoken, "feature", def, "", "manual");
       } else if (def && typeof def === "object") {
-        add(spoken, def.type || "feature", def.target || "", def.feature || "", "manual", def.mishearings || []);
+        add(
+          spoken,
+          def.type || "feature",
+          def.target || "",
+          def.feature || "",
+          "manual",
+          def.mishearings || []
+        );
       }
     }
   }
@@ -120,7 +147,8 @@ function buildGlossary({
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
-    if (spoken.length >= 4) add(spoken, "contract", `${c.handlerFile}:L${c.handlerLine}`, "", "derived");
+    if (spoken.length >= 4)
+      add(spoken, "contract", `${c.handlerFile}:L${c.handlerLine}`, "", "derived");
   }
 
   // 4. From translation i18n top-level sections/UI domain labels
@@ -133,22 +161,32 @@ function buildGlossary({
 
   // 5. From schema / data model names (domain entities, not UI filenames)
   for (const m of models) {
-    const spoken = splitCamelAndSnake(String(m.name || "").split("(")[0].trim());
+    const spoken = splitCamelAndSnake(
+      String(m.name || "")
+        .split("(")[0]
+        .trim()
+    );
     if (spoken.length >= 3) add(spoken, "model", `${m.file}:L${m.line}`, "", "derived");
   }
 
   // 6. From Tier-1/Tier-2 priority docs & markdown headings/acronyms
   for (const d of docFacts) {
-    if (d.isPriority && !d.excludeFromRules && d.title) add(d.title, "doc", d.relPath, "", "derived");
+    if (d.isPriority && !d.excludeFromRules && d.title)
+      add(d.title, "doc", d.relPath, "", "derived");
     for (const r of d.rules || []) {
       const abbr = /\b([A-Z]{2,6})\s*\(([^)]{4,40})\)/.exec(r.text || "");
-      if (abbr) add(abbr[2], "term", `${abbr[1]} (${d.relPath}:L${r.line})`, "", "derived", [abbr[1]]);
+      if (abbr)
+        add(abbr[2], "term", `${abbr[1]} (${d.relPath}:L${r.line})`, "", "derived", [abbr[1]]);
     }
   }
 
   return [...entries.values()]
     .filter((e) => e.fid || e.source === "manual" || e.targetType === "feature")
-    .sort((a, b) => (a.source === "manual" ? -1 : 0) - (b.source === "manual" ? -1 : 0) || a.spoken.localeCompare(b.spoken))
+    .sort(
+      (a, b) =>
+        (a.source === "manual" ? -1 : 0) - (b.source === "manual" ? -1 : 0) ||
+        a.spoken.localeCompare(b.spoken)
+    )
     .slice(0, 120);
 }
 

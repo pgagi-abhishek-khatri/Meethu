@@ -4,7 +4,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { createHistoryLookup, createRunner, readHeadLine } = require("../../src/copilot/rag/historyLookup");
+const {
+  createHistoryLookup,
+  createRunner,
+  readHeadLine,
+} = require("../../src/copilot/rag/historyLookup");
 const { createSummaryTools } = require("../../src/copilot/rag/summaryTools");
 const { buildTier0RouterCard } = require("../../src/copilot/rag/tier0Router");
 const { countTokens } = require("../../src/copilot/rag/tokenizer");
@@ -20,11 +24,14 @@ const lookup = (handler, opts = {}) => {
   return { ...f, h: createHistoryLookup({ repoDir: "/repo", run: f.run, ...opts }) };
 };
 
-const LOG_LINE = (i) => `abc${String(i).padStart(4, "0")}\t2026-11-${String((i % 28) + 1).padStart(2, "0")}\tFix thing number ${i} in the billing flow`;
+const LOG_LINE = (i) =>
+  `abc${String(i).padStart(4, "0")}\t2026-11-${String((i % 28) + 1).padStart(2, "0")}\tFix thing number ${i} in the billing flow`;
 
 test("the runner never uses a shell and only runs allowlisted git and gh subcommands", async () => {
   const seen = [];
-  const run = createRunner({ execFile: (file, args, opts, cb) => (seen.push({ file, args, opts }), cb(null, "x", "")) });
+  const run = createRunner({
+    execFile: (file, args, opts, cb) => (seen.push({ file, args, opts }), cb(null, "x", "")),
+  });
   assert.equal((await run("git", ["log", "-n", "3"], { cwd: "/r" })).code, 0);
   assert.notEqual(seen[0].opts.shell, true);
   for (const bad of [
@@ -67,7 +74,9 @@ test("recent(): clamps count and builds fixed arguments", async () => {
 
 test("commit(): validates the sha, and drops stat lines for secret files", async () => {
   const { h, calls } = lookup(() =>
-    ok("abc1234\tAdd payments\n src/pay.js | 4 ++--\n .env | 2 +-\n config/server.pem | 9 +++\n 3 files changed, 15 insertions(+), 2 deletions(-)")
+    ok(
+      "abc1234\tAdd payments\n src/pay.js | 4 ++--\n .env | 2 +-\n config/server.pem | 9 +++\n 3 files changed, 15 insertions(+), 2 deletions(-)"
+    )
   );
   for (const bad of ["", "HEAD~1;rm -rf", "--output=x", "zzzz", "abc"]) {
     assert.equal((await h.commit({ sha: bad })).found, false, bad);
@@ -81,7 +90,16 @@ test("commit(): validates the sha, and drops stat lines for secret files", async
 
 test("file(): rejects traversal, absolute, option-like and secret paths", async () => {
   const { h, calls } = lookup(() => ok(LOG_LINE(1)));
-  for (const bad of ["../etc/passwd", "/etc/passwd", "-n1", ".env", "config/.env.production", "keys/id_rsa", "a/../../b", ""]) {
+  for (const bad of [
+    "../etc/passwd",
+    "/etc/passwd",
+    "-n1",
+    ".env",
+    "config/.env.production",
+    "keys/id_rsa",
+    "a/../../b",
+    "",
+  ]) {
     assert.equal((await h.file({ path: bad })).found, false, bad);
   }
   assert.equal(calls.length, 0);
@@ -91,7 +109,10 @@ test("file(): rejects traversal, absolute, option-like and secret paths", async 
 });
 
 test("symbol(): needs a safe identifier; with a file it returns function-scoped hunks within the cap", async () => {
-  const big = Array.from({ length: 400 }, (_, i) => `+  line ${i} of the changed function body`).join("\n");
+  const big = Array.from(
+    { length: 400 },
+    (_, i) => `+  line ${i} of the changed function body`
+  ).join("\n");
   const { h, calls } = lookup(() => ok(`abc1234\tChange refund\n@@ -1,3 +1,400 @@\n${big}`));
   for (const bad of ["foo;rm", "a b", "$(id)", "", "x".repeat(200)]) {
     assert.equal((await h.symbol({ name: bad, path: "src/a.js" })).found, false, bad);
@@ -119,18 +140,40 @@ test("everything returned is redacted", async () => {
 });
 
 test("prs(): reports gh missing or signed out instead of failing", async () => {
-  const missing = lookup((file) => (file === "gh" ? { code: -1, stdout: "", stderr: "", error: "ENOENT" } : ok("")));
-  assert.deepEqual(
-    (({ available, reason }) => ({ available, reason }))(await missing.h.prs({})),
-    { available: false, reason: "gh_not_installed" }
+  const missing = lookup((file) =>
+    file === "gh" ? { code: -1, stdout: "", stderr: "", error: "ENOENT" } : ok("")
   );
-  const out = lookup((file, args) => (args[0] === "auth" ? { code: 1, stdout: "", stderr: "You are not logged into any GitHub hosts. Run gh auth login" } : ok("")));
+  assert.deepEqual((({ available, reason }) => ({ available, reason }))(await missing.h.prs({})), {
+    available: false,
+    reason: "gh_not_installed",
+  });
+  const out = lookup((file, args) =>
+    args[0] === "auth"
+      ? {
+          code: 1,
+          stdout: "",
+          stderr: "You are not logged into any GitHub hosts. Run gh auth login",
+        }
+      : ok("")
+  );
   assert.equal((await out.h.prs({})).reason, "gh_not_authenticated");
 });
 
 test("prs(): a compact list when gh works", async () => {
   const { h, calls } = lookup((file, args) =>
-    args[0] === "auth" ? ok("") : ok(JSON.stringify([{ number: 12, title: "Fix refunds", state: "MERGED", mergedAt: "2026-11-20T10:00:00Z", author: { login: "dev" } }]))
+    args[0] === "auth"
+      ? ok("")
+      : ok(
+          JSON.stringify([
+            {
+              number: 12,
+              title: "Fix refunds",
+              state: "MERGED",
+              mergedAt: "2026-11-20T10:00:00Z",
+              author: { login: "dev" },
+            },
+          ])
+        )
   );
   const r = await h.prs({ state: "merged", limit: 5 });
   assert.equal(r.available, true);
@@ -190,7 +233,9 @@ test("the card carries one HEAD line in its volatile suffix, not in the static p
 
 test("recentChangeEvidence: commits always, PRs only when asked, and a clear note when gh is unusable", async () => {
   const { recentChangeEvidence } = require("../../src/copilot/rag/historyLookup");
-  const { h } = lookup((file, args) => (file === "gh" ? { code: -1, stdout: "", stderr: "", error: "ENOENT" } : ok(LOG_LINE(1))));
+  const { h } = lookup((file, args) =>
+    file === "gh" ? { code: -1, stdout: "", stderr: "", error: "ENOENT" } : ok(LOG_LINE(1))
+  );
   const tools = createSummaryTools({ history: h });
   const plain = await recentChangeEvidence(tools, "what changed recently");
   assert.match(plain, /Recent commits/);
@@ -208,11 +253,17 @@ test("the card and a repo summary bundle hold no commit or PR text beyond the HE
   git("config", "user.email", "t@t.t");
   git("config", "user.name", "T");
   fs.mkdirSync(path.join(dir, "src"));
-  fs.writeFileSync(path.join(dir, "src/a.js"), "function a(){ return 1; }\nmodule.exports = { a };\n");
+  fs.writeFileSync(
+    path.join(dir, "src/a.js"),
+    "function a(){ return 1; }\nmodule.exports = { a };\n"
+  );
   fs.writeFileSync(path.join(dir, "package.json"), '{"name":"x"}');
   git("add", ".");
   git("commit", "-qm", "Initial import of billing");
-  fs.writeFileSync(path.join(dir, "src/a.js"), "function a(){ return 2; }\nmodule.exports = { a };\n");
+  fs.writeFileSync(
+    path.join(dir, "src/a.js"),
+    "function a(){ return 2; }\nmodule.exports = { a };\n"
+  );
   git("commit", "-qam", "UNIQUE_SECOND_COMMIT_SUBJECT");
   const bundle = createLocalCodeIndex(dir).getSummaryBundle({ failOnCap: false });
   assert.match(bundle.routerVolatile, /HEAD [0-9a-f]{7,} UNIQUE_SECOND_COMMIT_SUBJECT/);

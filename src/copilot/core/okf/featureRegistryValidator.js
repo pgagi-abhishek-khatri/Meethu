@@ -7,7 +7,12 @@ const { parseSemVer } = require("./versionResolver");
 
 const VALID_APPROVAL_STATUSES = new Set(["draft", "pending", "approved", "rejected"]);
 const VALID_LIFECYCLE_STATUSES = new Set(["active", "superseded", "deprecated"]);
-const VALID_IMPLEMENTATION_STATUSES = new Set(["planned", "in_progress", "implemented", "verified"]);
+const VALID_IMPLEMENTATION_STATUSES = new Set([
+  "planned",
+  "in_progress",
+  "implemented",
+  "verified",
+]);
 const FEATURE_ID_REGEX = /^feat:[a-z0-9_:-]+$/;
 
 /**
@@ -71,8 +76,14 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
     seenFeatureIds.add(normId);
 
     // 2. Canonical Name
-    if (!feat.canonical_name || typeof feat.canonical_name !== "string" || feat.canonical_name.trim().length < 3) {
-      errors.push(`${loc} (${feat.feature_id}): Missing or invalid 'canonical_name' (minimum 3 characters)`);
+    if (
+      !feat.canonical_name ||
+      typeof feat.canonical_name !== "string" ||
+      feat.canonical_name.trim().length < 3
+    ) {
+      errors.push(
+        `${loc} (${feat.feature_id}): Missing or invalid 'canonical_name' (minimum 3 characters)`
+      );
     }
 
     // 3. Domain
@@ -122,7 +133,10 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
       );
     }
 
-    if (feat.implementation_status && !VALID_IMPLEMENTATION_STATUSES.has(feat.implementation_status)) {
+    if (
+      feat.implementation_status &&
+      !VALID_IMPLEMENTATION_STATUSES.has(feat.implementation_status)
+    ) {
       errors.push(
         `${loc} (${feat.feature_id}): Invalid 'implementation_status' '${feat.implementation_status}'. Allowed: ${Array.from(VALID_IMPLEMENTATION_STATUSES).join(", ")}`
       );
@@ -137,7 +151,9 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
         if (typeof id !== "string" || !id) return;
         if (OKF_ID.test(id)) {
           if (!knownDocs.has(id))
-            errors.push(`${label}[${sIdx}]: ${feat.feature_id} cites ${id}, which is not in the OKF manifest`);
+            errors.push(
+              `${label}[${sIdx}]: ${feat.feature_id} cites ${id}, which is not in the OKF manifest`
+            );
         } else {
           warnings.push(
             `${label}[${sIdx}]: ${feat.feature_id} cites '${id}', not an OKF document; its provenance cannot be verified here`
@@ -147,7 +163,9 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
     };
     checkProvenance(feat.sources, `${loc}.sources`);
     if (Array.isArray(feat.versions))
-      feat.versions.forEach((v, vi) => checkProvenance(v?.sources, `${loc}.versions[${vi}].sources`));
+      feat.versions.forEach((v, vi) =>
+        checkProvenance(v?.sources, `${loc}.versions[${vi}].sources`)
+      );
 
     // 7. Sources provenance validation helper
     const validateSources = (sources, pathLabel) => {
@@ -159,10 +177,14 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
           errors.push(`${pathLabel}[${sIdx}]: Source entry must be an object`);
         } else {
           if (!src.document_id || typeof src.document_id !== "string") {
-            errors.push(`${pathLabel}[${sIdx}]: Missing required 'document_id' in source provenance`);
+            errors.push(
+              `${pathLabel}[${sIdx}]: Missing required 'document_id' in source provenance`
+            );
           }
           if (!src.document_name || typeof src.document_name !== "string") {
-            errors.push(`${pathLabel}[${sIdx}]: Missing required 'document_name' in source provenance`);
+            errors.push(
+              `${pathLabel}[${sIdx}]: Missing required 'document_name' in source provenance`
+            );
           }
         }
       });
@@ -172,7 +194,9 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
     if (feat.approval_status === "approved" && feat.lifecycle_status === "active") {
       const hasTopSources = validateSources(feat.sources, `${loc} (${feat.feature_id}).sources`);
       if (!hasTopSources && (!Array.isArray(feat.versions) || feat.versions.length === 0)) {
-        errors.push(`${loc} (${feat.feature_id}): Active approved feature must specify source provenance`);
+        errors.push(
+          `${loc} (${feat.feature_id}): Active approved feature must specify source provenance`
+        );
       }
     }
 
@@ -193,7 +217,9 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
           }
 
           if (!parseSemVer(verObj.version)) {
-            errors.push(`${vLoc}: Version '${verObj.version}' is not valid SemVer (MAJOR.MINOR.PATCH)`);
+            errors.push(
+              `${vLoc}: Version '${verObj.version}' is not valid SemVer (MAJOR.MINOR.PATCH)`
+            );
           }
 
           if (versionMap.has(verObj.version)) {
@@ -253,7 +279,10 @@ function validateFeatureRegistry(data, { manifestIds = null } = {}) {
                 `${loc} (${feat.feature_id}): current_approved_version '${feat.current_approved_version}' must have approval_status 'approved', but found '${currentVer.approval_status}'`
               );
             }
-            if (currentVer.lifecycle_status !== "active" && feat.lifecycle_status !== "deprecated") {
+            if (
+              currentVer.lifecycle_status !== "active" &&
+              feat.lifecycle_status !== "deprecated"
+            ) {
               errors.push(
                 `${loc} (${feat.feature_id}): current_approved_version '${feat.current_approved_version}' must have lifecycle_status 'active', but found '${currentVer.lifecycle_status}'`
               );

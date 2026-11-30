@@ -60,7 +60,10 @@ Next steps include checking database indexes.`;
 });
 
 test("ensureQuestionCompletion adds question mark and strips trailing punctuation", () => {
-  assert.equal(ensureQuestionCompletion("What is the current latency"), "What is the current latency?");
+  assert.equal(
+    ensureQuestionCompletion("What is the current latency"),
+    "What is the current latency?"
+  );
   assert.equal(ensureQuestionCompletion("Can we deploy now?"), "Can we deploy now?");
   assert.equal(ensureQuestionCompletion("Should we rollback."), "Should we rollback?");
   assert.equal(ensureQuestionCompletion("Who approved this:"), "Who approved this?");

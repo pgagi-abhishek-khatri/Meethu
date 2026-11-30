@@ -8,7 +8,9 @@ const path = require("path");
 function directoryAuthority(relPath, queryLower = "") {
   const p = String(relPath || "").toLowerCase();
 
-  const wantsMigrations = /\b(?:alembic|migration|migrate|schema\s+upgrade|0\d\d_)\b/.test(queryLower);
+  const wantsMigrations = /\b(?:alembic|migration|migrate|schema\s+upgrade|0\d\d_)\b/.test(
+    queryLower
+  );
   const wantsTests = /\b(?:test|tests|spec|pytest|mocha|assert)\b/.test(queryLower);
   const wantsDocs = /\b(?:readme|docs|documentation|changelog|guide|proposal)\b/.test(queryLower);
   const wantsScripts = /\b(?:script|scripts|eval|bench|benchmark|cli)\b/.test(queryLower);
@@ -25,7 +27,11 @@ function directoryAuthority(relPath, queryLower = "") {
   if (/^(?:docs|carzilla-docs|examples)\//.test(p) || p.endsWith(".md")) {
     return wantsDocs ? 1.4 : 0.65;
   }
-  if (/^(?:src\/copilot|src\/services|src\/helpers|app\/api|app\/services|app\/ai|app\/core)\//.test(p)) {
+  if (
+    /^(?:src\/copilot|src\/services|src\/helpers|app\/api|app\/services|app\/ai|app\/core)\//.test(
+      p
+    )
+  ) {
     return 1.35;
   }
   if (/^(?:app\/models|app\/schemas|app\/db|src\/stores|src\/utils)\//.test(p)) {
@@ -44,12 +50,17 @@ function loadPathAliases(rootDir) {
       // Strip single-line comments before parsing JSON
       const raw = fs.readFileSync(cfgPath, "utf8").replace(/^\s*\/\/.*$/gm, "");
       const parsed = JSON.parse(raw);
-      const baseUrl = parsed.compilerOptions?.baseUrl ? parsed.compilerOptions.baseUrl.replace(/^\.\//, "") : "";
+      const baseUrl = parsed.compilerOptions?.baseUrl
+        ? parsed.compilerOptions.baseUrl.replace(/^\.\//, "")
+        : "";
       const pathsObj = parsed.compilerOptions?.paths || {};
       for (const [pat, targets] of Object.entries(pathsObj)) {
         if (!Array.isArray(targets) || !targets.length) continue;
         const prefix = pat.replace(/\*$/, "");
-        const targetPrefix = path.posix.join(baseUrl, targets[0].replace(/\*$/, "").replace(/^\.\//, ""));
+        const targetPrefix = path.posix.join(
+          baseUrl,
+          targets[0].replace(/\*$/, "").replace(/^\.\//, "")
+        );
         aliases.push({ prefix, targetPrefix });
       }
     } catch {}
@@ -148,7 +159,9 @@ function buildCodeGraph(modules = [], { rootDir = null } = {}) {
       }
 
       if (!resolved && rawTarget.startsWith(".")) {
-        const joined = path.posix.normalize(path.posix.join(fromDir === "." ? "" : fromDir, rawTarget));
+        const joined = path.posix.normalize(
+          path.posix.join(fromDir === "." ? "" : fromDir, rawTarget)
+        );
         resolved = resolveLookup(joined);
       } else if (!resolved) {
         resolved = resolveLookup(rawTarget) || resolveLookup(`src/${rawTarget}`);
@@ -181,7 +194,14 @@ function buildCodeGraph(modules = [], { rootDir = null } = {}) {
   };
 }
 
-function runPageRank(nodes, outEdges, inEdges, seedWeights = null, iterations = 12, damping = 0.85) {
+function runPageRank(
+  nodes,
+  outEdges,
+  inEdges,
+  seedWeights = null,
+  iterations = 12,
+  damping = 0.85
+) {
   const N = nodes.length;
   const scores = new Map();
   if (N === 0) return scores;

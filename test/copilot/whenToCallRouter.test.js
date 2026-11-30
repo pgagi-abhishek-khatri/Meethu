@@ -106,13 +106,22 @@ describe("When-to-Call Intent Classifier (Vectorless Local Code & Git)", () => {
       assert.notStrictEqual(classifyIntent(q, { localCodeMode: true }).route, ROUTES.DIRECT_ANSWER);
     });
     test("with no workspace at all a general how-to is still a direct answer", () => {
-      assert.strictEqual(classifyIntent("how to write a debounce function in javascript", {}).route, ROUTES.DIRECT_ANSWER);
+      assert.strictEqual(
+        classifyIntent("how to write a debounce function in javascript", {}).route,
+        ROUTES.DIRECT_ANSWER
+      );
       assert.strictEqual(classifyIntent(q, {}).route, ROUTES.DIRECT_ANSWER);
     });
   });
 
   describe("Recent-change questions reach git history even when documents are indexed", () => {
-    ["what changed recently", "what changed in the repo lately?", "show the latest commits", "what PRs were merged recently", "who last changed the refund logic"].forEach((q) => {
+    [
+      "what changed recently",
+      "what changed in the repo lately?",
+      "show the latest commits",
+      "what PRs were merged recently",
+      "who last changed the refund logic",
+    ].forEach((q) => {
       test(`"${q}" routes to local code/git`, () => {
         const res = classifyIntent(q, { localCodeMode: true, hasIndex: true });
         assert.strictEqual(res.route, ROUTES.LOCAL_CODE_VECTORLESS);

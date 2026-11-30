@@ -83,7 +83,12 @@ function migrateTemporalSchema(db, { addColumn } = {}) {
  */
 function createTemporalStore(
   db,
-  { now = Date.now, featureRegistry: initialRegistry = null, onMutate = null, log: initialLog = () => {} } = {}
+  {
+    now = Date.now,
+    featureRegistry: initialRegistry = null,
+    onMutate = null,
+    log: initialLog = () => {},
+  } = {}
 ) {
   // The store is opened before the OKF registry and the RAG log exist, so both are bound late.
   let featureRegistry = initialRegistry;
@@ -110,7 +115,12 @@ function createTemporalStore(
       try {
         onMutate(projectId);
       } catch (error) {
-        log({ event: "listener_failed", listener: "onMutate", project_id: projectId, error: error.message });
+        log({
+          event: "listener_failed",
+          listener: "onMutate",
+          project_id: projectId,
+          error: error.message,
+        });
       }
     }
   };
@@ -300,7 +310,8 @@ function createTemporalStore(
       );
       insertedId = Number(res.lastInsertRowid);
       // Same contextual header as the legacy path: searchable, never part of the stored text.
-      const ftsHeader = meta.contextual_title || [meta.source, meta.heading].filter(Boolean).join(" · ");
+      const ftsHeader =
+        meta.contextual_title || [meta.source, meta.heading].filter(Boolean).join(" · ");
       q.insertFts.run(insertedId, ftsHeader ? `${ftsHeader}\n${text}` : text);
     })();
     notifyMutate(project_id);
@@ -504,18 +515,16 @@ function createTemporalStore(
     try {
       db.transaction(() => {
         // 1. Insert new successor chunk as active
-        newChunk = insertTemporalChunk(
-          {
-            file_id: pred.file_id,
-            project_id: pred.project_id,
-            feature_id: pred.feature_id,
-            lifecycle_status: "active",
-            valid_from: effTime,
-            valid_to: null,
-            transaction_time: now(),
-            ...chunkOverrides,
-          }
-        );
+        newChunk = insertTemporalChunk({
+          file_id: pred.file_id,
+          project_id: pred.project_id,
+          feature_id: pred.feature_id,
+          lifecycle_status: "active",
+          valid_from: effTime,
+          valid_to: null,
+          transaction_time: now(),
+          ...chunkOverrides,
+        });
 
         // 2. Update primary predecessor (unless it is an unchanged sibling explicitly preserved)
         if (!preservedSet || !pred.hash || !preservedSet.has(pred.hash)) {
@@ -527,18 +536,25 @@ function createTemporalStore(
         const targetFeat = newChunkData.feature_id || pred.feature_id;
         const targetProj = newChunkData.project_id || pred.project_id;
         if (targetFeat && targetProj) {
-          const olderChunks = db.prepare(
-            `SELECT id, valid_from, hash FROM copilot_chunks 
+          const olderChunks = db
+            .prepare(
+              `SELECT id, valid_from, hash FROM copilot_chunks 
              WHERE project_id = ? AND feature_id = ? AND lifecycle_status = 'active' AND id != ?
                AND (file_id != ? OR (valid_from IS NOT NULL AND valid_from < ?))`
-          ).all(targetProj, targetFeat, newChunk.id, newChunk.file_id, effTime);
+            )
+            .all(targetProj, targetFeat, newChunk.id, newChunk.file_id, effTime);
 
           for (const oc of olderChunks) {
             if (preservedSet && oc.hash && preservedSet.has(oc.hash)) {
               continue;
             }
             // The query selects only active rows and ocEff > valid_from, so a throw here is a real bug.
-            const ocEff = (oc.valid_from != null && effTime > oc.valid_from) ? effTime : (oc.valid_from != null ? oc.valid_from + 1 : effTime);
+            const ocEff =
+              oc.valid_from != null && effTime > oc.valid_from
+                ? effTime
+                : oc.valid_from != null
+                  ? oc.valid_from + 1
+                  : effTime;
             supersedeChunk(oc.id, newChunk.id, ocEff);
           }
         }

@@ -84,8 +84,6 @@ export default function CopilotApp() {
     updateSettings,
     markFeedback,
     dismissCard,
-    skipFollowups,
-    skipGaps,
     skipAllMoments,
     togglePause,
   } = useCopilot();
@@ -97,7 +95,7 @@ export default function CopilotApp() {
   const [thread, setThread] = useState("main"); // the thread on show (compact) / the side thread (expanded)
   const [viewing, setViewing] = useState<string | null>(null); // an earlier meeting
   const [quote, setQuote] = useState("");
-  const [focusToken, setFocusToken] = useState(0);
+  const [focusToken] = useState(0);
   const [unseen, setUnseen] = useState(false); // a card arrived while another tab was open
   const [seen, setSeen] = useState<Record<string, number>>({}); // finished cards per thread already looked at
 
@@ -279,10 +277,13 @@ export default function CopilotApp() {
       justEndedRef.current = false;
       setMode("orb");
     } else if (settings.onEnd === "close") {
-      const t = setTimeout(() => {
-        justEndedRef.current = false;
-        void window.copilot?.window("close");
-      }, working ? 25000 : 6000);
+      const t = setTimeout(
+        () => {
+          justEndedRef.current = false;
+          void window.copilot?.window("close");
+        },
+        working ? 25000 : 6000
+      );
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -353,8 +354,6 @@ export default function CopilotApp() {
         onDeeper={(card) => void window.copilot?.rerun(card.id)}
         onFeedback={(card, value) => markFeedback(card.id, value, state.sessionId)}
         onDismissCard={(card) => dismissCard(card.id)}
-        onSkipFollowups={(card) => skipFollowups(card.id)}
-        onSkipGaps={(card) => skipGaps(card.id)}
       />
     );
   };
@@ -385,8 +384,13 @@ export default function CopilotApp() {
       segments={state.segments}
       partial={state.partial}
       onAsk={(q) => {
-        setQuote(q);
-        setFocusToken((n) => n + 1);
+        // A card right away, in the main feed: no typing needed.
+        void window.copilot?.ask({
+          text: "Analyse this part of the conversation: what it means, what to check in the project docs and code, and what I should say next.",
+          threadId: "main",
+          quote: q,
+        });
+        go("copilot");
       }}
     />
   ) : tab === "context" ? (
@@ -488,8 +492,8 @@ export default function CopilotApp() {
     >
       {style}
       <header
-        style={{ WebkitAppRegion: "drag" }}
-        className="flex items-center gap-1 border-b border-white/10 px-3 py-1.5 [&_button]:[-webkit-app-region:no-drag] [&_select]:[-webkit-app-region:no-drag]"
+        {...dragHeader}
+        className="flex items-center gap-1 border-b border-white/10 px-3 py-1.5"
       >
         {tabBtn("copilot", "Copilot")}
         {tabBtn("transcript", "Transcript")}
@@ -538,7 +542,9 @@ export default function CopilotApp() {
 
       <ProblemBanner
         kind={state.problem}
-        onFix={() => void window.copilot?.openSettings?.(state.problem === "key" ? "copilotAudio" : "copilot")}
+        onFix={() =>
+          void window.copilot?.openSettings?.(state.problem === "key" ? "copilotAudio" : "copilot")
+        }
       />
       <LiveStrip
         state={state}
@@ -561,7 +567,7 @@ export default function CopilotApp() {
           </button>
         </div>
       )}
-      {state.phase === "live" && (projects.length > 0 || state.project.name) && (
+      {(projects.length > 0 || state.project.name) && (
         <div className="flex items-center gap-2.5 border-b border-white/10 px-3 py-2 text-[11.5px] text-slate-400">
           <span className="shrink-0 font-medium">Project</span>
           <select
@@ -725,8 +731,8 @@ function CopilotCredentialOnboarding({
     >
       {style}
       <header
-        style={{ WebkitAppRegion: "drag" }}
-        className="flex items-center gap-2 border-b border-white/10 px-3 py-2 [&_button]:[-webkit-app-region:no-drag]"
+        {...dragHeader}
+        className="flex items-center gap-2 border-b border-white/10 px-3 py-2"
       >
         <Sparkles size={14} className="text-primary" />
         <span className="text-[12px] font-medium text-slate-200">Meeting Copilot · Setup</span>
@@ -756,9 +762,7 @@ function CopilotCredentialOnboarding({
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-blue-300">
               <Key size={18} />
             </div>
-            <h2 className="text-sm font-semibold text-slate-100">
-              API credentials required
-            </h2>
+            <h2 className="text-sm font-semibold text-slate-100">API credentials required</h2>
             <p className="text-[12px] leading-relaxed text-slate-400">
               Add your required OpenRouter API key to unlock the copilot card. It is stored
               encrypted on this computer.
@@ -788,9 +792,7 @@ function CopilotCredentialOnboarding({
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-2.5">
             <label className="block space-y-1">
-              <span className="text-[11px] font-medium text-slate-400">
-                OpenRouter API Key
-              </span>
+              <span className="text-[11px] font-medium text-slate-400">OpenRouter API Key</span>
               <input
                 type="password"
                 value={apiKey}
@@ -821,3 +823,24 @@ function CopilotCredentialOnboarding({
     </div>
   );
 }
+
+// Native -webkit-app-region drag is unreliable on transparent frameless Linux windows; drag from main
+// (same cursor-polling path the orb uses). Interactive children keep working.
+const dragHeader = {
+  onMouseDown(e: React.MouseEvent) {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button,select,input,textarea,a"))
+      return;
+    void window.copilot?.window("drag-start");
+    const stop = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("blur", stop);
+      void window.copilot?.window("drag-stop");
+    };
+    // A lost mouseup (Wayland/XWayland) would leave the window glued to the cursor.
+    const onMove = (m: MouseEvent) => m.buttons === 0 && stop();
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("blur", stop);
+  },
+};

@@ -3,7 +3,7 @@
 // in the replay) gives the same state.
 
 export type Confidence = "high" | "medium" | "low";
-export type CardStatus = "queued" | "searching" | "streaming" | "done" | "error";
+export type CardStatus = "queued" | "searching" | "streaming" | "done" | "error" | "skipped";
 
 export interface Source {
   url: string;
@@ -18,6 +18,8 @@ export interface Grounding {
   files: string[];
   sufficiency: "enough" | "thin" | "none";
   crag: { retried: boolean; adopted: boolean }; // a second, wider search ran (and its result was used)
+  code?: { read: { repo: string; file: string; lines: string }[]; commits: boolean }; // source actually read from the repo
+  question?: string; // the question the lookup was planned for (framed from the meeting)
 }
 
 export interface Card {
@@ -49,9 +51,9 @@ export interface Card {
   gaps?: string[]; // what to ask the other side; shown only once the card is done
   deep?: boolean; // a "Rerun with high effort" re-run
   deepened?: boolean; // a high-effort answer was already asked for this card
-  skippedFollowups?: boolean;
-  skippedGaps?: boolean;
   grounding?: Grounding;
+  skipReason?: string; // status "skipped": why no full answer was given
+  updated?: boolean; // redone because the speaker finished or corrected the ask after a pause
   passageRefs?: Record<string, string>; // "S1" -> "plans.md · p.1"
   bulletSources?: string[][]; // the passage tags each bullet rests on, in bullet order
   need?: { kind: "deep"; reason: string }; // the card could not answer from what it had and asks for a deeper pass
@@ -215,16 +217,6 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
         ...state,
         cards: state.cards.filter((c) => c.id !== e.id),
       };
-    case "card_skip_followups":
-      return {
-        ...state,
-        cards: state.cards.map((c) => (c.id === e.id ? { ...c, skippedFollowups: true } : c)),
-      };
-    case "card_skip_gaps":
-      return {
-        ...state,
-        cards: state.cards.map((c) => (c.id === e.id ? { ...c, skippedGaps: true } : c)),
-      };
     case "skip_all_moments":
       return {
         ...state,
@@ -292,32 +284,35 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
         ),
       };
     case "card_start":
-      return {
-        ...state,
-        cards: upsertCard(
-          e.of
-            ? state.cards.map((c) => (c.id === e.of ? { ...c, deepened: true } : c))
-            : state.cards,
-          e.id,
-          (o) =>
-            o?.status === "done"
-              ? o
-              : {
-                  ...(o ?? {}),
-                  id: e.id,
-                  threadId: e.threadId ?? "main",
-                  status: e.web ? "searching" : "streaming",
-                  label: e.label,
-                  deliverable: e.deliverable,
-                  proactive: e.proactive,
-                  deep: e.deep,
-                  focus: e.focus,
-                  files: e.files ?? (e.attachmentName ? [e.attachmentName] : o?.files) ?? [],
-                  fileRefs: e.fileRefs ?? o?.fileRefs,
-                  attachmentName: e.attachmentName ?? o?.attachmentName,
-                }
-        ),
-      };
+      return replaceInPlace(
+        {
+          ...state,
+          cards: upsertCard(
+            e.of
+              ? state.cards.map((c) => (c.id === e.of ? { ...c, deepened: true } : c))
+              : state.cards,
+            e.id,
+            (o) =>
+              o?.status === "done"
+                ? o
+                : {
+                    ...(o ?? {}),
+                    id: e.id,
+                    threadId: e.threadId ?? "main",
+                    status: e.web ? "searching" : "streaming",
+                    label: e.label,
+                    deliverable: e.deliverable,
+                    proactive: e.proactive,
+                    deep: e.deep,
+                    focus: e.focus,
+                    files: e.files ?? (e.attachmentName ? [e.attachmentName] : o?.files) ?? [],
+                    fileRefs: e.fileRefs ?? o?.fileRefs,
+                    attachmentName: e.attachmentName ?? o?.attachmentName,
+                  }
+          ),
+        },
+        e
+      );
     case "card_update":
       return {
         ...state,
@@ -371,11 +366,49 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
         ),
       };
     case "card_skip":
+      // A card the user saw being worked on stays as one line saying why it was not worth a full answer.
+      if (e.shown)
+        return {
+          ...state,
+          cards: state.cards.map((c) =>
+            c.id === e.id
+              ? { ...c, status: "skipped", skipReason: humanSkipReason(e.reason), body: "" }
+              : c
+          ),
+        };
+      return { ...state, cards: state.cards.filter((c) => c.id !== e.id) };
     case "card_cancel":
+      // An update is about to take this card's place: keep it there until the update starts.
+      if (e.replacedBy) return state;
       return { ...state, cards: state.cards.filter((c) => c.id !== e.id) };
     default:
       return state;
   }
+}
+
+// An update ("the same person finished or corrected the ask") takes the old card's place in the feed, so the
+// conversation's order is kept and nothing jumps to the bottom.
+function replaceInPlace(state: CopilotState, ev: CopilotEvent): CopilotState {
+  const e = ev as { id?: string; replaces?: string };
+  if (!e.replaces || !e.id) return state;
+  const oldAt = state.cards.findIndex((c) => c.id === e.replaces);
+  const fresh = state.cards.find((c) => c.id === e.id);
+  if (!fresh) return state;
+  const marked = { ...fresh, updated: true };
+  if (oldAt < 0) return { ...state, cards: state.cards.map((c) => (c.id === e.id ? marked : c)) };
+  const cards = state.cards.filter((c) => c.id !== e.id);
+  cards.splice(
+    cards.findIndex((c) => c.id === e.replaces),
+    1,
+    marked
+  );
+  return { ...state, cards };
+}
+
+function humanSkipReason(reason: unknown): string {
+  const r = typeof reason === "string" ? reason.trim() : "";
+  if (!r || r === "truncated") return "not worth a full answer";
+  return r;
 }
 
 export function errorText(e: { code?: string; message?: string }): string {

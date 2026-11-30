@@ -91,7 +91,12 @@ test("one call asks few questions; relation only when a card or analysis could c
   assert.ok("already_answered" in withCard);
   assert.ok(!("already_answered" in d.buildQuestions(ctx()).questions));
   const job = d.buildQuestions(ctx({ running: [{ id: "j1", topic: "GDP of France" }] })).questions;
-  assert.deepEqual(Object.keys(job.relation.criteria), ["new", "covered", "replace_j1"]);
+  assert.deepEqual(Object.keys(job.relation.criteria), ["new", "covered", "reply", "replace_j1"]);
+  // a card shown a moment ago can be redone too
+  const shown = d.buildQuestions(
+    ctx({ updatable: [{ id: "j2", topic: "Refund window" }] })
+  ).questions;
+  assert.deepEqual(Object.keys(shown.relation.criteria), ["new", "covered", "reply", "replace_j2"]);
 });
 
 test("questions drop disabled capabilities and kinds", () => {
@@ -191,7 +196,7 @@ test("inside the cooldown with a job running only a request or a change counts",
   assert.equal(run({ ...none, asked_of_assistant: N(0.95) }, c).trigger, "explicit");
 });
 
-test("already_answered skips; not answerable waits; a gap yields gap_questions; explicit ignores them", () => {
+test("already_answered skips; not answerable waits; a missing fact never turns into questions back; explicit ignores them", () => {
   const withCard = ctx({ hasCards: true });
   const skip = run(answers({ already_answered: N(0.8) }), withCard);
   assert.equal(skip.kind, "skip");
@@ -201,7 +206,11 @@ test("already_answered skips; not answerable waits; a gap yields gap_questions; 
   assert.ok(wait.reasons.includes("not_answerable"));
   const gap = run(answers({ act: 0.6, answerable: N(0.3), gap: N(0.7) }));
   assert.equal(gap.kind, "run");
-  assert.equal(gap.deliverable, "gap_questions");
+  assert.notEqual(
+    gap.deliverable,
+    "gap_questions",
+    "it is answered with what is known, not asked back"
+  );
   const c = ctx({ userInNew: true, hasCards: true });
   const exp = run(
     answers({ asked_of_assistant: N(0.95), already_answered: N(0.9), answerable: N(0.1) }),
@@ -461,5 +470,41 @@ test("the decider gives up after the configured 1.5 s instead of holding a card 
   assert.ok(
     took >= DEFAULT_DECISION_CONFIG.timeoutMs - 50 && took < 2000,
     `gave up after ${took} ms`
+  );
+});
+
+test("a card shown a moment ago is redone when the speaker finishes the ask; a reply or stalling changes nothing", () => {
+  const shown = ctx({
+    updatable: [{ id: "j7", topic: "Are the email changes done" }],
+    signals: { endpoint: true, sinceLastCardMs: 20000 },
+  });
+  const keys = ["new", "covered", "reply", "replace_j7"];
+  const redo = run(answers({ act: 0.2, relation: C("replace_j7", keys, 0.9) }), shown);
+  assert.equal(redo.kind, "run");
+  assert.equal(redo.cancelJobId, "j7", "the shown card is redone, whatever the words score alone");
+  const reply = run(answers({ act: 0.9, relation: C("reply", keys, 0.9) }), shown);
+  assert.equal(reply.kind, "wait");
+  assert.match(reply.reasons.join(" "), /reply/);
+  assert.equal(reply.cancelJobId, undefined);
+});
+
+test("an unfinished sentence (endpoint false) is rechecked instead of carded half-way", () => {
+  const c = ctx({ signals: { endpoint: false, waitedMs: 0 } });
+  const r = run(answers({ complete: N(0.2) }), c);
+  assert.equal(r.kind, "recheck");
+  // the wait is bounded: past maxWaitForCompleteMs it is judged as it stands
+  const late = ctx({ signals: { endpoint: false, waitedMs: CFG.maxWaitForCompleteMs } });
+  assert.equal(run(answers({ complete: N(0.2) }), late).kind, "run");
+});
+
+test("a real question is never dropped as 'not answerable'; a statement still is", () => {
+  const notShort = answers({ answerable: N(0.1), gap: N(0.1) });
+  assert.equal(run(notShort, ctx()).kind, "wait");
+  const asked = run(notShort, ctx({ questionInNew: true }));
+  assert.equal(asked.kind, "run");
+  assert.notEqual(
+    asked.deliverable,
+    "gap_questions",
+    "it is answered, not turned into questions back"
   );
 });

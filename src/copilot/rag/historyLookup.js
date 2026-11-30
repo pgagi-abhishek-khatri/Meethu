@@ -13,10 +13,15 @@ const { isSecretPath } = require("../core/validation/pathPolicy");
 const { PR_CUE } = require("../core/trigger/recentChange");
 
 const CAPS = { recent: 450, commit: 700, file: 600, symbol: 900, prs: 450 }; // tokens returned per call
-const GIT_SUBCOMMANDS = new Set(["log", "show"]);
-const GH_COMMANDS = [["pr", "list"], ["pr", "view"], ["auth", "status"]];
+const GIT_SUBCOMMANDS = new Set(["log", "show", "ls-files"]); // read-only
+const GH_COMMANDS = [
+  ["pr", "list"],
+  ["pr", "view"],
+  ["auth", "status"],
+];
 // Options that write files, run programs or read arbitrary paths, even under an allowed subcommand.
-const FORBIDDEN_OPTION = /^(--output|--exec|--ext-diff|--textconv|--upload-pack|--receive-pack|--work-tree|--git-dir|--open-files-in-pager|-O)/;
+const FORBIDDEN_OPTION =
+  /^(--output|--exec|--ext-diff|--textconv|--upload-pack|--receive-pack|--work-tree|--git-dir|--open-files-in-pager|-O)/;
 const SHA = /^[0-9a-f]{7,40}$/i;
 const IDENT = /^[A-Za-z_$][\w$.]{0,79}$/;
 const TIMEOUT_MS = 5000;
@@ -24,7 +29,8 @@ const MAX_BUFFER = 1024 * 1024;
 
 function allowed(file, args) {
   if (!Array.isArray(args) || args.some((a) => typeof a !== "string")) return false;
-  if (file === "git") return GIT_SUBCOMMANDS.has(args[0]) && !args.some((a) => FORBIDDEN_OPTION.test(a));
+  if (file === "git")
+    return GIT_SUBCOMMANDS.has(args[0]) && !args.some((a) => FORBIDDEN_OPTION.test(a));
   if (file === "gh") return GH_COMMANDS.some(([a, b]) => args[0] === a && args[1] === b);
   return false;
 }
@@ -34,7 +40,12 @@ function createRunner({ execFile: exec = execFile } = {}) {
   return (file, args, { cwd = process.cwd(), timeoutMs = TIMEOUT_MS } = {}) =>
     new Promise((resolve) => {
       if (!allowed(file, args)) {
-        resolve({ code: -1, stdout: "", stderr: "", error: `${file} ${(args || []).slice(0, 2).join(" ")} is not allowed` });
+        resolve({
+          code: -1,
+          stdout: "",
+          stderr: "",
+          error: `${file} ${(args || []).slice(0, 2).join(" ")} is not allowed`,
+        });
         return;
       }
       exec(
@@ -47,14 +58,22 @@ function createRunner({ execFile: exec = execFile } = {}) {
           windowsHide: true,
           shell: false,
           encoding: "utf8",
-          env: { ...process.env, GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1", NO_COLOR: "1" },
+          env: {
+            ...process.env,
+            GIT_PAGER: "cat",
+            GIT_TERMINAL_PROMPT: "0",
+            GH_PROMPT_DISABLED: "1",
+            NO_COLOR: "1",
+          },
         },
         (err, stdout, stderr) =>
           resolve({
             code: err ? (typeof err.code === "number" ? err.code : -1) : 0,
             stdout: String(stdout ?? ""),
             stderr: String(stderr ?? ""),
-            ...(err ? { error: err.code === "ENOENT" ? "ENOENT" : String(err.message).slice(0, 200) } : {}),
+            ...(err
+              ? { error: err.code === "ENOENT" ? "ENOENT" : String(err.message).slice(0, 200) }
+              : {}),
           })
       );
     });
@@ -86,7 +105,14 @@ const hiddenStatLine = (line) => {
 function fit(kind, lines, cap) {
   const joined = redactSecrets(lines.join("\n"));
   const all = joined.text.split("\n");
-  const result = (text, truncated) => ({ found: true, kind, text, tokens: countTokens(text), truncated, redactedCount: joined.count });
+  const result = (text, truncated) => ({
+    found: true,
+    kind,
+    text,
+    tokens: countTokens(text),
+    truncated,
+    redactedCount: joined.count,
+  });
   if (countTokens(all.join("\n")) <= cap) return result(all.join("\n"), false);
   const marker = (left) => `… +${left} more lines`;
   const kept = [];
@@ -116,25 +142,46 @@ function parseLog(stdout) {
 function createHistoryLookup({ repoDir, run = createRunner(), caps = CAPS } = {}) {
   const git = (args) => run("git", args, { cwd: repoDir });
   const none = (reason) => ({ found: false, reason });
-  const guard = (fn) => async (opts = {}) => {
-    try {
-      return await fn(opts || {});
-    } catch (error) {
-      return none(`history_error: ${String(error?.message ?? error).slice(0, 120)}`);
-    }
-  };
+  const guard =
+    (fn) =>
+    async (opts = {}) => {
+      try {
+        return await fn(opts || {});
+      } catch (error) {
+        return none(`history_error: ${String(error?.message ?? error).slice(0, 120)}`);
+      }
+    };
   const PRETTY = "--pretty=format:%h%x09%ad%x09%s";
 
   const recent = guard(async ({ count = 10 } = {}) => {
     const n = clampCount(count, 10, 30);
-    const r = await git(["log", "-n", String(n), "--no-color", "--no-merges", "--date=short", PRETTY, "--shortstat", "--"]);
+    const r = await git([
+      "log",
+      "-n",
+      String(n),
+      "--no-color",
+      "--no-merges",
+      "--date=short",
+      PRETTY,
+      "--shortstat",
+      "--",
+    ]);
     if (r.code !== 0) return none("not_a_git_repo_or_no_commits");
     return fit("recent", parseLog(r.stdout), caps.recent);
   });
 
   const commit = guard(async ({ sha } = {}) => {
     if (typeof sha !== "string" || !SHA.test(sha)) return none("invalid_sha");
-    const r = await git(["show", "--no-color", "--stat", "--stat-width=100", "--date=short", "--pretty=format:%h%x09%ad%x09%s%n%b", sha, "--"]);
+    const r = await git([
+      "show",
+      "--no-color",
+      "--stat",
+      "--stat-width=100",
+      "--date=short",
+      "--pretty=format:%h%x09%ad%x09%s%n%b",
+      sha,
+      "--",
+    ]);
     if (r.code !== 0) return none("commit_not_found");
     const lines = r.stdout
       .split("\n")
@@ -147,7 +194,18 @@ function createHistoryLookup({ repoDir, run = createRunner(), caps = CAPS } = {}
     const rel = safeRelPath(p);
     if (!rel) return none("invalid_path");
     const n = clampCount(count, 5, 15);
-    const r = await git(["log", "-n", String(n), "--no-color", "--date=short", PRETTY, "--shortstat", "--follow", "--", rel]);
+    const r = await git([
+      "log",
+      "-n",
+      String(n),
+      "--no-color",
+      "--date=short",
+      PRETTY,
+      "--shortstat",
+      "--follow",
+      "--",
+      rel,
+    ]);
     if (r.code !== 0 || !r.stdout.trim()) return none("no_history_for_path");
     return fit("file", parseLog(r.stdout), caps.file);
   });
@@ -162,7 +220,9 @@ function createHistoryLookup({ repoDir, run = createRunner(), caps = CAPS } = {}
       // -L follows one function through its history and prints only the hunks that touch it.
       const r = await git([...base, `-L:${name}:${rel}`]);
       if (r.code !== 0 || !r.stdout.trim()) return none("symbol_not_found_in_file");
-      const lines = r.stdout.split("\n").filter((l) => !/^(diff --git|index |--- |\+\+\+ )/.test(l));
+      const lines = r.stdout
+        .split("\n")
+        .filter((l) => !/^(diff --git|index |--- |\+\+\+ )/.test(l));
       return fit("symbol", lines.map(tabs), caps.symbol);
     }
     const r = await git([...base, `-G${name.replace(/[.$]/g, "\\$&")}`, "--"]);
@@ -172,10 +232,24 @@ function createHistoryLookup({ repoDir, run = createRunner(), caps = CAPS } = {}
 
   const prs = guard(async ({ state = "all", limit = 10 } = {}) => {
     const auth = await run("gh", ["auth", "status"], { cwd: repoDir });
-    if (auth.error === "ENOENT") return { found: false, available: false, reason: "gh_not_installed" };
+    if (auth.error === "ENOENT")
+      return { found: false, available: false, reason: "gh_not_installed" };
     if (auth.code !== 0) return { found: false, available: false, reason: "gh_not_authenticated" };
     const st = ["open", "closed", "merged", "all"].includes(state) ? state : "all";
-    const r = await run("gh", ["pr", "list", "--state", st, "--limit", String(clampCount(limit, 10, 20)), "--json", "number,title,state,mergedAt,author"], { cwd: repoDir });
+    const r = await run(
+      "gh",
+      [
+        "pr",
+        "list",
+        "--state",
+        st,
+        "--limit",
+        String(clampCount(limit, 10, 20)),
+        "--json",
+        "number,title,state,mergedAt,author",
+      ],
+      { cwd: repoDir }
+    );
     if (r.code !== 0) return { found: false, available: true, reason: "gh_error" };
     let list;
     try {
@@ -184,9 +258,13 @@ function createHistoryLookup({ repoDir, run = createRunner(), caps = CAPS } = {}
       return { found: false, available: true, reason: "gh_bad_output" };
     }
     const lines = (Array.isArray(list) ? list : []).map(
-      (p) => `#${p.number} ${p.title} [${p.state}${p.mergedAt ? ` ${String(p.mergedAt).slice(0, 10)}` : ""}]${p.author?.login ? ` @${p.author.login}` : ""}`
+      (p) =>
+        `#${p.number} ${p.title} [${p.state}${p.mergedAt ? ` ${String(p.mergedAt).slice(0, 10)}` : ""}]${p.author?.login ? ` @${p.author.login}` : ""}`
     );
-    return { available: true, ...fit("prs", lines.length ? lines : ["No pull requests."], caps.prs) };
+    return {
+      available: true,
+      ...fit("prs", lines.length ? lines : ["No pull requests."], caps.prs),
+    };
   });
 
   return { recent, commit, file, symbol, prs };

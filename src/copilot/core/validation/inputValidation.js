@@ -8,8 +8,7 @@ export const BACKCHANNEL =
 export const QUESTION_WORDS =
   /^(who|what|where|when|why|how|which|whose|is|are|was|were|can|could|would|should|will|shall|do|does|did|have|has|had)\b/i;
 
-export const DANGLING_CONJUNCTION =
-  /\b(and|or|but|because|so|if|with|at|by|to|for|that|then|as)$/i;
+export const DANGLING_CONJUNCTION = /\b(and|or|but|because|so|if|with|at|by|to|for|that|then|as)$/i;
 
 const TERMINAL_PUNCTUATION = /[.?!…]["')\]]*$/;
 
@@ -47,7 +46,8 @@ export function validateUserInput(rawText, options = {}) {
     return {
       valid: false,
       reason: "filler_only",
-      message: "Please enter a specific question or complete sentence rather than conversational filler.",
+      message:
+        "Please enter a specific question or complete sentence rather than conversational filler.",
     };
   }
 
@@ -56,7 +56,8 @@ export function validateUserInput(rawText, options = {}) {
     return {
       valid: false,
       reason: "irrelevant",
-      message: "Input contains repetitive or unstructured characters. Please enter a meaningful question or sentence.",
+      message:
+        "Input contains repetitive or unstructured characters. Please enter a meaningful question or sentence.",
     };
   }
 
@@ -66,7 +67,8 @@ export function validateUserInput(rawText, options = {}) {
     return {
       valid: false,
       reason: "incomplete",
-      message: "Your input appears to end mid-thought with a trailing conjunction or preposition. Please complete your sentence.",
+      message:
+        "Your input appears to end mid-thought with a trailing conjunction or preposition. Please complete your sentence.",
     };
   }
 
@@ -106,6 +108,7 @@ export function validateUserInput(rawText, options = {}) {
   return {
     valid: false,
     reason: "incorrect_structure",
-    message: "Please ensure your input is a complete question (ending in '?') or sentence (ending in '.').",
+    message:
+      "Please ensure your input is a complete question (ending in '?') or sentence (ending in '.').",
   };
 }

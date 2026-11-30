@@ -51,14 +51,6 @@ export function useCopilot() {
     dispatch({ type: "card_dismiss", id });
   }, []);
 
-  const skipFollowups = useCallback((id: string) => {
-    dispatch({ type: "card_skip_followups", id });
-  }, []);
-
-  const skipGaps = useCallback((id: string) => {
-    dispatch({ type: "card_skip_gaps", id });
-  }, []);
-
   const skipAllMoments = useCallback(() => {
     dispatch({ type: "skip_all_moments" });
   }, []);
@@ -82,8 +74,6 @@ export function useCopilot() {
     updateSettings,
     markFeedback,
     dismissCard,
-    skipFollowups,
-    skipGaps,
     skipAllMoments,
     setPaused,
     togglePause,

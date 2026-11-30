@@ -124,7 +124,12 @@ function createOkfRegistry({
       let integrity = "unverified";
       if (docEntry.sha256) {
         if (sha256(raw) !== docEntry.sha256) {
-          const issue = { id: docEntry.id, path: docEntry.path, expected: docEntry.sha256, actual: sha256(raw) };
+          const issue = {
+            id: docEntry.id,
+            path: docEntry.path,
+            expected: docEntry.sha256,
+            actual: sha256(raw),
+          };
           integrityFailures.set(docEntry.id, issue);
           log({ event: "okf_integrity_failed", ...issue });
           return null;
@@ -139,7 +144,12 @@ function createOkfRegistry({
           metadata = yaml.load(match[1]) || {};
           body = match[2].trim();
         } catch (error) {
-          log({ event: "front_matter_parse_failed", id: docEntry.id, path: docEntry.path, error: error.message });
+          log({
+            event: "front_matter_parse_failed",
+            id: docEntry.id,
+            path: docEntry.path,
+            error: error.message,
+          });
         }
       }
 
@@ -193,7 +203,7 @@ function createOkfRegistry({
       const titleWords = titleLower
         .split(/[^a-z0-9]+/g)
         .filter((w) => w.length > 3 && !["with", "and", "from", "that"].includes(w));
-      
+
       const matchedWords = titleWords.filter((w) => q.includes(w));
       if (matchedWords.length >= 2 && matchedWords.length / titleWords.length >= 0.5) {
         matches.set(doc.id, { doc, score: 0.75, reason: "keyword_overlap" });

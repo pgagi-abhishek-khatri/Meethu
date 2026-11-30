@@ -90,38 +90,46 @@ test("copilot:transcribe-audio rejects empty and oversized audio buffers", sqlit
   }
 });
 
-test("copilot:transcribe-audio uses host transcribeAudio callback when available", sqlite, async () => {
-  let receivedMime = null;
-  let receivedSize = 0;
-  const { invoke, cleanup } = setupCopilot({
-    transcribeAudio: async (buf, mime) => {
-      receivedMime = mime;
-      receivedSize = buf.length;
-      return { ok: true, text: "  What are the action items?  " };
-    },
-  });
-  try {
-    const payload = Uint8Array.from([1, 2, 3, 4]).buffer;
-    const res = await invoke("copilot:transcribe-audio", payload, "audio/webm;codecs=opus");
-    assert.equal(receivedMime, "audio/webm;codecs=opus");
-    assert.equal(receivedSize, 4);
-    assert.deepEqual(res, { ok: true, text: "What are the action items?" });
-  } finally {
-    cleanup();
+test(
+  "copilot:transcribe-audio uses host transcribeAudio callback when available",
+  sqlite,
+  async () => {
+    let receivedMime = null;
+    let receivedSize = 0;
+    const { invoke, cleanup } = setupCopilot({
+      transcribeAudio: async (buf, mime) => {
+        receivedMime = mime;
+        receivedSize = buf.length;
+        return { ok: true, text: "  What are the action items?  " };
+      },
+    });
+    try {
+      const payload = Uint8Array.from([1, 2, 3, 4]).buffer;
+      const res = await invoke("copilot:transcribe-audio", payload, "audio/webm;codecs=opus");
+      assert.equal(receivedMime, "audio/webm;codecs=opus");
+      assert.equal(receivedSize, 4);
+      assert.deepEqual(res, { ok: true, text: "What are the action items?" });
+    } finally {
+      cleanup();
+    }
   }
-});
+);
 
-test("copilot:transcribe-audio returns clear error when no host STT and no OpenRouter key", sqlite, async () => {
-  const { invoke, cleanup } = setupCopilot({
-    env: {},
-    transcribeAudio: async () => ({ ok: false }),
-  });
-  try {
-    const payload = Uint8Array.from([1, 2, 3, 4]).buffer;
-    const res = await invoke("copilot:transcribe-audio", payload, "audio/webm");
-    assert.equal(res.ok, false);
-    assert.match(res.error, /OpenRouter key/i);
-  } finally {
-    cleanup();
+test(
+  "copilot:transcribe-audio returns clear error when no host STT and no OpenRouter key",
+  sqlite,
+  async () => {
+    const { invoke, cleanup } = setupCopilot({
+      env: {},
+      transcribeAudio: async () => ({ ok: false }),
+    });
+    try {
+      const payload = Uint8Array.from([1, 2, 3, 4]).buffer;
+      const res = await invoke("copilot:transcribe-audio", payload, "audio/webm");
+      assert.equal(res.ok, false);
+      assert.match(res.error, /OpenRouter key/i);
+    } finally {
+      cleanup();
+    }
   }
-});
+);

@@ -25,8 +25,14 @@ describe("Code Graph & Personalized PageRank Engine (v3.0)", () => {
     assert(svc > mig * 2.5, "core services must strongly outrank migration noise");
     assert(api > tst * 2, "core api routes must outrank test files for general queries");
 
-    const migExplicit = directoryAuthority("alembic/versions/0042_add_credit.py", "show alembic migration script");
-    assert(migExplicit >= 1.4, "migration tier restores when user explicitly asks about migrations");
+    const migExplicit = directoryAuthority(
+      "alembic/versions/0042_add_credit.py",
+      "show alembic migration script"
+    );
+    assert(
+      migExplicit >= 1.4,
+      "migration tier restores when user explicitly asks about migrations"
+    );
   });
 
   test("extractImportTargets parses Python relative and JS/TS imports accurately", () => {
@@ -92,13 +98,22 @@ def downgrade():
     const rankedPaths = res.hits.map((h) => h.relPath);
     const serviceIdx = rankedPaths.indexOf("app/services/credit_service.py");
     const migIdx = rankedPaths.indexOf("alembic/versions/999_credit_table.py");
-    assert(serviceIdx !== -1 && serviceIdx <= 1, `Expected credit_service.py in top 2, got ${rankedPaths.join(", ")}`);
-    assert(migIdx === -1 || serviceIdx < migIdx, "credit_service.py must outrank alembic migration");
+    assert(
+      serviceIdx !== -1 && serviceIdx <= 1,
+      `Expected credit_service.py in top 2, got ${rankedPaths.join(", ")}`
+    );
+    assert(
+      migIdx === -1 || serviceIdx < migIdx,
+      "credit_service.py must outrank alembic migration"
+    );
 
     const repoMap = idx.generateRepoMapMarkdown({ maxModules: 4 });
     assert(repoMap.includes("PageRank"), "RepoMap header must reflect PageRank ordering");
     const mapLines = repoMap.split("\n").filter((l) => l.startsWith("- **`"));
-    assert(mapLines[0].includes("credit_service.py"), `Most depended-on hub should top RepoMap, got ${mapLines[0]}`);
+    assert(
+      mapLines[0].includes("credit_service.py"),
+      `Most depended-on hub should top RepoMap, got ${mapLines[0]}`
+    );
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
@@ -107,14 +122,20 @@ def downgrade():
 // Phase 4.4: Python relative imports become dependency edges.
 const { test: t44g } = require("node:test");
 const assert44g = require("node:assert/strict");
-const { buildCodeGraph: build44, extractImportTargets: targets44 } = require("../../src/copilot/rag/codeGraph");
+const {
+  buildCodeGraph: build44,
+  extractImportTargets: targets44,
+} = require("../../src/copilot/rag/codeGraph");
 
 t44g("relative python imports resolve to sibling and parent modules", () => {
   assert44g.deepEqual(targets44(["from .billing import charge"]), ["./billing"]);
   assert44g.deepEqual(targets44(["from ..core.config import load"]), ["../core/config"]);
   assert44g.deepEqual(targets44(["from . import util"]), ["./util"]);
   assert44g.deepEqual(targets44(["from app.services.x import y"]), ["app/services/x"]);
-  const mod = (relPath, imports = []) => ({ relPath, structure: { classes: [], functions: [], imports } });
+  const mod = (relPath, imports = []) => ({
+    relPath,
+    structure: { classes: [], functions: [], imports },
+  });
   const g = build44([
     mod("pkg/api.py", ["from .billing import charge", "from ..core.config import load"]),
     mod("pkg/billing.py"),

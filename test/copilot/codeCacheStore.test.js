@@ -72,7 +72,10 @@ t64("a corrupt JSON snapshot loads as empty and is reported", () => {
   const dir = fs64.mkdtempSync(path64.join(os64.tmpdir(), "cc-"));
   const log = events64();
   const store = make64({ cacheDir: dir, log });
-  store.saveRepoCache("/repo/a", new Map([["a.js", { mtimeMs: 1, sizeBytes: 2, module: { kind: "code" } }]]));
+  store.saveRepoCache(
+    "/repo/a",
+    new Map([["a.js", { mtimeMs: 1, sizeBytes: 2, module: { kind: "code" } }]])
+  );
   const file = fs64.readdirSync(dir).find((f) => f.endsWith(".json"));
   fs64.writeFileSync(path64.join(dir, file), "{ not json");
   assert64.equal(store.loadRepoCache("/repo/a").size, 0);
@@ -85,7 +88,9 @@ t64("a cache that cannot be written is reported and does not throw", () => {
   fs64.writeFileSync(blocker, "a file where the cache directory should be");
   const log = events64();
   const store = make64({ cacheDir: path64.join(blocker, "sub"), log });
-  assert64.doesNotThrow(() => store.saveRepoCache("/repo/a", new Map([["a.js", { mtimeMs: 1, sizeBytes: 2, module: {} }]])));
+  assert64.doesNotThrow(() =>
+    store.saveRepoCache("/repo/a", new Map([["a.js", { mtimeMs: 1, sizeBytes: 2, module: {} }]]))
+  );
   assert64.ok(log.log.some((e) => e.event === "code_cache_write_failed"));
 });
 
@@ -94,7 +99,10 @@ t64("clearing a cache that cannot be removed is reported", () => {
   const log = events64();
   const store = make64({ cacheDir: dir, log });
   store.saveRepoCache("/repo/a", new Map([["a.js", { mtimeMs: 1, sizeBytes: 2, module: {} }]]));
-  const file = path64.join(dir, fs64.readdirSync(dir).find((f) => f.endsWith(".json")));
+  const file = path64.join(
+    dir,
+    fs64.readdirSync(dir).find((f) => f.endsWith(".json"))
+  );
   fs64.rmSync(file);
   fs64.mkdirSync(file); // unlink on a directory fails
   assert64.doesNotThrow(() => store.clearRepoCache("/repo/a"));
@@ -112,7 +120,10 @@ t64("a malformed SQLite row is skipped and reported", () => {
   const db = new Database(":memory:");
   const log = events64();
   const store = make64({ db, log });
-  store.saveRepoCache("/repo/a", new Map([["ok.js", { mtimeMs: 1, sizeBytes: 2, module: { kind: "code" } }]]));
+  store.saveRepoCache(
+    "/repo/a",
+    new Map([["ok.js", { mtimeMs: 1, sizeBytes: 2, module: { kind: "code" } }]])
+  );
   db.prepare(
     "INSERT INTO copilot_code_cache (repo_dir, rel_path, mtime_ms, size_bytes, module_json, updated_at) VALUES (?,?,?,?,?,?)"
   ).run(path64.resolve("/repo/a"), "bad.js", 1, 2, "{broken", Date.now());

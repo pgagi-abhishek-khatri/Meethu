@@ -3,6 +3,7 @@ const { DEFAULT_DECISION_CONFIG } = require("./config");
 const { buildDecisionState } = require("./buildState");
 const { buildQuestions, PROJECT_QUESTION } = require("./questions");
 const { interpret, fallbackDecision } = require("./interpret");
+const { toUtterances, realQuestion } = require("../transcript/utterances");
 
 const DEFAULT_SETTINGS = {
   quiet: "normal", // quiet | normal | chatty
@@ -25,9 +26,18 @@ async function decide({ input: given, client, cfg = DEFAULT_DECISION_CONFIG }) {
   const ctx = {
     settings,
     running: input.running ?? [],
+    updatable: input.updatable ?? [], // cards shown a moment ago that a continuation may redo
+    // running analyses that may be redone (a cut-off question or a correction); absent = every running one
+    replaceable: input.replaceable ?? null,
     signals: input.signals ?? {},
     userInNew: (input.transcript ?? []).some((s) => s.id >= input.newFromId && s.source === "mic"),
-    hasCards: !!input.recentCards?.length,
+    hasCards: !!input.recentCards?.length || !!input.updatable?.length,
+    // A real question in the new words ("what is a good plan to build that?"): never dropped as "not answerable"
+    // because no short fact answers it; the lookup and the answer give it the depth it needs.
+    questionInNew: toUtterances(
+      (input.transcript ?? []).filter((x) => x.id >= input.newFromId && !x.noise),
+      (x) => x.source
+    ).some((u) => realQuestion(u.text)),
   };
   // Inside the card cooldown only a change to a running analysis, or an outright request, can still matter.
   const since = ctx.signals.sinceLastCardMs;

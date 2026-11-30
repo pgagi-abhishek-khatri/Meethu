@@ -7,9 +7,17 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const { redactSecrets, sanitizeRemoteUrl } = require("../../src/copilot/rag/secretScan");
-const { readSafeText, extractNotebookSummary, summarizeTranslationFile } = require("../../src/copilot/rag/specialFiles");
+const {
+  readSafeText,
+  extractNotebookSummary,
+  summarizeTranslationFile,
+} = require("../../src/copilot/rag/specialFiles");
 const { discoverRepo } = require("../../src/copilot/rag/repoDiscovery");
-const { shortenSignature, extractCodeStructure, formatCompactFileEntry } = require("../../src/copilot/rag/codeExtract");
+const {
+  shortenSignature,
+  extractCodeStructure,
+  formatCompactFileEntry,
+} = require("../../src/copilot/rag/codeExtract");
 const { createLocalCodeIndexAsync } = require("../../src/copilot/rag/vectorlessCodeSearch");
 const { createCopilot } = require("../../src/copilot/main/service");
 const { runCli } = require("../../scripts/copilot/summary-cli");
@@ -85,8 +93,13 @@ test("discovery: detects nested independent repos, workspaces, !unignore, symlin
   const compIds = disc.components.map((c) => c.id);
   assert.ok(compIds.includes("child-repo"), "must detect nested repo even when ignored by parent");
   assert.ok(disc.files.some((f) => f.relPath === "child-repo/app.py"));
-  assert.ok(disc.files.some((f) => f.relPath === "packages/core/index.ts" && f.packageId.endsWith(":core")));
-  assert.equal(disc.files.some((f) => f.relPath.includes("out-link")), false);
+  assert.ok(
+    disc.files.some((f) => f.relPath === "packages/core/index.ts" && f.packageId.endsWith(":core"))
+  );
+  assert.equal(
+    disc.files.some((f) => f.relPath.includes("out-link")),
+    false
+  );
   assert.ok(disc.coverage.outOfRootSymlinks >= 1);
   assert.ok(disc.coverage.symlinkLoops >= 1);
   assert.ok(disc.coverage.secretsNotRead.some((s) => s.relPath === ".env"));
@@ -113,7 +126,10 @@ test("security: pre-read secret deny-list ensures secret files are never opened"
 
   try {
     const idx = await createLocalCodeIndexAsync(root, { useCache: false });
-    assert.equal(opened.some((p) => p.endsWith(".env") || p.endsWith("serviceAccountKey.json")), false);
+    assert.equal(
+      opened.some((p) => p.endsWith(".env") || p.endsWith("serviceAccountKey.json")),
+      false
+    );
     assert.ok(idx.coverage.secretsNotRead.length >= 2);
     const covMd = idx.getSummaryBundle().files["90_coverage.md"];
     assert.match(covMd, /\[secret: not read\]/);
@@ -125,14 +141,22 @@ test("security: pre-read secret deny-list ensures secret files are never opened"
 
 test("extractors: no third-party imports in compact entry, no mid-token cuts, Lstart-Lend ranges, contracts & mismatches", async () => {
   const root = mk("ext-");
-  write(root, "package.json", JSON.stringify({
-    name: "demo",
-    scripts: { test: "node --test" },
-    dependencies: { express: "^4.19.0", react: "^19.0.0" },
-  }));
-  write(root, "package-lock.json", JSON.stringify({
-    packages: { "node_modules/express": { version: "4.19.2" } },
-  }));
+  write(
+    root,
+    "package.json",
+    JSON.stringify({
+      name: "demo",
+      scripts: { test: "node --test" },
+      dependencies: { express: "^4.19.0", react: "^19.0.0" },
+    })
+  );
+  write(
+    root,
+    "package-lock.json",
+    JSON.stringify({
+      packages: { "node_modules/express": { version: "4.19.2" } },
+    })
+  );
   write(root, ".env.example", "DATABASE_URL=\n");
   write(
     root,
@@ -167,9 +191,17 @@ export function BillingScreen() {
 }`
   );
   write(root, "src/index.ts", `export { checkLimit } from "./services/limits";\n`);
-  write(root, "docs/ARCHITECTURE.md", "# Billing Spec\n- Daily limit MUST NEVER exceed 100 credits.\nSee `src/missing_old_file.ts`.\n");
+  write(
+    root,
+    "docs/ARCHITECTURE.md",
+    "# Billing Spec\n- Daily limit MUST NEVER exceed 100 credits.\nSee `src/missing_old_file.ts`.\n"
+  );
 
-  const sig = shortenSignature("checkLimit", "userId: string, amount: number, currencyCode: string, extraLongParameterNameForTesting: Record<string, unknown>", 55);
+  const sig = shortenSignature(
+    "checkLimit",
+    "userId: string, amount: number, currencyCode: string, extraLongParameterNameForTesting: Record<string, unknown>",
+    55
+  );
   assert.equal(sig.includes("..."), false);
   assert.equal(sig.includes("Record<"), false, "drops type annotations before cutting");
   assert.match(sig, /^checkLimit\(userId, amount/);
@@ -180,7 +212,11 @@ export function BillingScreen() {
   assert.match(entry, /Purpose: Enforces daily credit limits\./);
   assert.match(entry, /L3-L6/);
   assert.equal(entry.includes("innerHelper"), false, "inner closures must not appear in exports");
-  assert.equal(entry.includes("express"), false, "third-party imports must not appear in file entries");
+  assert.equal(
+    entry.includes("express"),
+    false,
+    "third-party imports must not appear in file entries"
+  );
 
   const bundle = idx.getSummaryBundle();
   assert.match(bundle.files["00_router.md"], /Daily limit MUST NEVER exceed 100 credits/);
@@ -206,16 +242,25 @@ test("special files: UTF-16 BOM, notebooks, translations, and syntax error parti
   assert.equal(decoded.ok, true);
   assert.equal(decoded.text, "export const WIN = 1;\n");
 
-  const nb = extractNotebookSummary(JSON.stringify({
-    cells: [
-      { cell_type: "markdown", source: ["# Training Pipeline\n"] },
-      { cell_type: "code", source: ["def train(): pass\n"], outputs: [{ text: ["giant log dump"] }] },
-    ],
-  }));
+  const nb = extractNotebookSummary(
+    JSON.stringify({
+      cells: [
+        { cell_type: "markdown", source: ["# Training Pipeline\n"] },
+        {
+          cell_type: "code",
+          source: ["def train(): pass\n"],
+          outputs: [{ text: ["giant log dump"] }],
+        },
+      ],
+    })
+  );
   assert.equal(nb.headings[0], "# Training Pipeline");
   assert.equal(nb.codeText.includes("giant log dump"), false);
 
-  const tr = summarizeTranslationFile("locales/en/common.json", JSON.stringify({ auth: { login: "Sign in", logout: "Out" } }));
+  const tr = summarizeTranslationFile(
+    "locales/en/common.json",
+    JSON.stringify({ auth: { login: "Sign in", logout: "Out" } })
+  );
   assert.equal(tr.locale, "en");
   assert.equal(tr.keyCount, 2);
 
@@ -236,8 +281,16 @@ test("compiler: determinism, priority degradation without silent cuts, and CLI -
   const idx2 = await createLocalCodeIndexAsync(root, { useCache: false });
   const b1 = idx1.getSummaryBundle();
   const b2 = idx2.getSummaryBundle();
-  assert.equal(b1.files["00_router.md"], b2.files["00_router.md"], "Tier 0 router must be deterministic");
-  assert.equal(b1.files["30_files.md"], b2.files["30_files.md"], "Tier 2 files must be deterministic");
+  assert.equal(
+    b1.files["00_router.md"],
+    b2.files["00_router.md"],
+    "Tier 0 router must be deterministic"
+  );
+  assert.equal(
+    b1.files["30_files.md"],
+    b2.files["30_files.md"],
+    "Tier 2 files must be deterministic"
+  );
 
   // Force tight files budget to verify explicit truncation marker & priority ordering
   const tight = idx1.getSummaryBundle({ budgets: { files_per_component: 10 } });
@@ -247,7 +300,9 @@ test("compiler: determinism, priority degradation without silent cuts, and CLI -
   const outDir = path.join(root, "summary-out");
   assert.equal(await runCli(["node", "cli", root, "--out", outDir]), 0);
   assert.ok(fs.existsSync(path.join(outDir, "00_router.md")));
-  const featFiles = fs.readdirSync(path.join(outDir, "features")).filter((n) => /^F\d+.*\.md$/.test(n));
+  const featFiles = fs
+    .readdirSync(path.join(outDir, "features"))
+    .filter((n) => /^F\d+.*\.md$/.test(n));
   assert.ok(featFiles.length >= 1, "Tier 1 feature cards must be written directly in features/");
   assert.ok(fs.existsSync(path.join(outDir, "manifest.json")));
   assert.equal(await runCli(["node", "cli", root, "--out", outDir, "--check"]), 0);
@@ -258,7 +313,11 @@ test("compiler: determinism, priority degradation without silent cuts, and CLI -
 
 test("E2E Fast + Deep helper integration via createCopilot", sqlite, async () => {
   const repo = mk("e2e-v2-");
-  write(repo, "docs/RULES.md", "# Payment Rules\n- Refunds MUST NEVER exceed original charge amount.\n");
+  write(
+    repo,
+    "docs/RULES.md",
+    "# Payment Rules\n- Refunds MUST NEVER exceed original charge amount.\n"
+  );
   write(
     repo,
     "src/services/payments.ts",
@@ -276,12 +335,40 @@ export function processRefund(chargeId: string, amount: number) {
   const calls = [];
   const electron = {
     BrowserWindow: class {
-      static fromWebContents() { return null; }
-      constructor() { this.webContents = { send() {}, isDestroyed: () => false, on() {} }; }
-      setMenuBarVisibility() {} setResizable() {} setMinimumSize() {} setBounds() {} setOpacity() {} setPosition() {}
-      getPosition() { return [0, 0]; } focus() {} close() {} once() {} on() {}
-      isDestroyed() { return false; } isVisible() { return false; } showInactive() {} show() {} hide() {}
-      getBounds() { return { x: 0, y: 0, width: 400, height: 600 }; } isMinimized() { return false; }
+      static fromWebContents() {
+        return null;
+      }
+      constructor() {
+        this.webContents = { send() {}, isDestroyed: () => false, on() {} };
+      }
+      setMenuBarVisibility() {}
+      setResizable() {}
+      setMinimumSize() {}
+      setBounds() {}
+      setOpacity() {}
+      setPosition() {}
+      getPosition() {
+        return [0, 0];
+      }
+      focus() {}
+      close() {}
+      once() {}
+      on() {}
+      isDestroyed() {
+        return false;
+      }
+      isVisible() {
+        return false;
+      }
+      showInactive() {}
+      show() {}
+      hide() {}
+      getBounds() {
+        return { x: 0, y: 0, width: 400, height: 600 };
+      }
+      isMinimized() {
+        return false;
+      }
     },
     screen: {
       getCursorScreenPoint: () => ({ x: 0, y: 0 }),
@@ -303,7 +390,13 @@ export function processRefund(chargeId: string, amount: number) {
     engineOptions: {
       mainModel: async ({ messages }) => {
         calls.push(messages?.[1]?.content || "");
-        return { text: "TITLE: Refund Rule\nRefunds cannot exceed charge.\nCONFIDENCE: high", sources: [], usage: null, firstTokenMs: 1, totalMs: 2 };
+        return {
+          text: "TITLE: Refund Rule\nRefunds cannot exceed charge.\nCONFIDENCE: high",
+          sources: [],
+          usage: null,
+          firstTokenMs: 1,
+          totalMs: 2,
+        };
       },
       client: { systemOne: async () => ({ answers: {}, inputTokens: 1 }) },
       llm: async () => ({ text: "s" }),
@@ -319,7 +412,9 @@ export function processRefund(chargeId: string, amount: number) {
     assert.ok(bundleRes.files["00_router.md"].includes("## Vocabulary"));
     assert.ok(bundleRes.files["90_coverage.md"].includes("File Accounting"));
 
-    const sliceRes = await invoke("code-read-slices", repo, [{ relPath: "src/services/payments.ts", lineStart: 2, lineEnd: 5 }]);
+    const sliceRes = await invoke("code-read-slices", repo, [
+      { relPath: "src/services/payments.ts", lineStart: 2, lineEnd: 5 },
+    ]);
     assert.equal(sliceRes.ok, true);
     assert.match(sliceRes.slices[0].text, /ERR_INVALID_REFUND_AMOUNT/);
 

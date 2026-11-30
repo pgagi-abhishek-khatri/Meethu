@@ -118,16 +118,18 @@ function normalizeEvidence(candidate, context = {}) {
 
   const evidence_id = String(
     candidate.evidence_id ??
-    candidate.chunk_id ??
-    candidate.id ??
-    `ev_${Math.random().toString(36).substring(2, 9)}`
+      candidate.chunk_id ??
+      candidate.id ??
+      `ev_${Math.random().toString(36).substring(2, 9)}`
   );
 
   const project_id = candidate.project_id ?? context.projectId ?? null;
-  const sourceObj = candidate.source && typeof candidate.source === "object" ? candidate.source : {};
+  const sourceObj =
+    candidate.source && typeof candidate.source === "object" ? candidate.source : {};
   const metaObj = candidate.meta && typeof candidate.meta === "object" ? candidate.meta : {};
 
-  const feature_id = candidate.feature_id ?? candidate.featureId ?? candidate.meta?.feature_id ?? null;
+  const feature_id =
+    candidate.feature_id ?? candidate.featureId ?? candidate.meta?.feature_id ?? null;
   const feature_name =
     candidate.feature_name ??
     candidate.featureName ??
@@ -139,7 +141,12 @@ function normalizeEvidence(candidate, context = {}) {
   const version = rawVersion ? String(rawVersion).trim() : null;
 
   // Extract source information
-  const document_id = sourceObj.document_id ?? candidate.document_id ?? metaObj.document_id ?? candidate.file_id ?? null;
+  const document_id =
+    sourceObj.document_id ??
+    candidate.document_id ??
+    metaObj.document_id ??
+    candidate.file_id ??
+    null;
   const document_name =
     sourceObj.document_name ??
     candidate.document_name ??
@@ -149,7 +156,8 @@ function normalizeEvidence(candidate, context = {}) {
     sourceObj.name ??
     metaObj.source ??
     (typeof candidate.source === "string" ? candidate.source : null);
-  const section = sourceObj.section ?? candidate.section ?? metaObj.section ?? metaObj.heading ?? null;
+  const section =
+    sourceObj.section ?? candidate.section ?? metaObj.section ?? metaObj.heading ?? null;
   const page = sourceObj.page ?? candidate.page ?? metaObj.page ?? null;
 
   // Extract authority information
@@ -161,10 +169,18 @@ function normalizeEvidence(candidate, context = {}) {
     metaObj.approval_status ??
     metaObj.approvalStatus;
 
-  if (!rawApproval && candidate.status && ["approved", "draft", "pending", "rejected"].includes(candidate.status)) {
+  if (
+    !rawApproval &&
+    candidate.status &&
+    ["approved", "draft", "pending", "rejected"].includes(candidate.status)
+  ) {
     rawApproval = candidate.status;
   }
-  const approval_status = rawApproval ? String(rawApproval).toLowerCase() : (candidate.authoritative ? "approved" : "unknown");
+  const approval_status = rawApproval
+    ? String(rawApproval).toLowerCase()
+    : candidate.authoritative
+      ? "approved"
+      : "unknown";
 
   let rawLifecycle =
     candidate.lifecycle_status ??
@@ -173,23 +189,30 @@ function normalizeEvidence(candidate, context = {}) {
     candidate.authority?.lifecycleStatus ??
     metaObj.lifecycle_status ??
     metaObj.lifecycleStatus;
-  if (!rawLifecycle && candidate.status && ["active", "superseded", "deprecated"].includes(candidate.status)) {
+  if (
+    !rawLifecycle &&
+    candidate.status &&
+    ["active", "superseded", "deprecated"].includes(candidate.status)
+  ) {
     rawLifecycle = candidate.status;
   }
   const lifecycle_status = rawLifecycle ? String(rawLifecycle).toLowerCase() : "active";
 
-  const source_type = (
+  const source_type =
     candidate.source_type ??
     candidate.authority?.source_type ??
     metaObj.source_type ??
-    (document_name?.includes("OKF-") || document_name?.includes("canonical") ? "canonical_specification" :
-     document_name?.includes("Client_Requirements") || document_name?.includes("prd") ? "authoritative_requirement" :
-     document_name?.includes("ADR") || document_name?.includes("addendum") ? "project_update" :
-     "supporting_document")
-  );
+    (document_name?.includes("OKF-") || document_name?.includes("canonical")
+      ? "canonical_specification"
+      : document_name?.includes("Client_Requirements") || document_name?.includes("prd")
+        ? "authoritative_requirement"
+        : document_name?.includes("ADR") || document_name?.includes("addendum")
+          ? "project_update"
+          : "supporting_document");
 
   // Compute source authority score
-  let source_score = candidate.authority?.source_score ?? candidate.authority_score ?? candidate.authority_tier;
+  let source_score =
+    candidate.authority?.source_score ?? candidate.authority_score ?? candidate.authority_tier;
   if (source_score == null) {
     if (approval_status === "rejected" || lifecycle_status === "deprecated") {
       source_score = SOURCE_PRECEDENCE_TIERS.DEPRECATED_OR_REJECTED.score;
@@ -207,8 +230,10 @@ function normalizeEvidence(candidate, context = {}) {
   }
 
   // Extract temporal timestamps
-  const temporalObj = candidate.temporal && typeof candidate.temporal === "object" ? candidate.temporal : {};
-  const transaction_time = temporalObj.transaction_time ?? candidate.transaction_time ?? candidate.added_at ?? null;
+  const temporalObj =
+    candidate.temporal && typeof candidate.temporal === "object" ? candidate.temporal : {};
+  const transaction_time =
+    temporalObj.transaction_time ?? candidate.transaction_time ?? candidate.added_at ?? null;
   const valid_from = temporalObj.valid_from ?? candidate.valid_from ?? candidate.validFrom ?? null;
   const valid_to = temporalObj.valid_to ?? candidate.valid_to ?? candidate.validTo ?? null;
 
@@ -220,7 +245,8 @@ function normalizeEvidence(candidate, context = {}) {
   };
 
   // Extract lineage information
-  const lineageObj = candidate.lineage && typeof candidate.lineage === "object" ? candidate.lineage : {};
+  const lineageObj =
+    candidate.lineage && typeof candidate.lineage === "object" ? candidate.lineage : {};
   let supersedes = lineageObj.supersedes ?? candidate.supersedes ?? metaObj.supersedes ?? [];
   if (typeof supersedes === "string") supersedes = [supersedes];
   if (!Array.isArray(supersedes)) supersedes = [];
@@ -239,10 +265,7 @@ function normalizeEvidence(candidate, context = {}) {
     null;
 
   const predecessor_id =
-    lineageObj.predecessor_id ??
-    candidate.predecessor_id ??
-    metaObj.predecessor_id ??
-    null;
+    lineageObj.predecessor_id ?? candidate.predecessor_id ?? metaObj.predecessor_id ?? null;
 
   const supersedes_feature_id =
     lineageObj.supersedes_feature_id ??
@@ -343,8 +366,10 @@ function detectConflicts(candidates = [], { intent = "CURRENT_STATE", asOf = nul
         const c1 = featCandidates[i];
         const c2 = featCandidates[j];
         if (c1.version && c2.version) {
-          const c1SupersedesC2 = c1.lineage.supersedes.includes(c2.version) || c2.lineage.superseded_by === c1.version;
-          const c2SupersedesC1 = c2.lineage.supersedes.includes(c1.version) || c1.lineage.superseded_by === c2.version;
+          const c1SupersedesC2 =
+            c1.lineage.supersedes.includes(c2.version) || c2.lineage.superseded_by === c1.version;
+          const c2SupersedesC1 =
+            c2.lineage.supersedes.includes(c1.version) || c1.lineage.superseded_by === c2.version;
           if (c1SupersedesC2 && c2SupersedesC1) {
             conflicts.push({
               type: CONFLICT_TYPES.LINEAGE_CONFLICT,
@@ -359,11 +384,15 @@ function detectConflicts(candidates = [], { intent = "CURRENT_STATE", asOf = nul
 
     // B. Check APPROVAL_CONFLICT
     const approved = featCandidates.filter((c) => c.authority.approval_status === "approved");
-    const drafts = featCandidates.filter((c) => c.authority.approval_status === "draft" || c.authority.approval_status === "pending");
+    const drafts = featCandidates.filter(
+      (c) => c.authority.approval_status === "draft" || c.authority.approval_status === "pending"
+    );
     if (approved.length > 0 && drafts.length > 0) {
       for (const d of drafts) {
         // If draft conflicts with an approved version on the same feature
-        const matchingApproved = approved.find((a) => a.version === d.version && a.content !== d.content);
+        const matchingApproved = approved.find(
+          (a) => a.version === d.version && a.content !== d.content
+        );
         if (matchingApproved) {
           conflicts.push({
             type: CONFLICT_TYPES.APPROVAL_CONFLICT,
@@ -469,7 +498,8 @@ function buildProvenance(evidence, resolution = {}) {
     resolution: {
       outcome: resolution.outcome || "SELECTED",
       rule: resolution.rule || "DETERMINISTIC_PRECEDENCE",
-      supersedes_version: resolution.supersedes_version || (evidence.lineage?.supersedes?.[0] ?? null),
+      supersedes_version:
+        resolution.supersedes_version || (evidence.lineage?.supersedes?.[0] ?? null),
       reason: resolution.reason || evidence.lineage?.superseded_reason || null,
     },
   };
@@ -533,7 +563,9 @@ function resolveLegacyPrecedence(
   // 2. Default Resolution (No Version Specified)
   const allSuperseded = candidates.every((c) => c.status === "superseded");
   if (allSuperseded) {
-    const newestSuperseded = [...candidates].sort((a, b) => compareSemVerLenient(b.version, a.version))[0];
+    const newestSuperseded = [...candidates].sort((a, b) =>
+      compareSemVerLenient(b.version, a.version)
+    )[0];
     return {
       status: "superseded",
       resolvedRecord: newestSuperseded,
@@ -692,8 +724,9 @@ function resolveEvidence(candidates = [], options = {}) {
   if (intent === "DIFF_EVOLUTION") {
     // Sort chronologically ascending
     const sorted = [...deduplicated].sort(
-      (a, b) => (a.temporal.valid_from ?? 0) - (b.temporal.valid_from ?? 0) ||
-                (a.version && b.version ? compareSemVerLenient(a.version, b.version) : 0)
+      (a, b) =>
+        (a.temporal.valid_from ?? 0) - (b.temporal.valid_from ?? 0) ||
+        (a.version && b.version ? compareSemVerLenient(a.version, b.version) : 0)
     );
 
     let evolutionItems = [];
@@ -708,7 +741,8 @@ function resolveEvidence(candidates = [], options = {}) {
           distinctStages.push(item);
         }
       }
-      const stages = distinctStages.length >= 2 ? distinctStages : [sorted[0], sorted[sorted.length - 1]];
+      const stages =
+        distinctStages.length >= 2 ? distinctStages : [sorted[0], sorted[sorted.length - 1]];
       const lastIdx = stages.length - 1;
 
       evolutionItems = stages.map((stage, idx) => {
@@ -815,7 +849,8 @@ function resolveEvidence(candidates = [], options = {}) {
 
       if (a.version && b.version) {
         // Free-form version labels are not SemVer; they tie rather than throw.
-        if (parseSemVer(a.version) && parseSemVer(b.version)) return compareSemVer(b.version, a.version);
+        if (parseSemVer(a.version) && parseSemVer(b.version))
+          return compareSemVer(b.version, a.version);
       }
       return 0;
     });
@@ -848,7 +883,8 @@ function resolveEvidence(candidates = [], options = {}) {
             },
             ...detectedConflicts,
           ],
-          resolution_reason: "Multiple approved historical records at equal authority tier disagree without supersession",
+          resolution_reason:
+            "Multiple approved historical records at equal authority tier disagree without supersession",
           warnings: ["Unresolved conflict among historical records"],
           provenanceMap: {},
         };
@@ -936,8 +972,12 @@ function resolveEvidence(candidates = [], options = {}) {
   });
 
   if (nonSuperseded.length === 0) {
-    const wasAllSuperseded = deduplicated.every((c) => c.authority.lifecycle_status === "superseded");
-    const wasAllDeprecated = deduplicated.every((c) => c.authority.lifecycle_status === "deprecated");
+    const wasAllSuperseded = deduplicated.every(
+      (c) => c.authority.lifecycle_status === "superseded"
+    );
+    const wasAllDeprecated = deduplicated.every(
+      (c) => c.authority.lifecycle_status === "deprecated"
+    );
     return {
       status: wasAllDeprecated
         ? RESOLUTION_STATES.DEPRECATED
@@ -951,7 +991,8 @@ function resolveEvidence(candidates = [], options = {}) {
       evolution: [],
       supporting: [],
       conflicts: detectedConflicts,
-      resolution_reason: "All available records are superseded, deprecated, or expired for current-state queries",
+      resolution_reason:
+        "All available records are superseded, deprecated, or expired for current-state queries",
       warnings: ["No active approved records available for CURRENT_STATE"],
       provenanceMap: {},
     };
@@ -984,7 +1025,8 @@ function resolveEvidence(candidates = [], options = {}) {
       return b.authority.source_score - a.authority.source_score;
     }
     if (a.version && b.version) {
-      if (parseSemVer(a.version) && parseSemVer(b.version)) return compareSemVer(b.version, a.version);
+      if (parseSemVer(a.version) && parseSemVer(b.version))
+        return compareSemVer(b.version, a.version);
     }
     // Transaction time tie-breaker only if exact same version/content
     return (b.temporal.transaction_time ?? 0) - (a.temporal.transaction_time ?? 0);
@@ -1031,7 +1073,8 @@ function resolveEvidence(candidates = [], options = {}) {
               },
               ...detectedConflicts,
             ],
-            resolution_reason: "Both records are approved and no authoritative supersession relationship establishes precedence.",
+            resolution_reason:
+              "Both records are approved and no authoritative supersession relationship establishes precedence.",
             warnings: ["Conflicting approved sources at equal authority tier"],
             provenanceMap: {},
           };
@@ -1062,7 +1105,9 @@ function resolveEvidence(candidates = [], options = {}) {
       outcome: "SELECTED",
       rule,
       supersedes_version: supersededVer,
-      reason: winner.lineage.superseded_reason || (supersededVer ? `Supersedes version ${supersededVer}` : "Highest authoritative record"),
+      reason:
+        winner.lineage.superseded_reason ||
+        (supersededVer ? `Supersedes version ${supersededVer}` : "Highest authoritative record"),
     });
     provenanceMap[chunk.evidence_id] = chunk.provenance;
     return chunk;
@@ -1096,7 +1141,9 @@ function formatEvidenceForContext(resolution, budget = 2800) {
   if (resolution.status === RESOLUTION_STATES.CONFLICT_UNRESOLVED) {
     const conflict = resolution.conflicts?.[0] || {};
     const candList = Array.isArray(conflict.candidates)
-      ? conflict.candidates.map((c) => `- ${c.source || "Source"} (v${c.version || "?"}): ${c.value || ""}`).join("\n")
+      ? conflict.candidates
+          .map((c) => `- ${c.source || "Source"} (v${c.version || "?"}): ${c.value || ""}`)
+          .join("\n")
       : "- Conflicting records present at equal authority tier";
 
     return `[UNRESOLVED EVIDENCE CONFLICT]\n\nFeature: ${resolution.feature_id || "System Requirement"}\n\nConflicting approved sources:\n${candList}\n\nResolution: UNRESOLVED\nReason: ${resolution.resolution_reason || "Precedence cannot be safely established."}\n\nInstruction:\nDo not present either value as an established current fact.\nRequest clarification or explain the conflict.`.trim();
@@ -1130,7 +1177,9 @@ function formatEvidenceForContext(resolution, budget = 2800) {
     const blocks = [];
     for (const item of resolution.selected) {
       if (item.role === "SUPPORTING") {
-        blocks.push(`[SUPPORTING EVIDENCE]\nFile: ${item.source?.document_name || "Project File"}${item.source?.section ? ` · ${item.source.section}` : ""}\n\n${item.content}`);
+        blocks.push(
+          `[SUPPORTING EVIDENCE]\nFile: ${item.source?.document_name || "Project File"}${item.source?.section ? ` · ${item.source.section}` : ""}\n\n${item.content}`
+        );
       } else {
         const prov = item.provenance?.resolution || {};
         const lines = [

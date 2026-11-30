@@ -139,7 +139,9 @@ function extractTemporalParameters(query, { now = Date.now } = {}) {
   const currentYear = new Date(currentTime).getUTCFullYear();
 
   // A. Month & Year: "January 2026", "March 1, 2026", "March 1st, 2026"
-  const dateMatch = q.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})?(?:st|nd|rd|th)?,?\s*(\d{4})\b/i);
+  const dateMatch = q.match(
+    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})?(?:st|nd|rd|th)?,?\s*(\d{4})\b/i
+  );
   if (dateMatch) {
     const monthIndex = MONTHS[dateMatch[1].toLowerCase()];
     const hasDay = Boolean(dateMatch[2]);
@@ -209,7 +211,9 @@ function extractTemporalParameters(query, { now = Date.now } = {}) {
 
   // Version-based extraction
   // 1. Multiple versions for comparison: "v1 and v2", "version 1.0.0 and version 2.0.0"
-  const verPairMatch = q.match(/\b(?:version|v)[\s:]*([0-9]+(?:\.[0-9]+)*)\s*(?:and|to|vs\.?|versus)\s*(?:version|v)?[\s:]*([0-9]+(?:\.[0-9]+)*)\b/i);
+  const verPairMatch = q.match(
+    /\b(?:version|v)[\s:]*([0-9]+(?:\.[0-9]+)*)\s*(?:and|to|vs\.?|versus)\s*(?:version|v)?[\s:]*([0-9]+(?:\.[0-9]+)*)\b/i
+  );
   if (verPairMatch) {
     temporal.from = normalizeSemver(verPairMatch[1]);
     temporal.to = normalizeSemver(verPairMatch[2]);
@@ -223,7 +227,11 @@ function extractTemporalParameters(query, { now = Date.now } = {}) {
   }
 
   // Check for ambiguous relative dates (e.g. "some time ago", "back then")
-  if (/\b(?:some\s+time\s+ago|back\s+then|previously|formerly)\b/i.test(q) && temporal.asOf == null && temporal.version == null) {
+  if (
+    /\b(?:some\s+time\s+ago|back\s+then|previously|formerly)\b/i.test(q) &&
+    temporal.asOf == null &&
+    temporal.version == null
+  ) {
     ambiguity.push("Unanchored relative temporal reference without a determinable timestamp");
   }
 
@@ -243,10 +251,44 @@ function normalizeSemver(verStr) {
 // ---------------------------------------------------------------------------
 
 const QUERY_STOPWORDS = new Set([
-  "the", "and", "for", "with", "that", "this", "what", "when", "where", "which",
-  "how", "does", "are", "was", "were", "has", "have", "had", "can", "could",
-  "would", "should", "our", "your", "from", "into", "about", "there", "their",
-  "they", "them", "will", "just", "than", "then", "also", "been", "being",
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "what",
+  "when",
+  "where",
+  "which",
+  "how",
+  "does",
+  "are",
+  "was",
+  "were",
+  "has",
+  "have",
+  "had",
+  "can",
+  "could",
+  "would",
+  "should",
+  "our",
+  "your",
+  "from",
+  "into",
+  "about",
+  "there",
+  "their",
+  "they",
+  "them",
+  "will",
+  "just",
+  "than",
+  "then",
+  "also",
+  "been",
+  "being",
 ]);
 
 function rankEvidenceByQuery(items, query) {
@@ -316,11 +358,12 @@ function createTemporalRouter({
     bypassCache = false,
   }) {
     const q = String(query || "").trim();
-    const resolvedProjectIds = Array.isArray(projectIds) && projectIds.length
-      ? projectIds.filter(Boolean)
-      : projectId != null
-        ? [projectId]
-        : [];
+    const resolvedProjectIds =
+      Array.isArray(projectIds) && projectIds.length
+        ? projectIds.filter(Boolean)
+        : projectId != null
+          ? [projectId]
+          : [];
     const primaryProjectId = resolvedProjectIds[0] ?? projectId;
 
     // 1. Classify Intent
@@ -328,7 +371,9 @@ function createTemporalRouter({
     let intent = classification.intent;
 
     // 2. Extract Temporal Parameters
-    const { temporal: extractedTemporal, ambiguity: dateAmbiguity } = extractTemporalParameters(q, { now });
+    const { temporal: extractedTemporal, ambiguity: dateAmbiguity } = extractTemporalParameters(q, {
+      now,
+    });
 
     const finalAsOf = asOf != null ? Number(asOf) : extractedTemporal.asOf;
     const finalVersion = version != null ? String(version) : extractedTemporal.version;
@@ -337,7 +382,9 @@ function createTemporalRouter({
 
     // Numeric range bounds for month/quarter/FY historical queries (unless caller pinned an exact asOf)
     const rangeStart =
-      asOf == null && typeof finalFrom === "number" && typeof finalTo === "number" ? finalFrom : null;
+      asOf == null && typeof finalFrom === "number" && typeof finalTo === "number"
+        ? finalFrom
+        : null;
     const rangeEnd =
       asOf == null && typeof finalFrom === "number" && typeof finalTo === "number" ? finalTo : null;
 
@@ -361,7 +408,10 @@ function createTemporalRouter({
       projectId: primaryProjectId,
     });
 
-    const featureIds = match.status === "RESOLVED" && match.feature ? [match.feature.feature_id] : match.candidates || [];
+    const featureIds =
+      match.status === "RESOLVED" && match.feature
+        ? [match.feature.feature_id]
+        : match.candidates || [];
     const ambiguity = [...dateAmbiguity];
     if (match.status === "AMBIGUOUS") {
       ambiguity.push(match.reason || "Ambiguous feature match");
@@ -386,7 +436,12 @@ function createTemporalRouter({
     let evidence = [];
     let conflicts = [];
     let passages = "";
-    let status = match.status === "AMBIGUOUS" ? "AMBIGUOUS" : match.status === "RESOLVED" ? "RESOLVED" : "NOT_FOUND";
+    let status =
+      match.status === "AMBIGUOUS"
+        ? "AMBIGUOUS"
+        : match.status === "RESOLVED"
+          ? "RESOLVED"
+          : "NOT_FOUND";
 
     if (status === "RESOLVED" && match.feature && authoritativeLookup) {
       const feat = match.feature;
@@ -448,10 +503,15 @@ function createTemporalRouter({
         const perSectionCap = evidence.length > 1 ? 1800 : 3200;
         const factsText = evidence
           .slice(0, 4)
-          .map((e) => (e.text.length > perSectionCap ? `${e.text.slice(0, perSectionCap - 1).trimEnd()}…` : e.text))
+          .map((e) =>
+            e.text.length > perSectionCap
+              ? `${e.text.slice(0, perSectionCap - 1).trimEnd()}…`
+              : e.text
+          )
           .join("\n\n");
 
-        passages = `[QUERY INTENT: CURRENT_STATE]\n[AUTHORITATIVE VERSION: ${versionStr}]\n[STATUS: APPROVED]\n[SOURCE: ${sourceName}]\n\n${factsText}`.trim();
+        passages =
+          `[QUERY INTENT: CURRENT_STATE]\n[AUTHORITATIVE VERSION: ${versionStr}]\n[STATUS: APPROVED]\n[SOURCE: ${sourceName}]\n\n${factsText}`.trim();
       }
 
       // ---- BRANCH B: HISTORICAL_STATE ----
@@ -488,14 +548,17 @@ function createTemporalRouter({
         }));
         evidence = rankEvidenceByQuery(rawEvidence, q);
 
-        const timeLabel = finalAsOf ? new Date(finalAsOf).toISOString().split("T")[0] : finalVersion || "historical";
+        const timeLabel = finalAsOf
+          ? new Date(finalAsOf).toISOString().split("T")[0]
+          : finalVersion || "historical";
         const versionStr = alsRes.version?.version || "1.0.0";
         const factsText = evidence
           .slice(0, 4)
           .map((e) => e.text)
           .join("\n\n");
 
-        passages = `[QUERY INTENT: HISTORICAL_STATE]\n[REQUESTED TIME: ${timeLabel}]\n[RESOLVED VERSION: ${versionStr}]\n[STATUS: HISTORICAL]\n\n${factsText}`.trim();
+        passages =
+          `[QUERY INTENT: HISTORICAL_STATE]\n[REQUESTED TIME: ${timeLabel}]\n[RESOLVED VERSION: ${versionStr}]\n[STATUS: HISTORICAL]\n\n${factsText}`.trim();
       }
 
       // ---- BRANCH C: DIFF_EVOLUTION ----
@@ -536,7 +599,8 @@ function createTemporalRouter({
             const role = idx === 0 ? "BEFORE" : idx === lastIdx ? "AFTER" : "INTERMEDIATE";
             let chunkMeta = {};
             try {
-              chunkMeta = typeof chunk.meta === "string" ? JSON.parse(chunk.meta || "{}") : chunk.meta || {};
+              chunkMeta =
+                typeof chunk.meta === "string" ? JSON.parse(chunk.meta || "{}") : chunk.meta || {};
             } catch (error) {
               log({ event: "corrupt_meta", chunk_id: chunk.id, error: error.message });
             }
@@ -553,7 +617,11 @@ function createTemporalRouter({
               validFrom: chunk.valid_from,
               valid_to: chunk.valid_to,
               validTo: chunk.valid_to,
-              source: chunkMeta.source || chunk.file || chunk.source || (idx === 0 ? "Previous Version" : "Current Version"),
+              source:
+                chunkMeta.source ||
+                chunk.file ||
+                chunk.source ||
+                (idx === 0 ? "Previous Version" : "Current Version"),
               role,
               text: chunk.text,
               chunk_id: chunk.id,
@@ -568,15 +636,16 @@ function createTemporalRouter({
             beforeChunk.superseded_reason ||
             beforeChunk.meta?.superseded_reason ||
             feat.supersession?.superseded_reason ||
-            (feat.versions?.find((v) => v.version === beforeChunk.version)?.superseded_reason) ||
-            (feat.versions?.find((v) => v.version === afterChunk.version)?.superseded_reason) ||
+            feat.versions?.find((v) => v.version === beforeChunk.version)?.superseded_reason ||
+            feat.versions?.find((v) => v.version === afterChunk.version)?.superseded_reason ||
             "Requirements upgraded";
 
           const stageBlocks = evidence.map((ev) => {
             const statusTag = String(ev.lifecycle_status || "ACTIVE").toUpperCase();
             return `${ev.role}:\nVersion ${ev.version} (Status: ${statusTag})\nSource: ${ev.source}\n${ev.text}`;
           });
-          passages = `[QUERY INTENT: DIFF_EVOLUTION]\n\n${stageBlocks.join("\n\n")}\n\nCHANGE:\n${reason}`.trim();
+          passages =
+            `[QUERY INTENT: DIFF_EVOLUTION]\n\n${stageBlocks.join("\n\n")}\n\nCHANGE:\n${reason}`.trim();
         } else if (lineage.length === 1) {
           // Single version exists (no prior evolution)
           const singleChunk = lineage[0];
@@ -600,7 +669,8 @@ function createTemporalRouter({
               chunk_id: singleChunk.id,
             },
           ];
-          passages = `[QUERY INTENT: DIFF_EVOLUTION]\n[INITIAL BASELINE: Version ${singleChunk.version || "1.0.0"}]\n${singleChunk.text}`.trim();
+          passages =
+            `[QUERY INTENT: DIFF_EVOLUTION]\n[INITIAL BASELINE: Version ${singleChunk.version || "1.0.0"}]\n${singleChunk.text}`.trim();
         }
       }
     }

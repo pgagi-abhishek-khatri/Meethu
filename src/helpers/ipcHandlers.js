@@ -711,6 +711,33 @@ class IPCHandlers {
           },
           onStopMeeting: () => this.windowManager?.meetingDetectionEngine?.stopMeeting?.(),
           onStartMeeting: () => this.windowManager?.startManualMeeting?.({ activate: false }),
+          // The copilot names the live meeting note after its project and topics and files it in the project's
+          // folder. A title the user changed is kept: only the placeholder (or our own last title) is replaced.
+          onMeetingNoteContext: ({ projectName, title } = {}) => {
+            const noteId = this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId;
+            const db = this.databaseManager;
+            if (noteId == null || !db) return;
+            const note = db.getNote(noteId);
+            if (!note) return;
+            const auto = (this._copilotNoteTitles ??= new Map());
+            if (!auto.has(noteId)) auto.set(noteId, note.title);
+            const updates = {};
+            const folderName = typeof projectName === "string" ? projectName.trim() : "";
+            if (folderName) {
+              const spaceId = note.space_id ?? null;
+              const folder =
+                db.getFolders(spaceId).find((f) => f.name === folderName) ??
+                db.createFolder(folderName, spaceId)?.folder;
+              if (folder?.id && folder.id !== note.folder_id) updates.folder_id = folder.id;
+            }
+            if (title && note.title === auto.get(noteId) && title !== note.title) {
+              updates.title = title;
+              auto.set(noteId, title);
+            }
+            if (!Object.keys(updates).length) return;
+            const result = db.updateNote(noteId, updates);
+            if (result?.success && result.note) broadcastToWindows("note-updated", result.note);
+          },
           onOpenSettings: (section = "copilot") => this.windowManager?.openSettings?.(section),
           onOpenReference: (ref) => {
             this.windowManager?.showControlPanel?.();

@@ -47,21 +47,29 @@ function createSummaryTools({
   }
 
   function find(term, { limit = 12 } = {}) {
-    const q = String(term || "").trim().toLowerCase();
+    const q = String(term || "")
+      .trim()
+      .toLowerCase();
     if (!q) return { term, featureIds: [], glossary: [], symbols: [], files: [] };
 
     const glossaryMatches = glossary.filter(
       (g) =>
         g.spoken.toLowerCase().includes(q) ||
         (g.mishearings || []).some((m) => m.toLowerCase().includes(q)) ||
-        String(g.target || "").toLowerCase().includes(q)
+        String(g.target || "")
+          .toLowerCase()
+          .includes(q)
     );
     const featureMatches = features.filter(
       (f) =>
         f.fid.toLowerCase() === q ||
         f.name.toLowerCase().includes(q) ||
-        String(f.slug || f.id).toLowerCase().includes(q) ||
-        String(f.description || "").toLowerCase().includes(q)
+        String(f.slug || f.id)
+          .toLowerCase()
+          .includes(q) ||
+        String(f.description || "")
+          .toLowerCase()
+          .includes(q)
     );
     const symbolMatches = symbols.filter((s) => s.symbol.toLowerCase().includes(q)).slice(0, limit);
     const fileMatches = files
@@ -86,7 +94,9 @@ function createSummaryTools({
   }
 
   function symbol(name, { limit = 15 } = {}) {
-    const q = String(name || "").trim().toLowerCase();
+    const q = String(name || "")
+      .trim()
+      .toLowerCase();
     if (!q) return { name, total: 0, matches: [] };
     const exact = [];
     const partial = [];
@@ -104,15 +114,29 @@ function createSummaryTools({
   }
 
   function endpoint(pathQuery, { limit = 15 } = {}) {
-    const q = String(pathQuery || "").trim().toLowerCase();
+    const q = String(pathQuery || "")
+      .trim()
+      .toLowerCase();
     if (!q) return { query: pathQuery, contracts: [], mismatches: [], events: [] };
     return {
       query: pathQuery,
       contracts: contracts
         .filter((c) => c.path.toLowerCase().includes(q) || c.normPath.toLowerCase().includes(q))
         .slice(0, limit),
-      mismatches: mismatches.filter((m) => String(m.path || "").toLowerCase().includes(q)).slice(0, limit),
-      events: events.filter((e) => String(e.channel || "").toLowerCase().includes(q)).slice(0, limit),
+      mismatches: mismatches
+        .filter((m) =>
+          String(m.path || "")
+            .toLowerCase()
+            .includes(q)
+        )
+        .slice(0, limit),
+      events: events
+        .filter((e) =>
+          String(e.channel || "")
+            .toLowerCase()
+            .includes(q)
+        )
+        .slice(0, limit),
     };
   }
 
@@ -121,7 +145,9 @@ function createSummaryTools({
       return { found: false, error: "Slice reader unavailable" };
     }
     const end = lineEnd || Number(lineStart || 1) + 90;
-    const res = readFileSlices([{ relPath, lineStart: Number(lineStart) || 1, lineEnd: end }], { maxTokens: 4000 });
+    const res = readFileSlices([{ relPath, lineStart: Number(lineStart) || 1, lineEnd: end }], {
+      maxTokens: 4000,
+    });
     if (!res || res.length === 0) return { found: false, relPath };
     const sl = res[0];
     const estTokens = countTokens(sl.text);
@@ -138,10 +164,17 @@ function createSummaryTools({
   }
 
   function doc(docPath, sectionQuery = "") {
-    const pq = String(docPath || "").trim().toLowerCase();
-    const sq = String(sectionQuery || "").trim().toLowerCase();
+    const pq = String(docPath || "")
+      .trim()
+      .toLowerCase();
+    const sq = String(sectionQuery || "")
+      .trim()
+      .toLowerCase();
     const matchedDoc = docFacts.find(
-      (d) => d.relPath.toLowerCase() === pq || d.relPath.toLowerCase().endsWith(pq) || d.relPath.toLowerCase().includes(pq)
+      (d) =>
+        d.relPath.toLowerCase() === pq ||
+        d.relPath.toLowerCase().endsWith(pq) ||
+        d.relPath.toLowerCase().includes(pq)
     );
     if (!matchedDoc) return { found: false, docPath };
     const headings = sq
@@ -163,8 +196,20 @@ function createSummaryTools({
   // Async: it runs git (and gh when signed in) on demand; the card never carries commit or PR text.
   async function history({ kind, ...opts } = {}) {
     if (!historyLookup) return { found: false, reason: "no_repo_history" };
-    const run = { recent: historyLookup.recent, commit: historyLookup.commit, file: historyLookup.file, symbol: historyLookup.symbol, prs: historyLookup.prs }[kind];
-    return run ? run(opts) : { found: false, reason: "unknown_kind", kinds: ["recent", "commit", "file", "symbol", "prs"] };
+    const run = {
+      recent: historyLookup.recent,
+      commit: historyLookup.commit,
+      file: historyLookup.file,
+      symbol: historyLookup.symbol,
+      prs: historyLookup.prs,
+    }[kind];
+    return run
+      ? run(opts)
+      : {
+          found: false,
+          reason: "unknown_kind",
+          kinds: ["recent", "commit", "file", "symbol", "prs"],
+        };
   }
 
   return {

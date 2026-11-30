@@ -11,10 +11,10 @@ const {
 } = require("./intentPatterns");
 
 const ROUTES = Object.freeze({
-  DIRECT_ANSWER: "DIRECT_ANSWER",                 // Parametric LLM knowledge; 0 retrieval cost & latency
-  OKF_CANONICAL: "OKF_CANONICAL",                 // Deterministic local Git/OKF registry; <2ms, 0 tokens
+  DIRECT_ANSWER: "DIRECT_ANSWER", // Parametric LLM knowledge; 0 retrieval cost & latency
+  OKF_CANONICAL: "OKF_CANONICAL", // Deterministic local Git/OKF registry; <2ms, 0 tokens
   LOCAL_CODE_VECTORLESS: "LOCAL_CODE_VECTORLESS", // 100% vectorless BM25 + cAST Code-to-MD + local .git
-  RAG_SEMANTIC: "RAG_SEMANTIC",                   // Non-code docs/meeting transcripts only
+  RAG_SEMANTIC: "RAG_SEMANTIC", // Non-code docs/meeting transcripts only
 });
 
 const ROUTER_VERSION = "2.0.0";
@@ -64,7 +64,8 @@ function fastPatternMatch(query) {
         route: ROUTES.DIRECT_ANSWER,
         confidence: 0.95,
         tier: "tier1_regex",
-        rationale: "Matched general conversational or algorithmic pattern (no external knowledge needed)",
+        rationale:
+          "Matched general conversational or algorithmic pattern (no external knowledge needed)",
       };
     }
   }
@@ -110,7 +111,9 @@ function semanticSignalMatch(query, context = {}) {
 
   // Code architecture / symbol terms or camelCase / snake_case identifiers
   if (
-    /\b(?:function|class|method|endpoint|route|service|module|import|export|schema|api|ast|bug)\b/.test(qLower) ||
+    /\b(?:function|class|method|endpoint|route|service|module|import|export|schema|api|ast|bug)\b/.test(
+      qLower
+    ) ||
     /\b[a-z][a-z0-9]*[A-Z][a-zA-Z0-9]*\b/.test(query) ||
     /\b[a-z0-9]+_[a-z0-9_]+\b/.test(query)
   ) {
@@ -132,8 +135,14 @@ function semanticSignalMatch(query, context = {}) {
 
   // General coding questions with nothing in the workspace to read: with project documents or a repo attached, "how to
   // reduce our retrieval cost" is about them, so it must be searched, not answered from memory.
-  const hasWorkspace = Boolean(context.projectFiles?.length || context.hasIndex || context.localCodeMode);
-  if (!hasWorkspace && /\b(?:how\s+to|implement|example|syntax|algorithm)\b/.test(qLower) && scoreLocalCode === 0) {
+  const hasWorkspace = Boolean(
+    context.projectFiles?.length || context.hasIndex || context.localCodeMode
+  );
+  if (
+    !hasWorkspace &&
+    /\b(?:how\s+to|implement|example|syntax|algorithm)\b/.test(qLower) &&
+    scoreLocalCode === 0
+  ) {
     signals.push("signal:general_coding");
     scoreDirect += 2.0;
   }
@@ -144,14 +153,15 @@ function semanticSignalMatch(query, context = {}) {
       confidence: 0.92,
       tier: "tier2_signals",
       signals,
-      rationale: "Local code or commit query: routing strictly to vectorless BM25 + AST + local git",
+      rationale:
+        "Local code or commit query: routing strictly to vectorless BM25 + AST + local git",
     };
   }
 
   if (scoreCanonical > scoreDocRag && scoreCanonical >= 1.5) {
     return {
       route: ROUTES.OKF_CANONICAL,
-      confidence: 0.90,
+      confidence: 0.9,
       tier: "tier2_signals",
       signals,
       rationale: "Dominant canonical metadata cues",

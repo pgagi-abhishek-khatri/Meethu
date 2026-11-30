@@ -262,7 +262,9 @@ function createIngestor({
       const isVectorlessCode = kind === "code";
       set({
         status: isVectorlessCode ? "indexing" : "embedding",
-        stage: isVectorlessCode ? `Indexing ${chunks.length} code blocks (vectorless)` : `Embedding ${chunks.length} pieces`,
+        stage: isVectorlessCode
+          ? `Indexing ${chunks.length} code blocks (vectorless)`
+          : `Embedding ${chunks.length} pieces`,
         note,
       });
       const dims = cl?.embed?.dims ?? null;
@@ -329,7 +331,14 @@ function createIngestor({
           })),
           null
         );
-        rec("embedded", { mode: "vectorless_lexical", texts: 0, cached: 0, native: 0, tokens: 0, cost: 0 });
+        rec("embedded", {
+          mode: "vectorless_lexical",
+          texts: 0,
+          cached: 0,
+          native: 0,
+          tokens: 0,
+          cost: 0,
+        });
         set({
           status: "ready",
           stage: null,
@@ -351,7 +360,11 @@ function createIngestor({
       // When bi-temporal deltaIngest is wired for text/office/pdf documents, run batched delta ingestion
       // so unchanged sections reuse cached vectors, modified features supersede predecessors atomically,
       // and unmatched sections remain searchable with contextual headers.
-      if (deltaIngest && extractedRawText && (kind === "text" || kind === "office" || kind === "pdf")) {
+      if (
+        deltaIngest &&
+        extractedRawText &&
+        (kind === "text" || kind === "office" || kind === "pdf")
+      ) {
         const deltaRes = await deltaIngest.processDocument({
           projectId: file.project_id,
           fileId: file.id,
@@ -400,7 +413,9 @@ function createIngestor({
           rec("done", { chunks: storedCount, tokens, cost, summary: summary.slice(0, 120) });
           return;
         }
-        rec("delta_fallback", { error: deltaRes?.errors?.[0] || "delta ingest returned non-success" });
+        rec("delta_fallback", {
+          error: deltaRes?.errors?.[0] || "delta ingest returned non-success",
+        });
       }
 
       // Standard chunk embedding path (media, images, or when deltaIngest is not configured)

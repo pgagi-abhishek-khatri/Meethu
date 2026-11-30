@@ -42,32 +42,122 @@ const LOCKFILE_NAMES = new Set([
 ]);
 
 const BINARY_EXTS = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".tiff", ".svgz",
-  ".mp3", ".wav", ".ogg", ".flac", ".aac", ".opus", ".m4a",
-  ".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v",
-  ".zip", ".tar", ".gz", ".bz2", ".xz", ".7z", ".rar", ".tgz",
-  ".exe", ".dll", ".so", ".dylib", ".bin", ".o", ".a", ".lib", ".wasm",
-  ".woff", ".woff2", ".ttf", ".otf", ".eot",
-  ".sqlite", ".sqlite3", ".db", ".pdb", ".pyc", ".pyo", ".class", ".jar",
-  ".pdf", ".docx", ".xlsx", ".pptx", ".doc", ".xls", ".ppt",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".ico",
+  ".bmp",
+  ".tiff",
+  ".svgz",
+  ".mp3",
+  ".wav",
+  ".ogg",
+  ".flac",
+  ".aac",
+  ".opus",
+  ".m4a",
+  ".mp4",
+  ".mov",
+  ".webm",
+  ".mkv",
+  ".avi",
+  ".m4v",
+  ".zip",
+  ".tar",
+  ".gz",
+  ".bz2",
+  ".xz",
+  ".7z",
+  ".rar",
+  ".tgz",
+  ".exe",
+  ".dll",
+  ".so",
+  ".dylib",
+  ".bin",
+  ".o",
+  ".a",
+  ".lib",
+  ".wasm",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  ".eot",
+  ".sqlite",
+  ".sqlite3",
+  ".db",
+  ".pdb",
+  ".pyc",
+  ".pyo",
+  ".class",
+  ".jar",
+  ".pdf",
+  ".docx",
+  ".xlsx",
+  ".pptx",
+  ".doc",
+  ".xls",
+  ".ppt",
 ]);
 
 const CONFIG_NAMES = new Set([
-  "package.json", "tsconfig.json", "jsconfig.json", "vite.config.js", "vite.config.ts",
-  "webpack.config.js", "eslint.config.js", "eslint.config.mjs", ".eslintrc.json",
-  "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "cargo.toml",
-  "go.mod", "go.work", "dockerfile", "docker-compose.yml", "docker-compose.yaml",
-  "makefile", "cmakelists.txt", "flake.nix", "app.json", "app.config.js", "app.config.ts",
-  "capacitor.config.json", "androidmanifest.xml", "info.plist", "electron-builder.json",
+  "package.json",
+  "tsconfig.json",
+  "jsconfig.json",
+  "vite.config.js",
+  "vite.config.ts",
+  "webpack.config.js",
+  "eslint.config.js",
+  "eslint.config.mjs",
+  ".eslintrc.json",
+  "pyproject.toml",
+  "setup.py",
+  "setup.cfg",
+  "requirements.txt",
+  "cargo.toml",
+  "go.mod",
+  "go.work",
+  "dockerfile",
+  "docker-compose.yml",
+  "docker-compose.yaml",
+  "makefile",
+  "cmakelists.txt",
+  "flake.nix",
+  "app.json",
+  "app.config.js",
+  "app.config.ts",
+  "capacitor.config.json",
+  "androidmanifest.xml",
+  "info.plist",
+  "electron-builder.json",
 ]);
 
 const TRANSLATION_DIR_RE = /(?:^|\/)(?:locales?|i18n|translations?|lang)\//i;
-const PERSONAL_DATA_RE = /(?:^|\/)(?:dumps?|exports?|fixtures?\/.*(?:users|contacts|customers|leads|emails)|.*\.log)$/i;
+const PERSONAL_DATA_RE =
+  /(?:^|\/)(?:dumps?|exports?|fixtures?\/.*(?:users|contacts|customers|leads|emails)|.*\.log)$/i;
 const REPETITIVE_DIR_RE = /(?:^|\/)(?:migrations?|alembic\/versions|__snapshots__|fixtures?)\//i;
 const VENDOR_DIR_RE = /(?:^|\/)(?:vendor|third_party|external|vendored)\//i;
 
 const SCHEMA_EXTS = new Set([".prisma", ".graphql", ".gql", ".proto"]);
-const DATA_ASSET_EXTS = new Set([".json", ".yaml", ".yml", ".toml", ".xml", ".plist", ".svg", ".css", ".scss", ".less", ".html", ".htm", ".csv", ".tsv"]);
+const DATA_ASSET_EXTS = new Set([
+  ".json",
+  ".yaml",
+  ".yml",
+  ".toml",
+  ".xml",
+  ".plist",
+  ".svg",
+  ".css",
+  ".scss",
+  ".less",
+  ".html",
+  ".htm",
+  ".csv",
+  ".tsv",
+]);
 
 function isSecretFilePath(relOrAbsPath, extraPatterns = []) {
   const norm = String(relOrAbsPath || "").replace(/\\/g, "/");
@@ -102,7 +192,10 @@ function classifySpecialFile(relPath, sizeBytes = 0, { extraSecretPatterns = [] 
     return "translation";
   }
   if (VENDOR_DIR_RE.test(norm)) return "vendored";
-  if (PERSONAL_DATA_RE.test(norm) && (ext === ".csv" || ext === ".json" || ext === ".jsonl" || ext === ".log" || ext === ".sql")) {
+  if (
+    PERSONAL_DATA_RE.test(norm) &&
+    (ext === ".csv" || ext === ".json" || ext === ".jsonl" || ext === ".log" || ext === ".sql")
+  ) {
     return "personal_data";
   }
   if (
@@ -153,7 +246,13 @@ function readSafeText(absPath, maxBytes = 512 * 1024) {
         swapped[i + 1] = tmp;
       }
       const textBe = swapped.toString("utf16le").replace(/\r\n?/g, "\n");
-      return { ok: true, text: textBe, isBinary: false, truncatedBytes: stat.size > maxBytes, encoding: "utf16be" };
+      return {
+        ok: true,
+        text: textBe,
+        isBinary: false,
+        truncatedBytes: stat.size > maxBytes,
+        encoding: "utf16be",
+      };
     } else if (slice.length >= 3 && slice[0] === 0xef && slice[1] === 0xbb && slice[2] === 0xbf) {
       startOffset = 3;
     } else {
@@ -172,7 +271,9 @@ function readSafeText(absPath, maxBytes = 512 * 1024) {
     return { ok: false, isBinary: false, reason: error?.message || "read_error" };
   } finally {
     if (fd !== null) {
-      try { fs.closeSync(fd); } catch {}
+      try {
+        fs.closeSync(fd);
+      } catch {}
     }
   }
 }
@@ -183,7 +284,10 @@ function isLfsPointer(text) {
 
 function detectGeneratedHeader(text) {
   const head = String(text || "").slice(0, 600);
-  const m = /(?:DO NOT EDIT|@generated|Code generated by|auto-generated|autogenerated|This file is generated)[^\n]*/i.exec(head);
+  const m =
+    /(?:DO NOT EDIT|@generated|Code generated by|auto-generated|autogenerated|This file is generated)[^\n]*/i.exec(
+      head
+    );
   if (!m) return null;
   const srcMatch = /(?:from|source|schema|spec)\s*[:=]?\s*([A-Za-z0-9_./-]+)/i.exec(head);
   return { marker: m[0].trim(), sourceHint: srcMatch ? srcMatch[1] : null };
@@ -302,7 +406,12 @@ function summarizeTranslationFile(relPath, text) {
     const norm = relPath.replace(/\\/g, "/");
     const localeMatch = /(?:locales?|i18n|translations?|lang)\/([A-Za-z0-9_-]+)/i.exec(norm);
     const locale = localeMatch ? localeMatch[1] : path.basename(norm, path.extname(norm));
-    return { locale, keyCount: keys.length, keys: new Set(keys), topPrefixes: [...new Set(keys.map((k) => k.split(".")[0]))].slice(0, 12) };
+    return {
+      locale,
+      keyCount: keys.length,
+      keys: new Set(keys),
+      topPrefixes: [...new Set(keys.map((k) => k.split(".")[0]))].slice(0, 12),
+    };
   } catch {
     return null;
   }
