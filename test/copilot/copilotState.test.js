@@ -247,3 +247,29 @@ test("cards track document sources and attachmentName across lifecycle", () => {
   assert.deepEqual(card.files, ["spec.pdf", "overview.md"]);
 });
 
+test("replay events suppress endedLive for historical ended meetings while live end sets endedLive", () => {
+  let s = run([
+    { type: "replay", active: true },
+    { type: "session", state: "start", sessionId: "past-1" },
+    { type: "session", state: "end" },
+    { type: "replay", active: false },
+  ]);
+  assert.equal(s.phase, "ended");
+  assert.equal(s.replaying, false);
+  assert.equal(s.endedLive, false);
+
+  s = run(
+    [
+      { type: "session", state: "start", sessionId: "live-1" },
+      { type: "session", state: "end" },
+    ],
+    s
+  );
+  assert.equal(s.phase, "ended");
+  assert.equal(s.endedLive, true);
+
+  s = run([{ type: "session", state: "start", sessionId: "live-2" }], s);
+  assert.equal(s.phase, "live");
+  assert.equal(s.endedLive, false);
+});
+
