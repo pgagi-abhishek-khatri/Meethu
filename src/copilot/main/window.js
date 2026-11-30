@@ -9,6 +9,7 @@
 // only owns the bounds. Transparent corners need a compositing window manager; where there is none the
 // window looks like a dark rectangle, which is why the panel and the orb both paint their own background.
 const path = require("path");
+const { resolveOverlayWindowType, linuxSession } = require("../../helpers/windowConfig");
 
 const SIZES = { compact: { width: 460, height: 700 }, expanded: { width: 1180, height: 700 } };
 const ORB = { width: 64, height: 64 };
@@ -30,6 +31,7 @@ function createCopilotWindow({
   let dragTimer = null;
   let dragOffset = { x: 0, y: 0 };
   let pendingShow = false;
+  let explicitlyHidden = false;
   let lastReportedOpen = false;
 
   const notifyVisibility = (open) => {
@@ -110,6 +112,11 @@ function createCopilotWindow({
       transparent: true,
       hasShadow: false,
       backgroundColor: "#00000000",
+      alwaysOnTop: true,
+      type: resolveOverlayWindowType({ role: "copilot", platform: process.platform, linuxSession }),
+      visibleOnAllWorkspaces: process.platform !== "win32",
+      fullScreenable: false,
+      acceptFirstMouse: true,
       resizable: mode === "full",
       skipTaskbar: true,
       autoHideMenuBar: true,
@@ -118,24 +125,36 @@ function createCopilotWindow({
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
-        // Hidden or covered, the window has nothing to do but apply events; let Chromium sleep its timers.
-        backgroundThrottling: true,
+        // Keep timers active when occluded or unfocused so live events and state transitions apply promptly.
+        backgroundThrottling: false,
       },
     });
     const w = win;
+    const enforceAlwaysOnTop = () => {
+      if (!w.isDestroyed() && w.isVisible() && !explicitlyHidden) {
+        setupAlwaysOnTop(w);
+      }
+    };
     w.setMenuBarVisibility(false);
     setupAlwaysOnTop(w);
     w.once("ready-to-show", () => {
-      if (!pendingShow || w.isDestroyed()) return;
+      if (explicitlyHidden || !pendingShow || w.isDestroyed()) return;
       focus ? w.show() : w.showInactive();
+      setupAlwaysOnTop(w);
     });
     w.on("show", () => {
       pendingShow = false;
+      explicitlyHidden = false;
       notifyVisibility(true);
+      enforceAlwaysOnTop();
     });
+    w.on("focus", enforceAlwaysOnTop);
+    w.on("blur", enforceAlwaysOnTop);
     w.on("hide", () => {
-      pendingShow = false;
-      notifyVisibility(false);
+      if (explicitlyHidden || !w.isVisible()) {
+        pendingShow = false;
+        notifyVisibility(false);
+      }
     });
     const saveBounds = () => {
       if (w.isDestroyed() || w.isMinimized()) return;
@@ -267,18 +286,25 @@ function createCopilotWindow({
     isOpen: () => alive() && (win.isVisible() || pendingShow),
     mode: () => mode,
     open({ focus = false, startMode } = {}) {
+      explicitlyHidden = false;
       if (!alive()) {
         pendingShow = true;
         notifyVisibility(true);
         return create({ focus, startMode });
       }
       if (MODES.has(startMode) && mode !== startMode) setMode(startMode);
+      const wasMinimized = win.isMinimized();
+      if (wasMinimized) win.restore();
       if (!win.isVisible()) {
         pendingShow = true;
         notifyVisibility(true);
         focus ? win.show() : win.showInactive();
+        setupAlwaysOnTop(win);
       } else if (focus) {
         win.focus();
+        setupAlwaysOnTop(win);
+      } else if (wasMinimized) {
+        setupAlwaysOnTop(win);
       }
       return win;
     },
@@ -288,6 +314,7 @@ function createCopilotWindow({
       else this.open({ focus: false });
     },
     hide() {
+      explicitlyHidden = true;
       pendingShow = false;
       if (alive()) win.hide();
       notifyVisibility(false);

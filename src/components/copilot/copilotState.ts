@@ -100,6 +100,8 @@ export interface CopilotState {
   busy: boolean; // the copilot is thinking about something right now
   stats: Record<string, unknown> | null;
   paused: boolean; // proactive listening & D1 analysis paused
+  replaying: boolean; // true while main replays historical events on copilot:ready
+  endedLive: boolean; // true only when a live -> ended transition occurred outside replay
 }
 
 export type CopilotEvent = { type: string; [key: string]: any };
@@ -126,6 +128,8 @@ export const initialState = (): CopilotState => ({
   busy: false,
   stats: null,
   paused: false,
+  replaying: false,
+  endedLive: false,
 });
 
 const upsertCard = (cards: Card[], id: string, make: (old: Card | undefined) => Card): Card[] => {
@@ -138,11 +142,14 @@ const upsertCard = (cards: Card[], id: string, make: (old: Card | undefined) => 
 
 export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
   switch (e.type) {
+    case "replay":
+      return { ...state, replaying: !!e.active };
     case "session":
       if (e.state === "start") {
         return {
           ...initialState(),
           mode: state.mode,
+          replaying: state.replaying,
           sessionId: e.sessionId ?? null,
           phase: "live",
           active: e.active !== false,
@@ -152,6 +159,7 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
       return {
         ...state,
         phase: "ended",
+        endedLive: !state.replaying && state.phase === "live",
         partial: null,
         busy: false,
         skipped: [],

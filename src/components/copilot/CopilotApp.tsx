@@ -260,12 +260,14 @@ export default function CopilotApp() {
   }, [newest?.id, newest?.status, mode]);
 
   // The meeting stopped: close the window, shrink it, or leave it, as set. A recap still being written is awaited.
-  // Only trigger on a live -> ended transition, never when opening the window while a prior meeting is already ended.
+  // Only trigger on a live -> ended transition outside history replay, never when opening the window while a prior meeting is already ended.
   const prevPhaseRef = useRef(state.phase);
   const justEndedRef = useRef(false);
   if (prevPhaseRef.current !== state.phase) {
-    justEndedRef.current = prevPhaseRef.current === "live" && state.phase === "ended";
+    justEndedRef.current = !state.replaying && state.phase === "ended" && state.endedLive;
     prevPhaseRef.current = state.phase;
+  } else if (state.replaying || !state.endedLive) {
+    justEndedRef.current = false;
   }
   const ended = state.phase === "ended";
   const working = state.cards.some(
