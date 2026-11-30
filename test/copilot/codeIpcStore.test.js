@@ -21,6 +21,8 @@ describe("Frontend IPC & Store Code Integration", () => {
     const storeSrc = fs.readFileSync(path.resolve(__dirname, "../../src/copilot/main/store.js"), "utf8");
     assert(storeSrc.includes("copilot_code_repos"), "store.js must define copilot_code_repos table");
     assert(storeSrc.includes("codeRepos:"), "store.js must expose codeRepos CRUD");
+    assert(storeSrc.includes("listForProjects("), "store.js must expose listForProjects");
+    assert(storeSrc.includes("removeByProject:"), "store.js must expose removeByProject");
   });
 
   test("service.js and preload bridges expose all code intelligence IPC channels", () => {

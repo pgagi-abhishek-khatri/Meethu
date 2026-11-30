@@ -141,7 +141,11 @@ test(
     sent.length = 0;
     listeners.get("copilot:ready")();
     const replay = sent.map(([, e]) => e.type);
-    assert.equal(replay[0], "session");
+    assert.equal(replay[0], "replay");
+    assert.equal(sent[0][1].active, true);
+    assert.equal(replay[1], "session");
+    assert.equal(replay.at(-1), "replay");
+    assert.equal(sent.at(-1)[1].active, false);
     assert.ok(replay.includes("segment") && replay.includes("card_done"));
     assert.ok(!replay.includes("partial"));
 

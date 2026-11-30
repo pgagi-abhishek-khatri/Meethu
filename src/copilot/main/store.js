@@ -1,3 +1,6 @@
+const path = require("path");
+const { createRagStore } = require("../rag/ragStore");
+
 // The copilot's own SQLite file (userData/copilot.db): meetings, their transcript, threads and cards,
 // and the user's project folders. Separate from the notes database on purpose, so the copilot never
 // touches existing tables or migrations. Synchronous (better-sqlite3); every call is small.
@@ -29,11 +32,10 @@ CREATE TABLE IF NOT EXISTS copilot_project_files (
   id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL, path TEXT NOT NULL, name TEXT NOT NULL, added_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS copilot_code_repos (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, last_indexed_at INTEGER, stats_json TEXT
+  id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER, path TEXT NOT NULL, name TEXT NOT NULL, last_indexed_at INTEGER, stats_json TEXT,
+  UNIQUE(project_id, path)
 );
 `;
-
-const { createRagStore } = require("../rag/ragStore");
 
 function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.now }) {
   const db = new Database(dbPath);
@@ -52,6 +54,33 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
   addColumn("copilot_sessions", "project_id", "INTEGER");
   addColumn("copilot_projects", "instructions", "TEXT");
   addColumn("copilot_projects", "plan", "TEXT");
+  const repoCols = db.prepare("PRAGMA table_info(copilot_code_repos)").all();
+  const hasRepoProjectId = repoCols.some((c) => c.name === "project_id");
+  const hasLegacyPathUnique = db
+    .prepare("PRAGMA index_list(copilot_code_repos)")
+    .all()
+    .some((idx) => {
+      if (!idx.unique || idx.partial) return false;
+      const cols = db.prepare(`PRAGMA index_info("${String(idx.name).replace(/"/g, '""')}")`).all();
+      return cols.length === 1 && cols[0].name === "path";
+    });
+  if (!hasRepoProjectId || hasLegacyPathUnique) {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE copilot_code_repos_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER, path TEXT NOT NULL, name TEXT NOT NULL, last_indexed_at INTEGER, stats_json TEXT,
+          UNIQUE(project_id, path)
+        );
+        INSERT INTO copilot_code_repos_new (id, project_id, path, name, last_indexed_at, stats_json)
+        SELECT id, ${hasRepoProjectId ? "project_id" : "NULL"}, path, name, last_indexed_at, stats_json FROM copilot_code_repos;
+        DROP TABLE copilot_code_repos;
+        ALTER TABLE copilot_code_repos_new RENAME TO copilot_code_repos;
+      `);
+    })();
+  }
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_code_repos_global_path ON copilot_code_repos(path) WHERE project_id IS NULL"
+  );
   const rag = createRagStore(db, { addColumn, now });
 
   const q = {
@@ -133,11 +162,40 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
       `SELECT f.id, f.project_id, f.path, f.name, f.status FROM copilot_project_files f JOIN copilot_projects p ON p.id = f.project_id
        WHERE p.active = 1 ORDER BY f.id`
     ),
-    codeRepos: db.prepare("SELECT id, path, name, last_indexed_at, stats_json FROM copilot_code_repos ORDER BY id DESC"),
-    addCodeRepo: db.prepare(
-      "INSERT OR REPLACE INTO copilot_code_repos (path, name, last_indexed_at, stats_json) VALUES (?, ?, ?, ?)"
+    codeReposAll: db.prepare(
+      "SELECT id, project_id, path, name, last_indexed_at, stats_json FROM copilot_code_repos ORDER BY id DESC"
+    ),
+    codeReposGlobal: db.prepare(
+      "SELECT id, project_id, path, name, last_indexed_at, stats_json FROM copilot_code_repos WHERE project_id IS NULL ORDER BY id DESC"
+    ),
+    codeReposByProject: db.prepare(
+      "SELECT id, project_id, path, name, last_indexed_at, stats_json FROM copilot_code_repos WHERE project_id = ? ORDER BY id DESC"
+    ),
+    upsertGlobalCodeRepo: db.prepare(
+      `INSERT INTO copilot_code_repos (project_id, path, name, last_indexed_at, stats_json)
+       VALUES (NULL, ?, ?, ?, ?)
+       ON CONFLICT(path) WHERE project_id IS NULL DO UPDATE SET
+         name = excluded.name,
+         last_indexed_at = excluded.last_indexed_at,
+         stats_json = excluded.stats_json`
+    ),
+    upsertProjectCodeRepo: db.prepare(
+      `INSERT INTO copilot_code_repos (project_id, path, name, last_indexed_at, stats_json)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(project_id, path) DO UPDATE SET
+         name = excluded.name,
+         last_indexed_at = excluded.last_indexed_at,
+         stats_json = excluded.stats_json`
     ),
     removeCodeRepo: db.prepare("DELETE FROM copilot_code_repos WHERE id = ?"),
+    removeGlobalCodeRepo: db.prepare(
+      "DELETE FROM copilot_code_repos WHERE id = ? AND project_id IS NULL"
+    ),
+    removeProjectCodeRepo: db.prepare(
+      "DELETE FROM copilot_code_repos WHERE id = ? AND project_id = ?"
+    ),
+    projectCodeRepoPaths: db.prepare("SELECT path FROM copilot_code_repos WHERE project_id = ?"),
+    removeProjectCodeRepos: db.prepare("DELETE FROM copilot_code_repos WHERE project_id = ?"),
   };
 
   const parse = (json, fallback) => {
@@ -146,6 +204,23 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     } catch {
       return fallback;
     }
+  };
+
+  const mapCodeRepo = (r) => ({
+    id: r.id,
+    projectId: r.project_id ?? null,
+    path: r.path,
+    name: r.name,
+    lastIndexedAt: r.last_indexed_at ?? null,
+    stats: parse(r.stats_json, null),
+  });
+
+  const removeCodeReposByProject = (projectId) => {
+    const pid = Number(projectId);
+    if (!Number.isFinite(pid)) return [];
+    const paths = q.projectCodeRepoPaths.all(pid).map((r) => r.path);
+    q.removeProjectCodeRepos.run(pid);
+    return paths;
   };
 
   return {
@@ -297,6 +372,7 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
               .forEach((f) => rag.removeFile(f.id, id)),
             q.removeProjectFiles.run(id),
             q.removeProjectRules.run(id),
+            removeCodeReposByProject(id),
             q.removeProject.run(id)
           )
         )(),
@@ -319,22 +395,55 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
       },
     },
     codeRepos: {
-      list: () =>
-        q.codeRepos.all().map((r) => ({
-          id: r.id,
-          path: r.path,
-          name: r.name,
-          lastIndexedAt: r.last_indexed_at ?? null,
-          stats: parse(r.stats_json, null),
-        })),
-      upsert(repoPath, name, stats = null) {
+      list(projectId) {
+        if (projectId === undefined) return q.codeReposAll.all().map(mapCodeRepo);
+        if (projectId === null) return q.codeReposGlobal.all().map(mapCodeRepo);
+        const pid = Number(projectId);
+        if (!Number.isFinite(pid)) return [];
+        return q.codeReposByProject.all(pid).map(mapCodeRepo);
+      },
+      listAll: () => q.codeReposAll.all().map(mapCodeRepo),
+      listForProjects(projectIds) {
+        if (!Array.isArray(projectIds) || !projectIds.length) return [];
+        const ids = [...new Set(projectIds.map(Number).filter(Number.isFinite))];
+        if (!ids.length) return [];
+        const seen = new Set();
+        const out = [];
+        for (const pid of ids) {
+          for (const r of q.codeReposByProject.all(pid)) {
+            const key = path.resolve(r.path);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push(mapCodeRepo(r));
+          }
+        }
+        return out;
+      },
+      upsert(repoPath, name, stats = null, projectId = null) {
         const cleanPath = String(repoPath || "").trim();
         const cleanName = String(name || "").trim() || "Repository";
         if (!cleanPath) return null;
-        q.addCodeRepo.run(cleanPath, cleanName, now(), stats ? JSON.stringify(stats) : null);
-        return this.list().find((r) => r.path === cleanPath) || null;
+        const pid = projectId == null ? null : Number(projectId);
+        if (pid != null && !Number.isFinite(pid)) return null;
+        const statsJson = stats ? JSON.stringify(stats) : null;
+        const ts = now();
+        if (pid == null) {
+          q.upsertGlobalCodeRepo.run(cleanPath, cleanName, ts, statsJson);
+          return this.list(null).find((r) => r.path === cleanPath) || null;
+        }
+        q.upsertProjectCodeRepo.run(pid, cleanPath, cleanName, ts, statsJson);
+        return this.list(pid).find((r) => r.path === cleanPath) || null;
       },
-      remove: (id) => q.removeCodeRepo.run(Number(id)),
+      remove(id, projectId = undefined) {
+        const rid = Number(id);
+        if (!Number.isFinite(rid)) return { changes: 0 };
+        if (projectId === undefined) return q.removeCodeRepo.run(rid);
+        if (projectId === null) return q.removeGlobalCodeRepo.run(rid);
+        const pid = Number(projectId);
+        if (!Number.isFinite(pid)) return { changes: 0 };
+        return q.removeProjectCodeRepo.run(rid, pid);
+      },
+      removeByProject: (projectId) => removeCodeReposByProject(projectId),
     },
     db,
     rag,
