@@ -185,3 +185,19 @@ test("the memory block lists meetings newest first with their decisions, and sta
   assert.ok(big.length <= 1200);
   assert.equal(formatMemoryBlock({ ledgers: [], excerpts: [] }), "");
 });
+
+test("the ledger prompt writes for a reader who was not there and explains insider terms", async () => {
+  let system = "";
+  const llm = async ({ messages }) => {
+    system = messages[0].content;
+    return { text: JSON.stringify({ summary: "S", decisions: [], topics: [] }) };
+  };
+  const long = Array.from({ length: 12 }, (_, i) =>
+    seg(i + 1, "OTHER-1", "We discussed the quarterly planning and the budget for the new team.")
+  );
+  await extractLedger({ title: "t", segments: long, cards: [], llm });
+  assert.match(system, /who was not in the meeting/);
+  assert.match(system, /round brackets/);
+  assert.match(system, /"summary": "[^"]*define/i); // asked inside the field the reader sees first
+  assert.match(system, /JSON only/); // the reply contract is unchanged
+});

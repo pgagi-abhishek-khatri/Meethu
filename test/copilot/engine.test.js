@@ -534,11 +534,26 @@ test("a plan makes a 'before the meeting' card at the start; the end brings a re
   service.endSession();
   assert.equal(main.calls.length, 2);
   assert.match(main.calls[1].messages[1].content, /Wrap up this meeting/);
+  assert.match(main.calls[1].messages[0].content, /who was not in the meeting/); // newcomer rule, in the system prompt
   main.calls[1].finish();
   await tick();
   const recap = events.filter((e) => e.type === "card_done").at(-1);
   assert.equal(recap.threadId, "main");
   assert.equal(events.filter((e) => e.type === "card_start").at(-1).label, "Meeting recap");
+});
+
+test("a custom end prompt replaces the ask but the recap still gets the newcomer rule", async () => {
+  const main = fakeMain();
+  const { service } = setup({}, main, {
+    getSettings: () => ({ endPrompt: "Just list the action items." }),
+  });
+  service.begin();
+  for (let i = 0; i < 6; i++)
+    say(service, "system", `Statement number ${i} about the project plan and the budget.`);
+  service.endSession();
+  const call = main.calls.at(-1);
+  assert.match(call.messages[1].content, /Just list the action items/);
+  assert.match(call.messages[0].content, /who was not in the meeting/);
 });
 
 test("no recap for a meeting that barely happened, or when the user turned it off", () => {

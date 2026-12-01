@@ -137,7 +137,7 @@ function createEngine({
   const DEFAULT_START =
     "Remind me, from my notes for this meeting, of the goals and the points I wanted to cover, as a short checklist.";
   const DEFAULT_END =
-    "Wrap up this meeting for me: decisions, open questions and next steps, as short bullets.";
+    "Wrap up this meeting for someone who missed it: what was decided and why it matters, what is still open, and who does what next.";
   const DEFAULT_MAX_PARALLEL = 2;
   let jobSeq = 0;
   const nextJobId = () => `j${++jobSeq}`;
@@ -639,7 +639,7 @@ function createEngine({
       (scope === "code" ||
         (scope === "auto" &&
           (askedRecentChanges ||
-            (!spec.proactive && spec.deliverable !== "summary") || // the recap has nothing to look up
+            (!spec.proactive && !["summary", "recap"].includes(spec.deliverable)) || // the recap has nothing to look up
             spec.project ||
             codeIntent?.route === ROUTES.LOCAL_CODE_VECTORLESS ||
             codeIntent?.route === ROUTES.OKF_CANONICAL)));
@@ -1161,7 +1161,7 @@ function createEngine({
     const job = { id: nextJobId(), topic: "Meeting recap", real: true, threadId: MAIN };
     s.jobs = [job];
     startAnswer(s, job, {
-      deliverable: "summary",
+      deliverable: "recap",
       tier: "fast",
       web: false,
       proactive: false,
