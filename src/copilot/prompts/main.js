@@ -8,6 +8,7 @@ const BULLET_WORDS = {
   talking_points: 10,
   closing: 18,
   summary: 12,
+  recap: 22,
   diagram: 14,
   document: 14,
   deep: 20,
@@ -19,7 +20,11 @@ const TAG_RULE = `
 const NEED_RULE = `
 - When what you were given cannot answer, say so in one bullet and add the line NEED: deep(<what a closer read must find: a feature id, term, symbol, route or file>) instead of guessing. Leave the line out when you could answer.`;
 
-function lockedFormat({ bulletWords, followupWords, cited = false, needDeep = false }) {
+const GLANCE_BULLETS = `- Bullets only, each starting with "- ". Never a paragraph, never a heading. Each bullet is one short, crisp line: the key fact, exact number, exact role list, or rule first, in plain words. Bold (**...**) the one or two words that matter most in a bullet (a number, a name, a yes/no), never more. The user glances at this while a meeting goes on; stay within the word limit above without dropping required names, numbers, limits, or caveats from the project files.`;
+// The recap is read after the call and its job is to restate the meeting, so the glance rules above would defeat it.
+const RECAP_BULLETS = `- Bullets only, each starting with "- ". Never a paragraph, never a heading. Each bullet is one or two plain sentences within the word limit: what happened, then why it matters. Bold (**...**) the one or two words that matter most in a bullet, never more. Keep required names, numbers, dates and caveats; never invent any.`;
+
+function lockedFormat({ bulletWords, followupWords, cited = false, needDeep = false, recap = false }) {
   const need = cited || needDeep;
   return `Reply in exactly this form (the only exception is SKIP, described below):
 TITLE: <at most 6 words>
@@ -28,10 +33,10 @@ TITLE: <at most 6 words>
 ${need ? "NEED: deep(<what a closer read must find>)\n" : ""}CONFIDENCE: <high|medium|low>
 
 Rules for the body:
-- Bullets only, each starting with "- ". Never a paragraph, never a heading. Each bullet is one short, crisp line: the key fact, exact number, exact role list, or rule first, in plain words. Bold (**...**) the one or two words that matter most in a bullet (a number, a name, a yes/no), never more. The user glances at this while a meeting goes on; stay within the word limit above without dropping required names, numbers, limits, or caveats from the project files.
+${recap ? RECAP_BULLETS : GLANCE_BULLETS}
 - Say what is known and what is not. Never present a guess or unverified guarantee as a fact. End with CONFIDENCE: low if the card rests on a guess, medium if partly grounded, high only if established or sourced.
 - High confidence only for established facts or things a source you name states. What a speaker meant or will say is never high.
-- No greeting. Never restate or summarize what the speakers just said; add what they did not say.
+${recap ? "- No greeting." : "- No greeting. Never restate or summarize what the speakers just said; add what they did not say."}
 - Every sentence and bullet must be grammatically complete and end with terminal punctuation (. or ?). Never cut off a thought mid-sentence.
 - Use only what the project passages and transcript say for anything about this meeting or product. Never invent names, numbers, roles, capabilities, SLAs, or guarantees not explicitly supported by the provided passages or transcript. If neither defines a fact, say you do not know it.
 - When reading a Layer A codebase summary, prefer [stated] facts over [derived] or [auto] entries, map spoken terms via the glossary, and if the question asks for exact error/validation details marked under "Does not cover" without Deep slices provided, say the summary does not cover that detail and offer a Deep check rather than guessing. The summary is only a map of file names: answer code questions from the source code passages ("Source Code Read From The Files") when they are given, and never from the summary alone.${cited ? TAG_RULE : ""}${need ? NEED_RULE : ""}`;
@@ -46,6 +51,10 @@ The transcript is automatic: names and numbers may be wrong, lines may start or 
 // Every card is read mid-call and then spoken: the points are the USER's own words to the client.
 const SAY_IT = `Write every point as something the USER can say out loud to the client as it stands: very simple everyday words like you would use talking to a friend, no formal or "business" wording, no jargon, no abbreviations the client may not know, no source names or links inside the points. Short and punchy: "We can start **Monday**", "It costs **$20 a month**", "Yes, it works with Gmail". Facts and numbers stay exact.`;
 
+// For text people read after the call, possibly someone who was not there. Insider words cannot be dropped when they are
+// the subject, so they are explained once, inline, which keeps the locked bullet format.
+const NEWCOMER_RULE = `Write for a reader who was not in the meeting and does not know this team's shorthand. The first time an insider term, acronym or internal name appears, add a short plain definition in round brackets (parentheses), for example "SoD (a rule that nobody approves their own change)"; define it only from the transcript or when its meaning is well known, otherwise leave the term out. Never leave an unexplained abbreviation. For each decision or next step add, in a few plain words, why it matters. Use everyday words and short sentences; facts, names and numbers stay exact.`;
+
 const BY_DELIVERABLE = {
   quick_answer:
     "Answer the question directly, sized to what it asks: a plain fact or yes/no gets 1 or 2 bullets; anything that needs a reason or a condition gets 3 to 5 bullets that say WHY, in simple words, using what the project's documents and code show. The first bullet is the direct answer. Never pad, never drop a required number, limit, role or caveat from the project files. When project passages include an AUTHORITATIVE or most-trusted document, state its current delivered fact first and never present a superseded proposal as current. When a passage is marked CANONICAL SPECIFICATION and it disagrees with the call or an assumption, say it is the canonical specification (name the document) before the fact.",
@@ -57,6 +66,7 @@ const BY_DELIVERABLE = {
   talking_points: `Write two or three short points the USER can say next, in the USER's voice, as bullets of at most ${BULLET_WORDS.talking_points} words each. Base them only on what the transcript shows the USER knows or has said, plus sound general reasoning; never invent facts, names, documents or commitments for the USER. For these points CONFIDENCE rates whether they are sound and safe to say, not whether the USER already agrees. Never write a point about what you do not know. If a point would need facts about the USER's own team, product, screens or plans that the transcript does not give, or the USER has already answered it, SKIP instead.`,
   closing: `The meeting is ending. Write 3 to 5 short lines the USER can say out loud to close it: thank them, one line on what was agreed, who does what next (only what the transcript shows), and ask if anything is missing. Each line at most ${BULLET_WORDS.closing} words, warm and plain.`,
   summary: `Summarize the meeting so far as at most 6 bullets of at most ${BULLET_WORDS.summary} words: decisions, open questions, next steps. Start a bullet with Decision, Open or Next.`,
+  recap: `Recap the meeting for someone who missed it: 5 to 8 bullets of at most ${BULLET_WORDS.recap} words. Start a bullet with Decision, Open or Next. Say what was decided or left open and why it matters; give each person's name only when the transcript shows who owns a next step. Cover every topic the meeting spent real time on, not only the last one.`,
   diagram:
     "Draw it as a Mermaid diagram in one fenced ```mermaid block, then at most one bullet of explanation.",
   document: "Write the document in markdown, as short and complete as the request needs.",
@@ -79,6 +89,7 @@ function buildSystemPrompt({
   needDeep = false, // the model may ask for a deeper pass with NEED: deep(...) (set with a repo card or numbered passages)
 } = {}) {
   const format = lockedFormat({
+    recap: deliverable === "recap",
     bulletWords: deep
       ? BULLET_WORDS.deep
       : (BULLET_WORDS[deliverable] ?? BULLET_WORDS.quick_answer),
@@ -88,9 +99,11 @@ function buildSystemPrompt({
   });
   return [
     STYLE,
-    deliverable === "diagram" || deliverable === "document" || deliverable === "plan"
-      ? null
-      : SAY_IT,
+    deliverable === "recap"
+      ? NEWCOMER_RULE
+      : deliverable === "diagram" || deliverable === "document" || deliverable === "plan"
+        ? null
+        : SAY_IT,
     deep ? DEEP : (BY_DELIVERABLE[deliverable] ?? BY_DELIVERABLE.quick_answer),
     web ? webOn(deep) : WEB_OFF,
     proactive
@@ -113,4 +126,10 @@ const LOCKED_FORMAT = lockedFormat({
   followupWords: FOLLOWUP_WORDS.fast,
 });
 
-module.exports = { buildSystemPrompt, LOCKED_FORMAT, PROACTIVE_CHECK, BULLET_WORDS };
+module.exports = {
+  buildSystemPrompt,
+  LOCKED_FORMAT,
+  PROACTIVE_CHECK,
+  BULLET_WORDS,
+  NEWCOMER_RULE,
+};

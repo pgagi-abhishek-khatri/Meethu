@@ -239,3 +239,9 @@ test("extras reach the llm call through maybeUpdate; word cap is unchanged", asy
   assert.match(calls[0].messages[1].content, /Still unanswered:\nQ\?/);
   assert.match(calls[0].messages[0].content, new RegExp(`at most ${CFG.maxWords} words`));
 });
+
+test("the rolling summary prompt stays free of audience rules: the recap reads only this summary, and a plain-wording nudge made it drop early topics (eval, 2026-12-01)", () => {
+  const [system] = buildSummaryMessages("", ["USER: hi"], 300);
+  assert.match(system.content, /Keep EVERY topic/);
+  assert.doesNotMatch(system.content, /plain everyday words|in brackets/);
+});

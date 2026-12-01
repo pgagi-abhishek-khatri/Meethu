@@ -3,6 +3,8 @@
 // Rules do the work (so a two-minute meeting still has memory); a model, when given, writes a better ledger and a bad
 // reply falls back to the rules. Electron-free: the store and the model are injected by the caller.
 
+const { NEWCOMER_RULE } = require("../../prompts/main");
+
 const MAX_ITEMS = 8;
 const MAX_ITEM_CHARS = 200;
 const MAX_LLM_TRANSCRIPT_CHARS = 12_000;
@@ -73,8 +75,9 @@ function fallbackSummary(ledger, segments) {
 }
 
 const LLM_PROMPT = `Read this meeting transcript and reply with JSON only, no prose:
-{"summary": "<2 sentences>", "decisions": ["..."], "commitments": ["who does what, by when"], "requirements": ["what the client needs or wants"], "openIssues": ["unresolved questions"], "topics": ["..."]}
-At most 8 short items per list. Use only what the transcript says; leave a list empty rather than guessing.`;
+{"summary": "<2 to 3 plain sentences: what the meeting was about and what came out of it; define each insider term in (round brackets) the first time>", "decisions": ["..."], "commitments": ["who does what, by when"], "requirements": ["what the client needs or wants"], "openIssues": ["unresolved questions"], "topics": ["..."]}
+At most 8 short items per list. Use only what the transcript says; leave a list empty rather than guessing.
+${NEWCOMER_RULE}`;
 
 function parseLlmLedger(text) {
   const json = /\{[\s\S]*\}/.exec(String(text ?? ""));
