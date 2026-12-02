@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld("copilot", {
   cancel: (id) => copilotCall("cancel", id),
   getSettings: () => copilotCall("settings-get"),
   updateSettings: (patch) => copilotCall("settings-update", patch),
+  // { model, apiKey, baseUrl } of the high-effort model, or null when no OpenRouter key is set.
+  deepModelAccess: () => copilotCall("deep-model-access"),
   projects: {
     list: () => copilotCall("projects-list"),
     create: (name) => copilotCall("project-create", name),

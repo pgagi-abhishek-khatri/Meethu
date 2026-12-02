@@ -8,6 +8,7 @@ const ANSWER_BUDGET = {
   focus: 800,
   instructions: 1200,
   behavior: 900, // the learned behaviour guide
+  meetingType: 1200, // the guide of the meeting type the USER picked
   plan: 1500,
   reference: 4000, // project files not indexed yet, inlined (first part of each)
   catalog: 6500, // what each indexed project file holds (the retriever keeps it to its own budget per mode)

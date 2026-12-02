@@ -6,6 +6,7 @@ import type { Message, AgentState } from "../components/chat/types";
 import { deriveConversationTitle } from "../lib/conversationTitle";
 import type { SpaceItem, FolderItem, NoteItem } from "../types/electron";
 import type { ContainerScope } from "../types/chat";
+import type { ResolvedLLMConfig } from "../stores/settingsStore";
 
 const MAX_CONTEXT_NOTES = 12;
 const NOTE_SNIPPET_LENGTH = 600;
@@ -33,6 +34,22 @@ interface UseContainerChatReturn {
   activeConversationId: number | null;
   switchConversation: (id: number) => Promise<void>;
   startNewChat: () => void;
+}
+
+// Questions across a folder's meetings are answered by the copilot's high-effort model ("Rerun with
+// high effort"), through its OpenRouter key. Without a key the chat keeps the Chat scope's model.
+async function deepModelOverride(): Promise<ResolvedLLMConfig | null> {
+  const access = await window.copilot?.deepModelAccess?.();
+  if (!access?.apiKey || !access.model) return null;
+  return {
+    scope: "chatIntelligence",
+    mode: "providers",
+    provider: "custom",
+    model: access.model,
+    cloudBaseUrl: access.baseUrl,
+    customApiKey: access.apiKey,
+    disableThinking: false,
+  };
 }
 
 /**
@@ -75,6 +92,7 @@ export function useContainerChat({
     setMessages: persistence.setMessages,
     noteContext: containerContext,
     searchScope,
+    inferenceOverride: deepModelOverride,
     onStreamComplete: (_id, content, toolCalls) => {
       persistence.saveAssistantMessage(content, toolCalls);
     },

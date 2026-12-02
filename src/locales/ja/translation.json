@@ -2961,7 +2961,6 @@
       "transcriptEmptyTitle": "文字起こしはまだありません",
       "transcriptEmptyDescription": "録音を始めると、話した内容がここに表示されます。",
       "startRecording": "録音を開始",
-      "generateSummary": "AI要約を生成",
       "startWriting": "書き始める...",
       "table": {
         "actions": "表の操作",

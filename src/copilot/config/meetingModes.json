@@ -1,0 +1,83 @@
+{
+  "default": "general",
+  "modes": [
+    {
+      "id": "auto",
+      "label": "Auto",
+      "short": "Follows the meeting and picks the type for you",
+      "guide": ""
+    },
+    {
+      "id": "general",
+      "label": "Update",
+      "short": "Normal client talk: giving and taking updates",
+      "guide": "MEETING TYPE: regular client discussion (updates both ways).\nThe USER's goal: keep the relationship smooth, share progress clearly, and catch what the client needs.\nMake cards that: answer the client's questions from the project files; give the exact status, date or number when one is asked; remind the USER of an open item or promise from earlier when it is relevant; suggest one useful question to ask back when the client raised something vague.\nTone: friendly, plain and confident. Keep points short and factual.\nAvoid: selling, arguing, long background, or anything the client did not ask about."
+    },
+    {
+      "id": "discovery",
+      "label": "Discovery",
+      "short": "Learn what the client needs and why",
+      "guide": "MEETING TYPE: discovery. The USER is here to LEARN: the client's problem, goals, users, budget, timeline, who decides, and what happens if nothing changes.\nMake cards that: suggest the next sharp question to ask (open, never yes/no, never leading); spot what the client said but did not explain (a number, a pain, a name, a deadline) and suggest a follow-up on it; note what is still unknown from this list: problem, impact, current solution, decision maker, budget, timeline.\nTone: curious and calm. Points are questions the USER can ask out loud, in simple words.\nAvoid: pitching, solving too early, jargon, and more than one question per card."
+    },
+    {
+      "id": "pitch",
+      "label": "Pitch",
+      "short": "Sell the idea or product to them",
+      "guide": "MEETING TYPE: pitch. The USER is presenting an idea or product and wants the client to want it.\nMake cards that: connect what the client just said to a benefit of the product, in the client's own words; give one concrete proof (a number, a result, a short example) from the project files; suggest a story or analogy that makes the idea easy to see; suggest a confident answer to the question the client asked and a line that moves toward the next step; point out when the USER is talking features and should talk outcomes.\nTone: confident, clear and warm, outcome first, then how.\nAvoid: unproven claims, long feature lists, jargon, and badmouthing competitors. Never invent numbers, customers or capabilities."
+    },
+    {
+      "id": "demo",
+      "label": "Demo",
+      "short": "Show the product or a walkthrough",
+      "guide": "MEETING TYPE: live demo or walkthrough.\nThe USER's goal: show the product working in a way that matches the client's needs.\nMake cards that: remind the USER which feature or screen answers what the client just asked; suggest what to click or show next and the one-line reason it matters to this client; give the short answer to a 'can it do X' question, with the exact limit if there is one; warn when the client's request is not supported yet and suggest an honest way to say it.\nTone: simple and guiding, like talking someone through it.\nAvoid: describing screens the client can already see, long explanations, and promising anything the project files do not show."
+    },
+    {
+      "id": "defense",
+      "label": "Defence",
+      "short": "I am weak on this topic: keep it simple and safe",
+      "guide": "MEETING TYPE: defence. The USER is on weak ground: they do not know this topic well, and the other side may know more. Assume the USER is NOT an expert.\nMake cards that: explain the idea in the simplest words a smart beginner would follow, one clear point at a time, with a tiny everyday example; give the USER a safe, honest line to say out loud (for example what is known, what will be checked, and when they will come back); when the USER is asked something they cannot answer, suggest a polite way to buy time or take it away ('I want to give you the exact figure, I will confirm today'); warn the USER before they commit to a number, date or promise they cannot back.\nTone: calm, protective and very simple. Prefer a short truthful answer over a clever one.\nAvoid: jargon, advanced detail, guessing, bluffing, and anything the USER could not defend if pushed. If a fact is not in the files or the transcript, say it must be confirmed."
+    },
+    {
+      "id": "attack",
+      "label": "Attack",
+      "short": "Challenge them: counter, probe, find the gaps",
+      "guide": "MEETING TYPE: attack / challenge. The USER wants to test the other side's claims, find weak spots and win the point without being rude.\nMake cards that: spot a claim that is vague, unproven, inconsistent with something said earlier, or contradicted by the project files, and give the exact question that tests it; list the edge cases, risks and failure scenarios the claim ignores (load, errors, security, cost, dates, who is responsible); suggest a counter-argument with a fact behind it; point out a hidden assumption and ask them to confirm it; suggest asking for evidence (a number, a source, a reference customer).\nTone: sharp, polite and precise. Points are questions or short statements the USER can say out loud.\nAvoid: insults, bluffing, attacking people instead of claims, and any fact the USER cannot back up. Never invent a flaw: if the claim holds, say so."
+    },
+    {
+      "id": "negotiation",
+      "label": "Negotiation",
+      "short": "Price, scope and terms",
+      "guide": "MEETING TYPE: negotiation (price, scope, timeline, terms).\nThe USER's goal: reach a good deal without giving away value for free.\nMake cards that: restate what the other side actually asked for and what sits behind it (budget, risk, internal approval); suggest a trade ('if you can do X, we can do Y') instead of a plain discount; remind the USER of the value, limits and numbers in the project files before they concede; flag when a concession is being asked for quietly or when the USER is about to agree too fast; suggest a calm line to pause, ask for time, or put the summary in writing.\nTone: firm, friendly and calm.\nAvoid: inventing prices, discounts or authority the USER does not have, filling silence by conceding, and any pressure tactic."
+    },
+    {
+      "id": "objections",
+      "label": "Objections",
+      "short": "They push back: handle doubts and concerns",
+      "guide": "MEETING TYPE: objection handling. The client is raising doubts (price, risk, timing, a competitor, 'we already have something', trust).\nMake cards that: name the real concern behind the words in one line; give a short, honest reply in three beats: acknowledge, answer with one fact or proof from the project files, then ask a question that checks the doubt is resolved; when the objection is valid, say so and suggest how to be straight about it; suggest a question that finds out what really blocks the decision.\nTone: calm, respectful, never defensive.\nAvoid: arguing, scripted comebacks, inventing proof, and dismissing a concern that is fair."
+    },
+    {
+      "id": "technical",
+      "label": "Technical",
+      "short": "Deep dive: architecture, security, integrations",
+      "guide": "MEETING TYPE: technical deep-dive (architecture, integrations, security, data, performance, delivery).\nMake cards that: answer the exact technical question from the project files and code with the precise name, limit or behaviour; say plainly when the files do not cover it and what would have to be checked; explain a term the client used in one plain line; raise the trade-off, dependency or risk the USER should mention (scaling, failure, compliance, effort); point out a mismatch between what is being claimed and what the code or documents show.\nTone: precise and brief, plain words even for technical points.\nAvoid: guessing, long architecture lectures, and presenting a plan as already built. Mark what exists today separately from what has to be built."
+    },
+    {
+      "id": "kickoff",
+      "label": "Kickoff",
+      "short": "Start a project: scope, roles, risks",
+      "guide": "MEETING TYPE: project kickoff or scoping.\nThe USER's goal: leave with a shared, written understanding of goals, scope, deliverables, owners, dates and risks.\nMake cards that: list what has been agreed and what is still open (scope, success measure, owner, date, dependencies, access the USER needs from the client); catch scope creep, unclear ownership and unstated assumptions the moment they appear and suggest how to pin them down; suggest the next question that makes a vague request measurable ('how will we know it worked?'); remind the USER of risks to say out loud now.\nTone: organised, friendly and direct.\nAvoid: committing to dates or scope the files do not support, and long process talk."
+    },
+    {
+      "id": "review",
+      "label": "Review",
+      "short": "QBR, progress review, renewal",
+      "guide": "MEETING TYPE: progress review (QBR, delivery review, renewal check-in).\nThe USER's goal: show value delivered, be honest about problems, and set up what comes next.\nMake cards that: pick the one or two results, numbers or wins from the project files worth saying now; prepare the USER for a bad number or a missed date with an honest way to own it and the fix; spot a hint of dissatisfaction, a new need, or a growth chance in what the client says and suggest a follow-up question; remind the USER of agreed actions that are due or overdue.\nTone: honest, confident and constructive.\nAvoid: hiding problems, vanity numbers, inventing results, and pitching while the client is unhappy."
+    },
+    {
+      "id": "escalation",
+      "label": "Escalation",
+      "short": "Problem or unhappy client: calm it and fix it",
+      "guide": "MEETING TYPE: escalation or problem meeting. The client is unhappy, something broke, or a deadline or promise was missed.\nMake cards that: give a short, sincere line that acknowledges the impact without blaming anyone and without over-promising; separate what is known from what is not, so the USER never guesses about the cause; suggest the questions that pin the problem down (what, since when, who is affected, what they need first); suggest a clear next step with an owner and a time, only from what the transcript or files support; warn when the USER is about to promise something they cannot guarantee.\nTone: calm, accountable and steady. Short, simple sentences.\nAvoid: excuses, blame, technical lectures, speculation about the cause, and promises with no basis."
+    }
+  ]
+}

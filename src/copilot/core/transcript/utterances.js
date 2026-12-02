@@ -53,10 +53,20 @@ function realQuestion(text) {
     );
 }
 
+// A spoken suggestion or requirement carries no "?" ("testing should be considered", "the response should be
+// continuous", "check that", "we need to simulate a call"). It is a need like a question and never "not answerable".
+const SUGGESTION =
+  /\b(?:should|shouldn't|must|need(?:s|ed)? to|needs?|have to|has to|we(?:'d| would) (?:better|like)|let's|make sure|consider(?:ed|ing)?|don't forget|what about|how about|why don't we)\b|^\s*(?:check|test|try|simulate|verify|add|handle)\b/i;
+function suggestionLike(text) {
+  return String(text ?? "")
+    .split(/(?<=[.!?…])\s+/)
+    .some((s) => s.trim().split(/\s+/).length >= 3 && SUGGESTION.test(s));
+}
+
 // Lenient: any question except a tag on a statement ("…, right?"). Short ones ("Why?") count.
 const questionish = (text) => {
   const t = String(text ?? "").trim();
   return t.includes("?") && !(t.endsWith("?") && TAG.test(t) && t.split(/\s+/).length > 2);
 };
 
-module.exports = { questionish, realQuestion, isBackchannel, toUtterances, BACKCHANNEL, TERMINAL };
+module.exports = { questionish, realQuestion, suggestionLike, isBackchannel, toUtterances, BACKCHANNEL, TERMINAL };

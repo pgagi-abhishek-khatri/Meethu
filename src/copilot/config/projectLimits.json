@@ -1,0 +1,14 @@
+{
+  "files": {
+    "maxPerProject": 200,
+    "maxProjectMB": 1024,
+    "maxPerAdd": 50,
+    "pageSize": 8
+  },
+  "repos": {
+    "maxPerProject": 8,
+    "maxIndexedFiles": 5000,
+    "maxFileKB": 512,
+    "pageSize": 5
+  }
+}

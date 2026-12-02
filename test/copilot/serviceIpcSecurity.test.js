@@ -138,5 +138,6 @@ test("project-add-paths skips secret files and symlinks to them", sqlite, async 
     "relative.txt",
     "/etc/shadow",
   ]);
-  assert.equal(added, 1);
+  assert.equal(added.added, 1);
+  assert.equal(added.skipped.length, 5);
 });

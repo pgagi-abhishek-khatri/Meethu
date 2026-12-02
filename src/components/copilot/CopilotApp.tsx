@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, Key, Minus, Plus, Settings, Sparkles, X } from "../icons";
+import { AlertTriangle, Check, Key, MessageSquare, Minus, Plus, Settings, Sparkles, X } from "../icons";
 import { MAIN_THREAD, cardsOf, type Skipped } from "./copilotState";
 import { useCopilot } from "./useCopilot";
 import CardFeed from "./CardFeed";
 import Composer from "./Composer";
 import TranscriptView from "./TranscriptView";
 import ContextView, { SummaryBlock } from "./ContextView";
+import MEETING_MODES from "../../copilot/config/meetingModes.json";
 import { LiveStrip, ProblemBanner, SkippedBox } from "./LiveHeader";
 import { Orb, Peek } from "./OrbView";
 import type { Project, CopilotSettings, CopilotScope } from "./copilotApi";
@@ -41,13 +42,13 @@ function ThreadChips({
   unseen: Set<string>;
 }) {
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/10 px-3 py-1.5">
+    <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.06] px-3 py-2">
       {threads.map((t) => (
         <span
           key={t.id}
-          className={`flex items-center rounded-full border text-[11px] ${current === t.id ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-100" : "border-white/10 text-slate-400 hover:text-slate-200"}`}
+          className={`flex shrink-0 items-center rounded-full border text-[11.5px] font-medium transition-colors ${current === t.id ? "border-emerald-400/40 bg-emerald-400/[0.12] text-emerald-100" : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200"}`}
         >
-          <button type="button" className="px-2.5 py-0.5" onClick={() => onPick(t.id)}>
+          <button type="button" className="px-2.5 py-1" onClick={() => onPick(t.id)}>
             {t.title}
             {unseen.has(t.id) && (
               <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -69,7 +70,7 @@ function ThreadChips({
         type="button"
         title="New thread"
         onClick={onNew}
-        className="rounded-full p-1 text-slate-500 hover:text-slate-100"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
       >
         <Plus size={12} />
       </button>
@@ -125,9 +126,7 @@ export default function CopilotApp() {
 
   // ---- window modes: orb (small), peek (newest card beside it), full (the panel) ----
   const mode = state.mode;
-  const [mouseIn, setMouseIn] = useState(false); // DOM enter/leave: misses the drag header
-  const [cursorOver, setCursorOver] = useState(false); // main's cursor poll: sees the header too
-  const hovered = mouseIn || cursorOver;
+  const [hovered, setMouseIn] = useState(false);
   const [localOpacity, setLocalOpacity] = useState<number | null>(null);
   const currentOpacityRef = useRef(settings?.opacity ?? 0.5);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,9 +166,6 @@ export default function CopilotApp() {
     },
     [updateSettings]
   );
-
-  // The drag header swallows mouse events, so main reports whether the cursor is over the window.
-  useEffect(() => window.copilot?.onHover?.(setCursorOver), []);
 
   useEffect(() => {
     if (mode !== "full") return;
@@ -297,6 +293,11 @@ export default function CopilotApp() {
   const pickProject = (value: string) =>
     void window.copilot?.sessionProject.set(value ? Number(value) : null, !!state.project.event);
 
+  const typeLabel = useMemo(() => {
+    const label = (id?: string) => MEETING_MODES.modes.find((m) => m.id === id)?.label;
+    const picked = settings?.meetingMode ?? "general";
+    return picked === "auto" ? `Auto · ${label(state.detectedMode) ?? "Update"}` : label(picked);
+  }, [settings?.meetingMode, state.detectedMode]);
   const status = useMemo(() => {
     if (settings && !settings.hasKey)
       return { dot: "bg-amber-400", text: "No API key: open Settings" };
@@ -368,11 +369,12 @@ export default function CopilotApp() {
       key={id}
       type="button"
       onClick={() => go(id)}
-      className={`relative rounded-lg px-2.5 py-1 text-[12px] font-medium ${tab === id && !viewing ? "bg-white/10 text-white" : "text-slate-400 hover:text-slate-200"}`}
+      aria-pressed={tab === id && !viewing}
+      className={`relative rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${tab === id && !viewing ? "bg-white/[0.1] text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}
     >
       {label}
       {id === "copilot" && unseen && (
-        <span className="absolute end-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-400" />
+        <span className="absolute end-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />
       )}
     </button>
   );
@@ -383,6 +385,9 @@ export default function CopilotApp() {
     <TranscriptView
       segments={state.segments}
       partial={state.partial}
+      roles={state.roles}
+      autoRoles={state.autoRoles}
+      onRole={(label, role) => void window.copilot?.setSpeakerRole?.(label, role)}
       onAsk={(q) => {
         // A card right away, in the main feed: no typing needed.
         void window.copilot?.ask({
@@ -399,6 +404,7 @@ export default function CopilotApp() {
       settings={settings}
       onSettings={handleSettingsUpdate}
       phase={state.phase}
+      detectedMode={state.detectedMode}
       onPickPast={setViewing}
     />
   ) : (
@@ -421,7 +427,7 @@ export default function CopilotApp() {
   const composerTitle = state.threads.find((t) => t.id === composerThread)?.title ?? "Main";
 
   const style = (
-    <style>{`html,body,#root{background:transparent!important}.copilot-md code,.copilot-md pre{background:rgba(255,255,255,.08)!important}.copilot-md a{color:#7dd3fc}select option{background-color:#1a1d26!important;color:#e2e8f0!important;}`}</style>
+    <style>{`html,body,#root{background:transparent!important}.copilot-md code,.copilot-md pre{background:rgba(255,255,255,.07)!important;border-radius:4px}.copilot-md a{color:#7dd3fc}.copilot-md strong{color:#f1f5f9;font-weight:600}.copilot-md ul{margin-top:.35rem}.copilot-md li{margin-top:.2rem}.copilot-md li::marker{color:rgba(148,163,184,.6)}.copilot-md blockquote{font-style:normal;border-inline-start:3px solid rgba(52,211,153,.65);background:rgba(52,211,153,.07);color:#e8eef6;padding:.4rem .65rem;margin:.35rem 0;border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.5}.copilot-md blockquote p{margin:0}.copilot-ask blockquote{border-inline-start-color:rgba(56,189,248,.7);background:rgba(56,189,248,.07)}.copilot-md ol{list-style:decimal;padding-inline-start:1.15rem}.copilot-md table{font-size:12px}.copilot-md th{color:#cbd5e1;background:rgba(255,255,255,.04)}.copilot-md td,.copilot-md th{padding:.3rem .45rem}select option{background-color:#161922!important;color:#e2e8f0!important;}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:8px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:rgba(255,255,255,.16)}::-webkit-scrollbar-track{background:transparent}`}</style>
   );
   if (mode === "orb")
     return (
@@ -485,30 +491,37 @@ export default function CopilotApp() {
   return (
     <div
       data-copilot-root="true"
-      className="dark flex h-screen min-h-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#12141a] text-slate-200 transition-opacity duration-200 ease-out [color-scheme:dark]"
-      style={{ opacity: effectiveOpacity }}
+      className="dark flex h-screen min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.09] text-slate-200 shadow-2xl transition-[background-color] duration-200 ease-out [color-scheme:dark]"
+      style={shellStyle(effectiveOpacity)}
       onMouseEnter={() => setMouseIn(true)}
       onMouseLeave={() => setMouseIn(false)}
     >
       {style}
       <header
         {...dragHeader}
-        className="flex items-center gap-1 border-b border-white/10 px-3 py-1.5"
+        className="flex h-11 shrink-0 items-center gap-2 border-b border-white/[0.06] px-2.5"
       >
-        {tabBtn("copilot", "Copilot")}
-        {tabBtn("transcript", "Transcript")}
-        {tabBtn("context", "Context")}
-        <div className="ms-auto flex items-center gap-1 text-slate-400">
+        <nav
+          aria-label="Copilot views"
+          className="flex items-center gap-0.5 rounded-lg bg-black/30 p-0.5 ring-1 ring-inset ring-white/[0.06]"
+        >
+          {tabBtn("copilot", "Copilot")}
+          {tabBtn("transcript", "Transcript")}
+          {tabBtn("context", "Context")}
+        </nav>
+        <div className="ms-auto flex items-center gap-0.5 text-slate-400">
           <span
             title={status.text}
-            className={`me-1 inline-block h-2 w-2 rounded-full ${status.dot}`}
+            aria-label={status.text}
+            role="status"
+            className={`me-1.5 inline-block h-2 w-2 rounded-full ${status.dot}`}
           />
           {state.phase !== "live" && tab === "copilot" && (
             <button
               type="button"
               title="New thread"
               onClick={() => void newThread()}
-              className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 hover:text-slate-200"
+              className={ICON_BTN}
             >
               <Plus size={14} />
             </button>
@@ -517,7 +530,7 @@ export default function CopilotApp() {
             type="button"
             title="Shrink to the orb"
             onClick={() => setMode("orb")}
-            className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 hover:text-slate-200"
+            className={ICON_BTN}
           >
             <Minus size={14} />
           </button>
@@ -525,7 +538,7 @@ export default function CopilotApp() {
             type="button"
             title="Settings"
             onClick={() => void window.copilot?.openSettings?.("copilot")}
-            className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 hover:text-slate-200"
+            className={ICON_BTN}
           >
             <Settings size={14} />
           </button>
@@ -533,7 +546,7 @@ export default function CopilotApp() {
             type="button"
             title="Close"
             onClick={() => void window.copilot?.window("hide")}
-            className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 hover:text-slate-200"
+            className={ICON_BTN}
           >
             <X size={14} />
           </button>
@@ -551,29 +564,35 @@ export default function CopilotApp() {
         onTogglePause={togglePause}
         onNewThread={tab === "copilot" ? () => void newThread() : undefined}
         onEnd={() => void window.copilot?.stopMeeting?.()}
+        typeLabel={typeLabel}
       />
       {state.phase !== "live" && tab === "copilot" && settings?.hasKey && (
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2 text-[11.5px] text-slate-400">
-          <span>{state.phase === "ended" ? "Meeting ended" : "No meeting note running"}</span>
+        <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 text-[12px] text-slate-400">
+          <span className="flex items-center gap-2">
+            <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+            {state.phase === "ended" ? "Meeting ended" : "No meeting note running"}
+          </span>
           <button
             type="button"
             onClick={() => {
               if (mode !== "full") setMode("full");
               void window.copilot?.startMeeting?.();
             }}
-            className="flex h-7 items-center rounded-md border border-primary/40 bg-primary/15 px-2.5 text-[11px] font-medium text-blue-200 transition-colors hover:bg-primary/25"
+            className="flex h-7 items-center rounded-md bg-emerald-500/90 px-3 text-[11.5px] font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
           >
             Start meeting notes
           </button>
         </div>
       )}
       {(projects.length > 0 || state.project.name) && (
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-3 py-2 text-[11.5px] text-slate-400">
-          <span className="shrink-0 font-medium">Project</span>
+        <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-3 py-1.5 text-[11.5px] text-slate-400">
+          <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+            Project
+          </span>
           <select
             value={state.project.projectId ?? ""}
             onChange={(e) => pickProject(e.target.value)}
-            className="h-7 min-w-0 flex-1 truncate rounded-md border border-white/10 bg-white/[0.04] px-2 text-[11.5px] text-slate-200 outline-none transition-colors hover:bg-white/[0.07] focus:border-primary/50 [color-scheme:dark]"
+            className="h-7 min-w-0 flex-1 truncate rounded-md border border-white/[0.08] bg-white/[0.03] px-2 text-[12px] text-slate-200 outline-none transition-colors hover:bg-white/[0.06] focus:border-emerald-400/50 [color-scheme:dark]"
           >
             <option value="" className="bg-[#1a1d26] text-slate-200">
               None
@@ -597,7 +616,7 @@ export default function CopilotApp() {
 
       <div className="flex min-h-0 flex-1">
         {expanded && (
-          <aside className="w-56 shrink-0 overflow-y-auto border-e border-white/10 p-3">
+          <aside className="w-60 shrink-0 overflow-y-auto border-e border-white/[0.06] bg-black/[0.12] p-4">
             <SummaryBlock summary={state.summary} />
           </aside>
         )}
@@ -623,7 +642,8 @@ export default function CopilotApp() {
         </main>
 
         {expanded && (
-          <section className="flex min-h-0 w-80 shrink-0 flex-col border-s border-white/10">
+          <section className="flex min-h-0 w-80 shrink-0 flex-col border-s border-white/[0.06] bg-black/[0.12]">
+            {custom.length > 0 && (
             <ThreadChips
               threads={custom}
               current={sideThread ?? ""}
@@ -632,11 +652,17 @@ export default function CopilotApp() {
               onNew={() => void newThread()}
               unseen={unseenThreads}
             />
+            )}
             {sideThread ? (
               feed(sideThread, "Ask anything here. It runs next to the main thread.")
             ) : (
-              <div className="flex flex-1 items-center justify-center p-6 text-center text-[13px] text-slate-500">
-                Side questions get their own thread, so the main one stays clean.
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.04] text-slate-500 ring-1 ring-inset ring-white/[0.06]">
+                  <MessageSquare size={15} />
+                </span>
+                <p className="max-w-[14rem] text-[12.5px] leading-relaxed text-slate-500">
+                  Side questions get their own thread, so the main one stays clean.
+                </p>
               </div>
             )}
             <Composer
@@ -724,8 +750,8 @@ function CopilotCredentialOnboarding({
   return (
     <div
       data-copilot-root="true"
-      className="dark flex h-screen min-h-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#12141a] text-slate-200 transition-opacity duration-200 ease-out [color-scheme:dark]"
-      style={{ opacity }}
+      className="dark flex h-screen min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.09] text-slate-200 shadow-2xl [color-scheme:dark]"
+      style={shellStyle(opacity)}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
@@ -741,7 +767,7 @@ function CopilotCredentialOnboarding({
             type="button"
             title="Shrink to the orb"
             onClick={onMinimize}
-            className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 hover:text-slate-200"
+            className={ICON_BTN}
           >
             <Minus size={14} />
           </button>
@@ -749,7 +775,7 @@ function CopilotCredentialOnboarding({
             type="button"
             title="Close window"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white/10 hover:text-slate-200"
+            className={ICON_BTN}
           >
             <X size={14} />
           </button>
@@ -802,7 +828,7 @@ function CopilotCredentialOnboarding({
                 }}
                 placeholder="sk-or-..."
                 autoFocus
-                className="w-full rounded-lg border border-white/10 bg-[#1a1d26] px-2.5 py-2 text-[12.5px] text-slate-100 outline-none placeholder:text-slate-500 focus:border-primary/60"
+                className="input-inline w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-[12.5px] text-slate-100 outline-none transition-colors placeholder:text-slate-500 focus:border-emerald-400/40 focus:ring-2 focus:ring-emerald-400/10"
               />
             </label>
             <button
@@ -824,13 +850,27 @@ function CopilotCredentialOnboarding({
   );
 }
 
-// Native -webkit-app-region drag is unreliable on transparent frameless Linux windows; drag from main
-// (same cursor-polling path the orb uses). Interactive children keep working.
+const ICON_BTN =
+  "flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-white/[0.08] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400/60";
+
+// The opacity setting fades the window's surface, not its words, so text stays readable over what is behind.
+// A floor on the surface keeps muted text legible over a light window behind it.
+const shellStyle = (opacity: number): React.CSSProperties => {
+  const a = Math.round((0.55 + 0.45 * opacity) * 100) / 100;
+  return {
+    backgroundColor: `rgba(13, 15, 20, ${a})`,
+    backgroundImage: `linear-gradient(180deg, rgba(255,255,255,0.03), transparent 140px)`,
+  };
+};
+
+// Native -webkit-app-region drag is unreliable on transparent frameless Linux windows (and would swallow the
+// header's hover events); main moves the window to the screen points this page's mousemove reports, which keep
+// coming while the button is held even when the cursor outruns the window. Interactive children keep working.
 const dragHeader = {
   onMouseDown(e: React.MouseEvent) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button,select,input,textarea,a"))
       return;
-    void window.copilot?.window("drag-start");
+    void window.copilot?.window("drag-start", { x: e.screenX, y: e.screenY });
     const stop = () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", stop);
@@ -838,7 +878,10 @@ const dragHeader = {
       void window.copilot?.window("drag-stop");
     };
     // A lost mouseup (Wayland/XWayland) would leave the window glued to the cursor.
-    const onMove = (m: MouseEvent) => m.buttons === 0 && stop();
+    const onMove = (m: MouseEvent) =>
+      m.buttons === 0
+        ? stop()
+        : void window.copilot?.window("drag-move", { x: m.screenX, y: m.screenY });
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", stop);
     window.addEventListener("blur", stop);

@@ -11,15 +11,11 @@ contextBridge.exposeInMainWorld("copilot", {
     ipcRenderer.send("copilot:ready"); // main replays the current meeting
     return () => ipcRenderer.removeListener("copilot:event", listener);
   },
-  onHover(cb) {
-    const listener = (_e, over) => cb(!!over);
-    ipcRenderer.on("copilot:hover", listener);
-    return () => ipcRenderer.removeListener("copilot:hover", listener);
-  },
   ask: (q) => call("ask", q),
   transcribeAudio: (audioData, mimeType) => call("transcribe-audio", audioData, mimeType),
   pause: () => call("pause", true),
   resume: () => call("resume"),
+  setSpeakerRole: (label, role) => call("speaker-role", label, role),
   togglePause: () => call("pause-toggle"),
   rerun: (id) => call("rerun", id),
   getIntelligence: () => call("intelligence-get"),

@@ -108,7 +108,7 @@ export default function Composer({
   };
 
   return (
-    <div className="border-t border-white/10 bg-black/20 px-3 py-2.5">
+    <div className="border-t border-white/[0.06] px-3 pt-2.5 pb-2">
       <input
         ref={fileInputRef}
         type="file"
@@ -203,7 +203,7 @@ export default function Composer({
         className={`flex items-end gap-1.5 rounded-xl border px-2 py-1.5 transition-colors ${
           warning
             ? "border-amber-400/50 bg-amber-500/5 ring-1 ring-amber-400/30"
-            : "border-white/10 bg-white/[0.05] focus-within:border-emerald-400/50"
+            : "border-white/[0.09] bg-black/25 focus-within:border-emerald-400/40 focus-within:ring-2 focus-within:ring-emerald-400/10"
         }`}
       >
         <button
@@ -265,12 +265,12 @@ export default function Composer({
           title="Send"
           onClick={send}
           disabled={!text.trim() || disabled}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-emerald-300 transition-colors hover:bg-white/10 disabled:text-slate-600 disabled:hover:bg-transparent"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/90 text-emerald-950 transition-colors hover:bg-emerald-400 disabled:bg-transparent disabled:text-slate-600"
         >
           <Send size={15} />
         </button>
       </div>
-      <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+      <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5 text-[11px] text-slate-500">
         <span className="truncate">{target}</span>
         <select
           aria-label="Where the copilot should look"
@@ -278,7 +278,7 @@ export default function Composer({
           value={scope}
           onChange={(e) => setScope(e.target.value as CopilotScope)}
           disabled={disabled}
-          className="shrink-0 rounded-md border border-white/10 bg-transparent px-1 py-0.5 text-[11px] text-slate-300 outline-none hover:border-white/20 focus:border-emerald-400/50"
+          className="shrink-0 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[11px] text-slate-400 outline-none transition-colors hover:border-white/[0.1] hover:text-slate-200 focus:border-emerald-400/50"
         >
           {SCOPES.map((o) => (
             <option key={o.value} value={o.value} className="bg-slate-900">

@@ -15,7 +15,11 @@ const {
   DEFAULT_SETTINGS,
 } = require("../core/decision");
 const { speakerLabel, clip, oneLine } = require("../core/decision/buildState");
-const { isDuplicate } = require("../core/decision/duplicateGuard");
+const {
+  isDuplicate,
+  sameTopic,
+  isContinuation,
+} = require("../core/decision/duplicateGuard");
 const { judgeSufficiency } = require("../core/answer/sufficiency");
 const { contextualizeQuery } = require("../core/memory/conversationMemory");
 const { needsMeetingMemory } = require("../core/memory/meetingIntelligence");
@@ -29,6 +33,8 @@ const { validateUserInput } = require("../core/validation/inputValidation");
 const { toUtterances, realQuestion, questionish } = require("../core/transcript/utterances");
 const { looksUnfinished, isHoldingReply, isCorrection } = require("../core/transcript/turnShape");
 const { echoesCard, claimsToCheck } = require("../core/transcript/echo");
+const { createModeDetector } = require("../core/meetingType/detector");
+const { createRoleDetector } = require("../core/speakerRoles/detector");
 const {
   createRollingSummary,
   createOpenRouterLlm,
@@ -68,7 +74,7 @@ const DEFAULT_CLOSING =
   "The meeting is ending. Give me 3 to 5 short lines I can say out loud to close it: thank them, one line on what we agreed, who does what next, and ask if anything is missing.";
 const AUTO_SCORE = 0.69; // keep in step with RAG.autoScore
 const THIN_CAVEAT = "State what is not in the files.";
-const SKIP_REASON = /below_bar|cooldown|already_handled|user_speaking/;
+const SKIP_REASON = /below_bar|cooldown|already_handled|user_speaking|not_answerable/;
 // The decider could not judge it (failed call, below its gate, no card kind sure enough): a real question is still worth a tap.
 const UNJUDGED = /decision_unavailable|below_gate|deliverable: none/;
 const pctile = (xs, p) =>
@@ -326,6 +332,36 @@ function createEngine({
           },
         })
       : null;
+  }
+
+  // "Auto" meeting type: the type in force follows the talk. Settings pick wins when it names a fixed type.
+  const effectiveMode = (s, st) =>
+    st.meetingMode === "auto" ? (s.modeDetector?.mode ?? "general") : (st.meetingMode ?? "");
+  function detectMode(s) {
+    const lines = s.transcript.filter((x) => !x.noise).map((x) => `${speakerLabel(x)}: ${x.text}`);
+    s.modeDetector
+      .detect({ lines, finals: lines.length, summary: s.summary.text })
+      ?.then((r) => {
+        if (!r) return;
+        log({ type: "meeting_mode", mode: r.mode, changed: r.changed, confidence: r.confidence, why: r.why });
+        if (r.changed) emit({ type: "meeting_mode", mode: r.mode, auto: true, why: r.why });
+      });
+  }
+
+  // Who is on which side: the USER's own picks win; the rest are read from the talk now and then (see the detector).
+  const sidesOf = (s) => ({ ...(s.roleDetector?.roles() ?? {}), ...Object.fromEntries(s.roles) });
+  function detectRoles(s) {
+    const lines = s.transcript.filter((x) => !x.noise).map((x) => ({ label: speakerLabel(x), text: x.text }));
+    s.roleDetector
+      .detect({ lines, known: Object.fromEntries(s.roles), summary: s.summary.text })
+      ?.then((changes) => {
+        if (!changes?.length || session !== s) return;
+        for (const c of changes) {
+          if (s.roles.has(c.label)) continue; // the USER picked while D1 was reading
+          log({ type: "speaker_role", label: c.label, role: c.side, auto: true, confidence: c.confidence });
+          emit({ type: "speaker_role", label: c.label, role: c.side, auto: true });
+        }
+      });
   }
 
   function build() {
@@ -678,6 +714,8 @@ function createEngine({
         plan: st.plan ?? "",
         reference: getReference() ?? "",
         behavior: st.behavior ?? "",
+        meetingMode: effectiveMode(s, st),
+        speakerRoles: sidesOf(s),
         catalog: hasIndex() ? rag.catalog() : "",
         repoCard: hasLocalCode() ? localCode.catalogPrefix?.() || localCode.catalog?.() || "" : "",
         catalogVolatile: hasLocalCode() ? localCode.catalogVolatile?.() || "" : "",
@@ -1277,7 +1315,7 @@ function createEngine({
       userSpeaking: false,
       systemPartial: null,
       cards: [],
-      title: "Live meeting",
+      title: "Meeting",
       threads: new Map([[MAIN, { id: MAIN, title: "Main", answers: [] }]]), // answers: finished cards, the history the main model sees
       side: [], // running jobs of custom threads
       queue: [], // typed questions waiting for a free slot
@@ -1306,6 +1344,14 @@ function createEngine({
       problems: {},
       partials: {}, // words still being spoken, per source: { label, text }
       paused: false,
+      roles: new Map(), // speaker label -> "client" | "team", set by the USER in the transcript tab
+      // the other speakers' sides, read from the talk
+      roleDetector: createRoleDetector({
+        client: baseD1,
+        now,
+        onError: (error) => log({ type: "speaker_role_error", error: error?.code ?? error?.message }),
+      }),
+      modeDetector: createModeDetector({ client: baseD1, now }),
     };
     s.summary = createRollingSummary({
       llm: summaryLlm,
@@ -1324,6 +1370,7 @@ function createEngine({
     session = s;
     log({ type: "session_start", model: getDecisionEnv(env).model });
     emit({ type: "session", state: "start", active, canAnswer: !!runner });
+    emit({ type: "meeting_mode", mode: s.modeDetector.mode, auto: liveSettings().meetingMode === "auto" });
     panel?.open?.();
     // Notes the user wrote for this meeting: remind them of the plan right away.
     const st = liveSettings();
@@ -1598,6 +1645,25 @@ function createEngine({
         trace({ type: "duplicate_guard", matchedJobId: dup.matchedJobId, score: dup.score });
       }
     }
+    // The same subject again within a minute, or a short follow-up ("can you please check?") right after a card: the
+    // card on screen is redone in place with the new words, never a second card for the same thing.
+    if (decision.kind === "run" && !decision.cancelJobId) {
+      const text = pick?.text ?? newText;
+      const recent = s.cards
+        .filter((c) => c.jobId && (c.title || c.body) && now() - c.shownAt < UPDATE_WINDOW_MS)
+        .at(-1);
+      if (
+        recent &&
+        (sameTopic(text, `${recent.gist ?? ""} ${recent.title ?? ""}`) ||
+          (isContinuation(text) &&
+          fresh.every((x) => x.noise || x.source === "mic") &&
+          now() - recent.shownAt < CORRECTION_WINDOW_MS * 2))
+      ) {
+        decision.cancelJobId = recent.jobId;
+        decision.timing = "supersede";
+        decision.reasons = [...(decision.reasons ?? []), "same_topic_update"];
+      }
+    }
     // A redo asked for by a reply ("okay, I'm checking") is not a redo: the card stands as it is.
     if (decision.kind === "run" && decision.cancelJobId && decision.trigger !== "explicit") {
       const oldCard = s.cards.find((c) => c.jobId === decision.cancelJobId);
@@ -1844,6 +1910,8 @@ function createEngine({
         emit({ type: "summary", text: r.text, stats: s.summary.stats });
         pushStats(s);
       });
+      if (active && liveSettings().meetingMode === "auto") detectMode(s);
+      if (active) detectRoles(s);
       if (active) maybeClose(s, clean);
       pushStats(s);
     },
@@ -2000,6 +2068,16 @@ function createEngine({
         cancelJob(s, j.id);
       s.threads.delete(id);
       emit({ type: "thread", action: "close", thread: { id } });
+      return true;
+    },
+    // Marks who a speaker is ("client" | "team" | null to clear). Applies to the whole meeting, past and future lines.
+    setRole(label, role) {
+      const s = session ?? startSession();
+      if (!/^(USER|OTHER|NEARBY)(-\d+)?$/.test(String(label))) return false;
+      if (role === "client" || role === "team") s.roles.set(label, role);
+      else s.roles.delete(label);
+      s.roleDetector?.lock(label); // the USER decided: D1 never reads or changes this speaker again
+      emit({ type: "speaker_role", label, role: s.roles.get(label) ?? null, auto: false });
       return true;
     },
     pause() {

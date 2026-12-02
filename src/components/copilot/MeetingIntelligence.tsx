@@ -98,7 +98,7 @@ export default function MeetingIntelligence({ tone = "panel" }: { tone?: Tone })
 
   return (
     <section className="space-y-2 text-[13px]">
-      <h3 className={`text-[11px] font-semibold uppercase tracking-wide ${st.muted}`}>
+      <h3 className={`text-[10.5px] font-semibold uppercase tracking-wider ${st.muted}`}>
         What your last meetings left behind
       </h3>
       {failed && <p className={st.muted}>Could not load past meeting notes.</p>}

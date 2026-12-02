@@ -95,7 +95,7 @@ function buildQuestions(ctx) {
     "Is new_text only small talk, greetings, thanks, acknowledgements, filler, or running the meeting itself (introductions, agenda, screen sharing, audio checks)?"
   );
   questions.answerable = noul(
-    "Is new_text a question or claim that a short factual answer would resolve?"
+    "Is new_text a question, claim, suggestion or requirement (something that should be considered, checked or tested) that an answer would resolve?"
   );
   questions.gap = noul(
     "Is key information the answer would depend on missing from new_text, summary and context?"

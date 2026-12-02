@@ -79,6 +79,8 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
       });
     let grounding = null; // where the answer came from (set by `prepare`): shown in the card's evidence drawer
     let passageRefs = {}; // "S1" -> "plans.md · p.1": what each numbered passage in the prompt was
+    const GLANCE = new Set(["quick_answer", "explanation", "talking_points", "closing", "verify"]);
+    const glanceOpt = { get glance() { return GLANCE.has(deliverable); } };
     let deliverable = job.deliverable; // `prepare` may turn a card the files cannot answer into gap questions
     let cancelled = false;
     let settled = false;
@@ -108,7 +110,7 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
           signal: ctl.signal,
           onDelta: (text) => {
             if (cancelled) return;
-            const a = parseAnswer(text);
+            const a = parseAnswer(text, glanceOpt);
             if (a.skip) return; // the call is finished off below
             // A proactive card streams as soon as its first words show it is not a SKIP (a late SKIP removes it,
             // see below). Waiting for the whole answer used to hide every card until it was finished.
@@ -132,7 +134,7 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
           .then(async (r) => {
             settled = true;
             if (cancelled) return null;
-            const a = parseAnswer(r.text);
+            const a = parseAnswer(r.text, glanceOpt);
             // Cut off by the token cap: an unfinished card is worse than none when nobody asked for it, unless the
             // user is already reading it (it streamed): then it stays, marked truncated.
             if (r.finishReason === "length" && job.proactive && !streamed) {

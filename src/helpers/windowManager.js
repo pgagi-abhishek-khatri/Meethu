@@ -1926,8 +1926,10 @@ class WindowManager {
     this._clearControlPanelVisibilityTimer();
     dockManager.setControlPanelVisible(true);
     if (win.isMinimized()) win.restore();
-    if (activate || !win.isVisible()) win.show();
-    win.focus();
+    const wasVisible = win.isVisible();
+    if (activate || !wasVisible) win.show();
+    // `activate: false` on an open panel must not take focus either (the meeting popup owns it).
+    if (activate || !wasVisible) win.focus();
   }
 
   // Compact onboarding starts at smaller bounds, but both modes expose the

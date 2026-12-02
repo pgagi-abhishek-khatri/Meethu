@@ -738,6 +738,10 @@ class IPCHandlers {
             const result = db.updateNote(noteId, updates);
             if (result?.success && result.note) broadcastToWindows("note-updated", result.note);
           },
+          getMeetingNoteTitle: () => {
+            const noteId = this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId;
+            return noteId == null ? null : (this.databaseManager?.getNote(noteId)?.title ?? null);
+          },
           onOpenSettings: (section = "copilot") => this.windowManager?.openSettings?.(section),
           onOpenReference: (ref) => {
             this.windowManager?.showControlPanel?.();
@@ -2414,6 +2418,11 @@ class IPCHandlers {
         setImmediate(() => broadcastToWindows("note-updated", result.note));
         this.notifyVectorChanges();
         this._asyncMirrorWrite(result.note);
+        if (
+          typeof updates.title === "string" &&
+          id === this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId
+        )
+          this.copilot?.onNoteTitle?.(result.note.title);
         if (updates.participants) {
           this._tryAutoLabelOneOnOne(id);
           this._refreshMeetingSpeakerConfigFromNote(id, result.note);

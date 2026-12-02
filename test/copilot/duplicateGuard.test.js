@@ -134,3 +134,12 @@ test("a reworded repeat of a card's gist is a duplicate even when the card body 
   });
   assert.strictEqual(r.duplicate, true);
 });
+
+test("sameTopic: a reworded or plural repeat is the same subject; a short follow-up continues the card", () => {
+  const { sameTopic, isContinuation } = require("../../src/copilot/core/decision/duplicateGuard");
+  const card = "About the supplier feature: adding multiple suppliers Supplier team not built yet";
+  assert.equal(sameTopic("Suppliers having multiple things, or a supplier team, we can say", card), true);
+  assert.equal(sameTopic("What does the invoice export look like?", card), false);
+  assert.equal(isContinuation("Can you please check?"), true);
+  assert.equal(isContinuation("I was thinking about the feature regarding adding a new supplier type"), false);
+});

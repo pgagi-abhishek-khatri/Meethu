@@ -257,6 +257,18 @@
     background: transparent;
   }
 
+  /* Copilot window (src/copilot/main/window.js): transparent from the first paint, with no fade-in from the
+     opaque page colour; `copilot-resizing` blanks it while the window changes size. */
+  html.copilot-window,
+  html.copilot-window body,
+  html.copilot-window #root {
+    background: transparent !important;
+    transition: none !important;
+  }
+  html.copilot-resizing #root {
+    visibility: hidden;
+  }
+
   /* The notification card slides and swipes past the window edge; without this
      the transparent window grows scrollbars mid-animation. */
   body:has(.meeting-notification-window) {
@@ -998,6 +1010,13 @@ a svg:hover,
 [data-icon]:hover,
 .icon:hover {
   cursor: pointer;
+}
+
+/* Copilot window: icons inherit the cursor of what they sit in, so only real buttons/links show a pointer. */
+[data-copilot-root] svg:hover,
+[data-copilot-root] [data-icon]:hover,
+[data-copilot-root] .icon:hover {
+  cursor: inherit;
 }
 
 /* Premium input styling with subtle depth */
@@ -1972,4 +1991,43 @@ a:hover {
 .emoji-picker-scroll::-webkit-scrollbar-thumb {
   border-radius: 8px;
   background-color: var(--color-border);
+}
+
+/* A card being redone: a soft light travels round its edge while the old text stays readable. */
+@property --copilot-orbit {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.copilot-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--copilot-orbit),
+    transparent 0deg,
+    transparent 250deg,
+    rgba(52, 211, 153, 0.15) 290deg,
+    rgba(110, 231, 183, 0.95) 350deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: copilot-orbit-spin 1.8s linear infinite;
+}
+@keyframes copilot-orbit-spin {
+  to {
+    --copilot-orbit: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copilot-orbit::before {
+    animation: none;
+  }
 }

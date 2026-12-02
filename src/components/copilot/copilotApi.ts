@@ -26,6 +26,7 @@ export interface CopilotSettings {
   opacity: number;
   fadeWhenIdle: boolean;
   retentionDays: number;
+  meetingMode: string; // id from config/meetingModes.json
   behavior: string; // learned, global guide on how the copilot behaves (editable)
   ragEnabled: boolean; // index project files and search them in meetings
   mediaEmbedMinutes: number; // minutes of each audio/video file embedded as sound/picture
@@ -52,6 +53,9 @@ export interface ProjectFile {
   chunks: number;
   cost: number; // dollars spent indexing it
 }
+// What adding files did: how many were taken and why the others were not.
+export type AddFilesResult = { added: number; skipped: { name: string; reason: string }[] };
+
 export type RuleKind = "title" | "domain" | "meet_url";
 export interface ProjectRule {
   id: number;
@@ -297,7 +301,6 @@ export interface CopilotBridge {
   onEvent(cb: (e: CopilotEvent) => void): () => void;
   startMeeting?(): Promise<void>;
   stopMeeting?(): Promise<void>;
-  onHover?(cb: (over: boolean) => void): () => void;
   ask(q: {
     text: string;
     web?: boolean;
@@ -318,6 +321,7 @@ export interface CopilotBridge {
   ): Promise<{ ok: boolean; text?: string; error?: string }>;
   pause?(): Promise<boolean>;
   resume?(): Promise<boolean>;
+  setSpeakerRole?(label: string, role: "client" | "team" | null): Promise<boolean>;
   togglePause?(): Promise<boolean>;
   cancel(id: string): Promise<void>;
   rerun(id: string): Promise<string | false>; // "Rerun with high effort": ask again on the deep model with its tools
@@ -333,6 +337,7 @@ export interface CopilotBridge {
   ): Promise<void>;
   getSettings(): Promise<CopilotSettings>;
   updateSettings(patch: Partial<CopilotSettings> & { apiKey?: string }): Promise<CopilotSettings>;
+  deepModelAccess?(): Promise<{ model: string; apiKey: string; baseUrl: string } | null>; // control panel only
   projects: {
     list(): Promise<Project[]>;
     create(name: string): Promise<number>;
@@ -345,8 +350,8 @@ export interface CopilotBridge {
     removeRule(id: number): Promise<void>;
     remove(id: number): Promise<void>;
     setActive(id: number, active: boolean): Promise<void>;
-    addFiles(id: number): Promise<number>;
-    addDropped?(id: number, files: FileList | File[]): Promise<number>; // control panel only
+    addFiles(id: number): Promise<AddFilesResult>;
+    addDropped?(id: number, files: FileList | File[]): Promise<AddFilesResult>; // control panel only
     removeFile(id: number): Promise<void>;
     downloadFile?(
       id: number
@@ -412,8 +417,17 @@ export interface CopilotBridge {
   onOpenReference?(cb: (ref: FileReferenceTarget) => void): () => void;
   openSettings?(section?: string): Promise<void>;
   window(
-    action: "expand" | "mode" | "opacity" | "hide" | "close" | "open" | "drag-start" | "drag-stop",
-    value?: unknown // mode: "orb" | "peek" | "full"
+    action:
+      | "expand"
+      | "mode"
+      | "opacity"
+      | "hide"
+      | "close"
+      | "open"
+      | "drag-start"
+      | "drag-move"
+      | "drag-stop",
+    value?: unknown // mode: "orb" | "peek" | "full"; drag-start/drag-move: { x, y } screen point
   ): Promise<void>;
 }
 

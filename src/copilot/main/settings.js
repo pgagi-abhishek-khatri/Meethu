@@ -2,6 +2,7 @@
 // OS keychain (Electron safeStorage) when there is one; the renderer never receives it, only `hasKey`.
 const fs = require("fs");
 const path = require("path");
+const { isMode, DEFAULT_MODE } = require("../prompts/meetingModes");
 
 const DEFAULTS = {
   enabled: true, // the copilot listens to meetings and may show cards (needs a key)
@@ -15,6 +16,7 @@ const DEFAULTS = {
   queryModel: "", // writes the project-file search queries ("" = google/gemma-4-31b-it:nitro)
   web: false, // search the web in the quick answers (slower); "Go deeper" always does
   quiet: "normal", // quiet | normal | chatty: how readily the copilot speaks up unasked
+  meetingMode: DEFAULT_MODE, // the kind of meeting (pitch, defence, attack ...): picks the guide cards follow
   behavior: "", // learned, global: what to make cards about and how (rewritten rarely from the user's feedback; editable)
   instructions: "", // standing instructions: how to analyse meetings, tone, language ...
   plan: "", // notes for the coming meeting (agenda, to-dos); a plan makes a "before the meeting" card
@@ -50,6 +52,7 @@ function sanitize(patch, current) {
     const d = DEFAULTS[key];
     if (typeof d === "boolean") out[key] = !!v;
     else if (key === "quiet") out[key] = LIMITS.quiet.includes(v) ? v : current.quiet;
+    else if (key === "meetingMode") out[key] = isMode(v) ? v : current.meetingMode;
     else if (key === "idleMode" || key === "onEnd")
       out[key] = LIMITS[key].includes(v) ? v : current[key];
     else if (key === "peekSeconds")

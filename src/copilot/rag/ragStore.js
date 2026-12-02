@@ -194,6 +194,9 @@ function createRagStore(db, { addColumn, now = Date.now } = {}) {
     projectBytes: db.prepare(
       "SELECT COALESCE(SUM(bytes), 0) AS n FROM copilot_project_files WHERE project_id = ?"
     ),
+    projectFileCount: db.prepare(
+      "SELECT COUNT(*) AS n FROM copilot_project_files WHERE project_id = ?"
+    ),
     fileChunks: db.prepare("SELECT text, meta FROM copilot_chunks WHERE file_id = ? ORDER BY ord"),
     staleProfiles: db.prepare(
       "SELECT id, project_id, name, kind FROM copilot_project_files WHERE status = 'ready' AND (profile_v IS NULL OR profile_v < ?)"
@@ -215,6 +218,7 @@ function createRagStore(db, { addColumn, now = Date.now } = {}) {
     // Files that were mid-index when the app closed (or never indexed): to be started again.
     unfinished: () => q.unindexed.all(),
     projectBytes: (projectId) => q.projectBytes.get(projectId).n,
+    projectFileCount: (projectId) => q.projectFileCount.get(projectId).n,
     chunkCount: (projectId) => q.count.get(projectId).n,
     totalChunks: () => q.countAll.get().n,
     hasIndex: (projectId) => q.ready.get(projectId).n > 0,

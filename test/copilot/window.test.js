@@ -24,7 +24,14 @@ function fakeElectron({ visibleOnCreate = true } = {}) {
       this.focusCalls = 0;
       this.destroyed = false;
       this.handlers = new Map();
-      this.webContents = { isDestroyed: () => false, send() {}, on() {}, once() {} };
+      this.scripts = [];
+      this.webContents = {
+        isDestroyed: () => false,
+        send() {},
+        on() {},
+        once() {},
+        executeJavaScript: (code) => (this.scripts.push(code), Promise.resolve()),
+      };
       created.push(this);
     }
     setMenuBarVisibility() {}
@@ -84,6 +91,15 @@ function fakeElectron({ visibleOnCreate = true } = {}) {
     getBounds() {
       return this.bounds;
     }
+    getContentBounds() {
+      return this.bounds;
+    }
+    getPosition() {
+      return [this.bounds.x, this.bounds.y];
+    }
+    setPosition(x, y) {
+      this.bounds = { ...this.bounds, x, y };
+    }
     setBounds(b) {
       for (const k of ["x", "y", "width", "height"])
         if (!Number.isFinite(b[k])) throw new TypeError(`bad ${k}: ${b[k]}`);
@@ -126,15 +142,37 @@ test("window: saved bounds with bad numbers fall back to the default size and sp
   }
 });
 
-test("window: good saved bounds are kept, and expand ignores a broken saved rectangle", () => {
+test("window: good saved bounds are kept, and expand ignores a broken saved rectangle", async () => {
   const { w, win } = open({
     expanded: false,
     compact: { x: 100, y: 50, width: 420, height: 650 },
     expandedBounds: { x: Number.NaN, y: 0, width: 1200, height: 700 },
   });
   assert.deepEqual([win.opts.x, win.opts.y, win.opts.width, win.opts.height], [100, 50, 420, 650]);
-  assert.doesNotThrow(() => w.expand(true));
+  await w.expand(true);
   assert.equal(win.bounds.width, SIZES.expanded.width);
+});
+
+test("window: a mode change blanks the page before resizing and reveals it after", async () => {
+  const { w, win } = open({ expanded: false });
+  await w.setMode("orb");
+  assert.deepEqual([win.bounds.width, win.bounds.height], [64, 64]);
+  assert.equal(win.scripts.length, 2);
+  assert.match(win.scripts[0], /classList\.add\("copilot-resizing"\)/);
+  assert.match(win.scripts[1], /innerWidth!==64/);
+  assert.match(win.scripts[1], /classList\.remove\("copilot-resizing"\)/);
+});
+
+test("window: dragging follows the renderer's screen points and keeps the grab offset", () => {
+  const { w, win } = open({ expanded: false, compact: { x: 100, y: 50, width: 420, height: 650 } });
+  w.startDrag({ x: 110, y: 60 });
+  w.dragMove({ x: 310, y: 160 });
+  assert.deepEqual([win.bounds.x, win.bounds.y], [300, 150]);
+  w.dragMove({ x: 5000, y: 5000 }); // clamped to the work area
+  assert.deepEqual([win.bounds.x, win.bounds.y], [1500, 430]);
+  w.stopDrag();
+  w.dragMove({ x: 0, y: 0 }); // no drag in progress: ignored
+  assert.deepEqual([win.bounds.x, win.bounds.y], [1500, 430]);
 });
 
 test("window: isOpen stays true before ready-to-show and notifies on open, hide, and closed", () => {

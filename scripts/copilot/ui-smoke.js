@@ -82,6 +82,9 @@ app.whenReady().then(async () => {
   copilot.engine.ask({ text: "What is typical SaaS churn?", threadId: "t1" });
   await new Promise((r) => setTimeout(r, 3500));
   const w = BrowserWindow.getAllWindows()[0];
+  // capturePage never resolves on a hidden window (the copilot window starts hidden)
+  w.show();
+  await new Promise((r) => setTimeout(r, 800));
   copilot.window.setMode("full");
   await new Promise((r) => setTimeout(r, 900));
   const shot = async (name) =>
@@ -96,11 +99,12 @@ app.whenReady().then(async () => {
   );
   await new Promise((r) => setTimeout(r, 500));
   await shot("copilot-transcript.png");
+  // Settings opens the control panel, so the last in-window view is Context.
   await w.webContents.executeJavaScript(
-    `document.querySelector('button[title="Settings"]')?.click()`
+    `[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Context')?.click()`
   );
-  await new Promise((r) => setTimeout(r, 500));
-  await shot("copilot-settings.png");
+  await new Promise((r) => setTimeout(r, 1200));
+  await shot("copilot-context.png");
   // small modes: the orb, and the peek a new card brings
   copilot.window.setMode("orb");
   await new Promise((r) => setTimeout(r, 900));
