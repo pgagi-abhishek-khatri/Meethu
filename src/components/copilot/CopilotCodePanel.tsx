@@ -18,7 +18,8 @@ import { ConfirmDialog } from "../ui/dialog";
 import { blurBehindOverlays } from "../ui/overlayBlur";
 import { useToast } from "../ui/useToast";
 import { cn } from "../lib/utils";
-import { PaneHeader, Block } from "./CopilotPane";
+import { PaneHeader, Block, Pager, usePaged } from "./CopilotPane";
+import PROJECT_LIMITS from "../../copilot/config/projectLimits.json";
 import type { LocalCodeRepo, SingleCodeContextResult, SummaryBundleResult } from "./copilotApi";
 
 const NO_DRAG_STYLE: CSSProperties = { WebkitAppRegion: "no-drag" } as CSSProperties;
@@ -486,6 +487,7 @@ export default function CopilotCodePanel({
   }, [toast]);
 
   const [repos, setRepos] = useState<LocalCodeRepo[]>([]);
+  const pagedRepos = usePaged(repos, PROJECT_LIMITS.repos.pageSize);
   const [contextMap, setContextMap] = useState<Record<string, SingleCodeContextResult>>({});
   const [bundleMap, setBundleMap] = useState<Record<string, SummaryBundleResult>>({});
   const [errorMap, setErrorMap] = useState<Record<string, string>>({});
@@ -851,18 +853,20 @@ export default function CopilotCodePanel({
     );
   }
 
+  const repoLim = PROJECT_LIMITS.repos;
+  const reposFull = repos.length >= repoLim.maxPerProject;
   const readyCount = repos.filter(
     (r) => !loadingPaths[r.path] && refreshingPath !== r.path && !errorMap[r.path]
   ).length;
   const description = repos.length
     ? `${readyCount} of ${repos.length} ready. Searched automatically when a meeting needs your codebase.`
-    : "Connect a local codebase folder so meetings search your code offline (0 vectors, 0 GitHub API).";
+    : `Connect a local codebase folder so meetings search your code offline. Up to ${repoLim.maxPerProject} repositories per project; each indexes its first ${repoLim.maxIndexedFiles.toLocaleString()} files, ${repoLim.maxFileKB} KB at most each.`;
 
   const content = (
     <div className="overflow-hidden rounded-lg border border-border/70 bg-card/50 dark:border-border-subtle dark:bg-surface-2/50">
       {repos.length > 0 && (
         <div className="divide-y divide-border/60 dark:divide-border-subtle/50">
-          {repos.map((repo) => (
+          {pagedRepos.rows.map((repo) => (
             <RepoFileRow
               key={repo.id}
               repo={repo}
@@ -879,9 +883,10 @@ export default function CopilotCodePanel({
           ))}
         </div>
       )}
+      <Pager {...pagedRepos} label="Repositories" />
       <button
         type="button"
-        disabled={picking}
+        disabled={picking || reposFull}
         onClick={() => void handlePickRepo()}
         className={cn(
           "flex w-full items-center justify-center gap-2 px-3 text-xs text-muted-foreground transition-colors hover:bg-foreground/3 hover:text-foreground disabled:opacity-60 dark:hover:bg-white/3",
@@ -893,7 +898,14 @@ export default function CopilotCodePanel({
         ) : (
           <FolderOpen size={repos.length ? 14 : 18} />
         )}
-        Connect repository folder
+        {reposFull
+          ? `This project holds the most repositories it can (${repoLim.maxPerProject})`
+          : "Connect repository folder"}
+        {repos.length > 0 && !reposFull && (
+          <span className="tabular-nums text-muted-foreground/60">
+            · {repos.length} / {repoLim.maxPerProject}
+          </span>
+        )}
         {!repos.length && (
           <span className="text-muted-foreground/60">
             · compiles a single offline Code-to-MD context file

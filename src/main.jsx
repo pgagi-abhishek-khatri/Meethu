@@ -23,6 +23,12 @@ import "./index.css";
 
 bindDocumentLanguage(i18n, document.documentElement, import.meta.hot);
 
+// The copilot window is transparent: its page must be clear from the very first paint, which is when
+// `ready-to-show` shows the window (before the lazy CopilotApp chunk can say so itself).
+if (new URLSearchParams(window.location.search).get("copilot") === "true") {
+  document.documentElement.classList.add("copilot-window");
+}
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>

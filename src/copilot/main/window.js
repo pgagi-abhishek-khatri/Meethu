@@ -11,10 +11,22 @@
 const path = require("path");
 const { resolveOverlayWindowType, linuxSession } = require("../../helpers/windowConfig");
 
-const SIZES = { compact: { width: 460, height: 700 }, expanded: { width: 1180, height: 700 } };
+// Compact fits over Google Meet's People panel (~360px) beside the call; expanded is opt-in.
+const SIZES = { compact: { width: 440, height: 700 }, expanded: { width: 1180, height: 700 } };
 const ORB = { width: 64, height: 64 };
 const PEEK = { width: 380, height: 230 };
 const MODES = new Set(["orb", "peek", "full"]);
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+// A frame, or 50 ms when the page gets no frames (hidden or occluded).
+const FRAME = "()=>new Promise(r=>{requestAnimationFrame(r);setTimeout(r,50)})";
+const BLANK_JS = `(async()=>{const f=${FRAME};document.documentElement.classList.add("copilot-resizing");await f();await f()})()`;
+const revealJs = (w, h) =>
+  `(async()=>{const f=${FRAME},t=performance.now();while((innerWidth!==${w}||innerHeight!==${h})&&performance.now()-t<400)await f();await f();await f();document.documentElement.classList.remove("copilot-resizing")})()`;
+const screenPoint = (p) =>
+  p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))
+    ? { x: Math.round(Number(p.x)), y: Math.round(Number(p.y)) }
+    : null;
 
 function createCopilotWindow({
   BrowserWindow,
@@ -31,8 +43,11 @@ function createCopilotWindow({
   // Linux: plain always-on-top only (no screen-saver level, no sticky workspaces) so the WM treats it as a normal window.
   const setupAlwaysOnTop = (w) =>
     process.platform === "linux" ? undefined : platformAlwaysOnTop(w);
-  let dragTimer = null;
-  let dragOffset = { x: 0, y: 0 };
+  // Dragging follows the renderer's own mousemove screen points: X11's implicit pointer grab keeps those coming
+  // even when the cursor outruns the window, whereas screen.getCursorScreenPoint() goes stale under XWayland as
+  // soon as the pointer is over a native Wayland window.
+  let dragOffset = null; // non-null while dragging
+  let resizeSeq = 0;
   let pendingShow = false;
   let explicitlyHidden = false;
   let lastReportedOpen = false;
@@ -130,7 +145,8 @@ function createCopilotWindow({
       fullScreenable: false,
       acceptFirstMouse: true,
       resizable: mode === "full",
-      skipTaskbar: true,
+      // Linux: listed in the dock and Alt+Tab like any other window, so it can be found again once covered.
+      skipTaskbar: process.platform !== "linux",
       autoHideMenuBar: true,
       webPreferences: {
         preload: path.join(__dirname, "preload.js"),
@@ -149,7 +165,7 @@ function createCopilotWindow({
         !w.isDestroyed() &&
         w.isVisible() &&
         !explicitlyHidden &&
-        !dragTimer &&
+        !dragOffset &&
         w.isAlwaysOnTop?.() !== true
       ) {
         setupAlwaysOnTop(w);
@@ -192,25 +208,9 @@ function createCopilotWindow({
     const later = () => (clearTimeout(t), (t = setTimeout(saveBounds, 400)));
     w.on("resize", later);
     w.on("move", later);
-    // Chromium swallows mouse events over -webkit-app-region:drag (the header), so mouseenter never
-    // fires there; poll the cursor against the window bounds instead.
-    let wasOver = null; // null = renderer not told yet
-    const hoverTimer = setInterval(() => {
-      if (w.isDestroyed() || !w.isVisible()) return;
-      const c = screen.getCursorScreenPoint();
-      const b = w.getBounds();
-      const over = c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height;
-      if (over !== wasOver) {
-        wasOver = over;
-        send("copilot:hover", over);
-      }
-    }, 100);
-    hoverTimer.unref?.();
-    w.webContents.on("did-finish-load", () => (wasOver = null)); // a reloaded page must be told again
     w.on("closed", () => {
-      stopDrag();
+      dragOffset = null;
       clearTimeout(t);
-      clearInterval(hoverTimer);
       if (win === w) {
         win = null;
         pendingShow = false;
@@ -237,10 +237,8 @@ function createCopilotWindow({
   const alive = () => !!(win && !win.isDestroyed());
 
   function stopDrag() {
-    if (dragTimer) {
-      clearInterval(dragTimer);
-      dragTimer = null;
-    }
+    if (!dragOffset) return;
+    dragOffset = null;
     if (alive() && mode === "orb") {
       const b = win.getBounds();
       orbAt = { x: b.x, y: b.y };
@@ -248,53 +246,75 @@ function createCopilotWindow({
     }
   }
 
-  function startDrag() {
+  // `point` is the screen point (DIP) the drag starts from; the window keeps that offset to the cursor.
+  function startDrag(point) {
     if (!alive()) return;
-    stopDrag();
-    const cursor = screen.getCursorScreenPoint();
+    const p = screenPoint(point) ?? screen.getCursorScreenPoint();
     const [wx, wy] = win.getPosition();
-    dragOffset = { x: cursor.x - wx, y: cursor.y - wy };
-    dragTimer = setInterval(() => {
-      if (!alive()) {
-        stopDrag();
-        return;
-      }
-      const c = screen.getCursorScreenPoint();
-      const b = win.getBounds();
-      const rawX = c.x - dragOffset.x;
-      const rawY = c.y - dragOffset.y;
-      const area = areaOf({ x: rawX, y: rawY, width: b.width, height: b.height });
-      const x = Math.min(Math.max(rawX, area.x), area.x + area.width - b.width);
-      const y = Math.min(Math.max(rawY, area.y), area.y + area.height - b.height);
-      win.setPosition(Math.round(x), Math.round(y));
-    }, 16);
+    dragOffset = { x: p.x - wx, y: p.y - wy };
+  }
+
+  function dragMove(point) {
+    const p = screenPoint(point);
+    if (!alive() || !dragOffset || !p) return;
+    const b = win.getBounds();
+    const rawX = p.x - dragOffset.x;
+    const rawY = p.y - dragOffset.y;
+    const area = areaOf({ x: rawX, y: rawY, width: b.width, height: b.height });
+    const x = Math.min(Math.max(rawX, area.x), area.x + area.width - b.width);
+    const y = Math.min(Math.max(rawY, area.y), area.y + area.height - b.height);
+    win.setPosition(Math.round(x), Math.round(y));
+  }
+
+  // Resizing a transparent window paints a frame of the old texture inside the new bounds before the renderer
+  // catches up (see WINDOW_SIZES in helpers/windowConfig.js). So: blank the page, resize, and show it again only
+  // once the renderer has laid out at the new size. Each step has a time limit, so a busy or unloaded page can
+  // never stay blank.
+  async function resizeBlanked(bounds, afterResize = () => {}) {
+    const seq = ++resizeSeq;
+    const wc = win.webContents;
+    const run = (code, ms) =>
+      Promise.race([
+        Promise.resolve()
+          .then(() => wc.executeJavaScript(code, true))
+          .catch(() => {}),
+        delay(ms),
+      ]);
+    if (win.isVisible()) await run(BLANK_JS, 120);
+    if (!alive() || seq !== resizeSeq) return;
+    win.setBounds(bounds);
+    afterResize();
+    const { width, height } = win.getContentBounds();
+    void run(revealJs(width, height), 600);
   }
 
   function setMode(next) {
     if (!alive() || !MODES.has(next) || next === mode) return;
     stopDrag();
+    const prev = mode;
     // Leaving the orb: remember where it was dropped.
     if (mode === "orb") orbAt = { x: win.getBounds().x, y: win.getBounds().y };
     mode = next;
     const state = getWindowState();
-    if (next === "orb") {
-      win.setResizable(false);
-      win.setMinimumSize(0, 0);
-      win.setBounds({ ...ORB, ...(orbAt ?? defaultOrbAt()) });
-    } else if (next === "peek") {
-      win.setResizable(false);
-      win.setMinimumSize(0, 0);
-      win.setBounds(fit(peekBounds()));
-    } else {
-      win.setResizable(true);
-      win.setMinimumSize(340, 360);
+    let bounds;
+    if (next === "orb") bounds = { ...ORB, ...(orbAt ?? defaultOrbAt()) };
+    else if (next === "peek") bounds = fit(peekBounds());
+    else {
       const target = state.expanded
         ? (state.expandedBounds ?? SIZES.expanded)
         : (state.compact ?? SIZES.compact);
       const b = win.getBounds();
-      win.setBounds(fit({ x: target.x ?? b.x, y: target.y ?? b.y, ...pickSize(target) }));
+      bounds = fit({ x: target.x ?? b.x, y: target.y ?? b.y, ...pickSize(target) });
     }
-    send("copilot:event", { type: "mode", mode });
+    // Size limits change before the resize except the full panel's minimum, which would grow the small window
+    // straight away, before the page is blanked.
+    win.setResizable(next === "full");
+    if (prev === "full") win.setMinimumSize(0, 0);
+    return resizeBlanked(bounds, () => {
+      if (!alive() || mode !== next) return;
+      if (next === "full") win.setMinimumSize(340, 360);
+      send("copilot:event", { type: "mode", mode: next });
+    });
   }
   const pickSize = (t) => ({ width: t.width, height: t.height });
 
@@ -348,6 +368,7 @@ function createCopilotWindow({
     webContents: () => (alive() ? win.webContents : null),
     setMode,
     startDrag,
+    dragMove,
     stopDrag,
     // Full mode only: switch between the compact panel and the three-pane one.
     expand(on) {
@@ -357,7 +378,7 @@ function createCopilotWindow({
         ? (savedRect(state.expandedBounds) ?? SIZES.expanded)
         : (savedRect(state.compact) ?? SIZES.compact);
       const b = win.getBounds();
-      win.setBounds(
+      return resizeBlanked(
         fit({ x: target.x ?? b.x, y: target.y ?? b.y, width: target.width, height: target.height })
       );
     },

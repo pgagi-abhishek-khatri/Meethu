@@ -8,7 +8,7 @@ const {
 const { parseAnswer } = require("../../src/copilot/core/answer/parseAnswer");
 
 const bulletLimits = (p) =>
-  [...p.matchAll(/<point, at most (\d+) words>/g)].map((m) => Number(m[1]));
+  [...p.matchAll(/, at most (\d+) words/g)].map((m) => Number(m[1]));
 
 test("the recap prompt carries the newcomer rule and its own bullet limit", () => {
   const p = buildSystemPrompt({ deliverable: "recap", proactive: false });

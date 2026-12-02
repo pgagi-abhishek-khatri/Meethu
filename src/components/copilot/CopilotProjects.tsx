@@ -20,11 +20,13 @@ import { Toggle } from "../ui/toggle";
 import { ConfirmDialog } from "../ui/dialog";
 import { cn } from "../lib/utils";
 import { BlurField, useCopilotSettings } from "./CopilotFields";
-import { PaneHeader, Block } from "./CopilotPane";
+import { PaneHeader, Block, Pager, usePaged } from "./CopilotPane";
+import PROJECT_LIMITS from "../../copilot/config/projectLimits.json";
 import CopilotCodePanel from "./CopilotCodePanel";
 import { WORKING, runThenReload } from "./copilotFormat";
 import { useToast } from "../ui/useToast";
 import type {
+  AddFilesResult,
   FileReferenceTarget,
   Project,
   ProjectFile,
@@ -379,6 +381,28 @@ function Files({
   const [pendingRemoveFile, setPendingRemoveFile] = useState<ProjectFile | null>(null);
   const ready = p.files.filter((f) => f.status === "ready").length;
   const failed = p.files.filter((f) => f.status === "error").length;
+  const lim = PROJECT_LIMITS.files;
+  const full = p.files.length >= lim.maxPerProject;
+  const paged = usePaged(p.files, lim.pageSize);
+  // Files the main process refused (too big, too many, unsupported) are named, never dropped silently.
+  const add = (task: Promise<AddFilesResult> | undefined) => {
+    if (!task) return;
+    run(
+      task.then((res) => {
+        const skipped = res?.skipped ?? [];
+        if (!skipped.length) return;
+        const shown = skipped.slice(0, 3).map((s) => `${s.name}: ${s.reason}`);
+        if (skipped.length > 3) shown.push(`and ${skipped.length - 3} more`);
+        toast({
+          title: res.added
+            ? `Added ${res.added}, skipped ${skipped.length}`
+            : `Skipped ${skipped.length} file${skipped.length === 1 ? "" : "s"}`,
+          description: shown.join("\n"),
+          variant: res.added ? "default" : "destructive",
+        });
+      })
+    );
+  };
 
   const handlePreview = useCallback(
     async (fileId: number, target?: { page?: number | null; snippet?: string | null }) => {
@@ -460,7 +484,7 @@ function Files({
       description={
         p.files.length
           ? `${ready} of ${p.files.length} ready${failed ? ` · ${failed} failed` : ""}. Searched when a moment in the meeting needs them.`
-          : "Proposals, price lists, specs, decks, recordings. Read once in the background, then searched live."
+          : `Proposals, price lists, specs, decks, recordings. Read once in the background, then searched live. Up to ${lim.maxPerProject} files and ${lim.maxProjectMB / 1024} GB per project.`
       }
     >
       <FilePreviewModal
@@ -486,7 +510,7 @@ function Files({
           e.preventDefault();
           setOver(false);
           if (e.dataTransfer.files.length && api.addDropped)
-            run(api.addDropped(p.id, Array.from(e.dataTransfer.files)));
+            add(api.addDropped(p.id, Array.from(e.dataTransfer.files)));
         }}
         className={cn(
           "overflow-hidden rounded-lg border transition-colors",
@@ -497,7 +521,7 @@ function Files({
       >
         {p.files.length > 0 && (
           <div className="divide-y divide-border/60 dark:divide-border-subtle/50">
-            {p.files.map((f) => (
+            {paged.rows.map((f) => (
               <FileRow
                 key={f.id}
                 f={f}
@@ -511,18 +535,29 @@ function Files({
             ))}
           </div>
         )}
+        <Pager {...paged} label="Files" />
         <button
           type="button"
-          onClick={() => run(api.addFiles(p.id))}
+          disabled={full}
+          onClick={() => add(api.addFiles(p.id))}
           className={cn(
-            "flex w-full items-center justify-center gap-2 px-3 text-xs text-muted-foreground transition-colors hover:bg-foreground/3 hover:text-foreground dark:hover:bg-white/3",
+            "flex w-full items-center justify-center gap-2 px-3 text-xs text-muted-foreground transition-colors hover:bg-foreground/3 hover:text-foreground disabled:pointer-events-none disabled:opacity-60 dark:hover:bg-white/3",
             p.files.length
               ? "border-t border-border/60 py-2.5 dark:border-border-subtle/50"
               : "py-8"
           )}
         >
           <CloudUpload size={p.files.length ? 14 : 18} />
-          {over ? "Drop to add" : "Drop files here or browse"}
+          {full
+            ? `This project holds the most files it can (${lim.maxPerProject})`
+            : over
+              ? "Drop to add"
+              : "Drop files here or browse"}
+          {p.files.length > 0 && !full && (
+            <span className="tabular-nums text-muted-foreground/60">
+              · {p.files.length} / {lim.maxPerProject}
+            </span>
+          )}
           {!p.files.length && (
             <span className="text-muted-foreground/60">
               · PDF, Office, code (.ts, .js, .py…), text, images, audio, video

@@ -106,6 +106,10 @@ import {
   folderMatchesQuery,
   shouldOfferMeetingSummary,
 } from "./shared";
+import {
+  clearMeetingSummaryPending,
+  isMeetingSummaryPending,
+} from "../../utils/pendingMeetingSummary";
 
 const SEGMENT_BUTTON_CLASS =
   "relative z-1 flex h-[26px] items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors duration-150 @max-[400px]/note-editor:gap-1 @max-[400px]/note-editor:px-2 @max-[400px]/note-editor:text-[11px] @max-[330px]/note-editor:[&>svg]:hidden @max-[330px]/note-editor:[&>span[aria-hidden]]:hidden";
@@ -494,6 +498,14 @@ export default function NoteEditor({
       canEdit: canEditNote,
       isProcessingAction: actionProcessingState === "processing",
     });
+
+  // No "Generate AI Summary" button: a finished meeting with a transcript is summarised by itself, once.
+  useEffect(() => {
+    if (!showSummaryCallout || !hasMeetingTranscript || !noteTemplate) return;
+    if (!isMeetingSummaryPending(note.id)) return;
+    clearMeetingSummaryPending(note.id);
+    onRunNoteAction?.(noteTemplate);
+  }, [showSummaryCallout, hasMeetingTranscript, noteTemplate, note.id, onRunNoteAction]);
 
   const knownSpeakers = useMemo(
     () => buildKnownSpeakers(speakerProfiles, displaySegments, speakerMappings),
@@ -1514,19 +1526,6 @@ export default function NoteEditor({
             }
             actionChips={offersActions && <ActionChips {...chipProps} />}
             slashCommands={actionCommands}
-            callout={
-              showSummaryCallout &&
-              noteTemplate &&
-              selectedSegmentIds.size === 0 && (
-                <Button
-                  className="h-9 gap-2 px-4 text-sm"
-                  onClick={() => onRunNoteAction?.(noteTemplate)}
-                >
-                  <AlignLeft size={16} />
-                  {t("notes.editor.generateSummary")}
-                </Button>
-              )
-            }
             footnote={
               viewMode === "transcript" &&
               (hasChatSegments || isRecording) && (

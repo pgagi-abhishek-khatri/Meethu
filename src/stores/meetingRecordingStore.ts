@@ -55,6 +55,7 @@ import {
   teardownFailedMeetingRecordingSetup,
 } from "../helpers/meetingRecordingSession";
 import { persistFinalTranscriptAroundStop } from "../helpers/meetingTranscriptPersistence";
+import { markMeetingSummaryPending } from "../utils/pendingMeetingSummary";
 
 export interface TranscriptSegment {
   id: string;
@@ -1720,6 +1721,8 @@ export async function stopRecording(expectedSessionId?: string): Promise<StopRec
     // diarization results are persisted by the module-level listener below.)
     const { recordingNoteId, segments: finalSegments } = useMeetingRecordingStore.getState();
     const hasNewSegments = finalSegments.length > sessionSeedLength;
+    // A meeting that captured speech gets its AI summary as soon as its note shows the transcript.
+    if (recordingNoteId != null && hasNewSegments) markMeetingSummaryPending(recordingNoteId);
     let stopTranscript = "";
     const persistTranscript = async (transcript: string) => {
       if (recordingNoteId == null) return;

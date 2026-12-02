@@ -14,13 +14,13 @@ function completeLine(line) {
   const trimmed = String(line ?? "").trim();
   if (!trimmed) return "";
 
-  // Preserve markdown headings, horizontal rules, code blocks
-  if (/^(#+|-{3,}|\*{3,}|`{3,})/.test(trimmed)) {
+  // Preserve markdown headings, horizontal rules, code blocks and table rows
+  if (/^(#+|-{3,}|\*{3,}|`{3,}|\|)/.test(trimmed)) {
     return trimmed;
   }
 
-  // Preserve bullet prefix if present (- or * or 1.)
-  const bulletMatch = /^([-*•]|\d+\.)\s+(.*)/.exec(trimmed);
+  // Preserve the list or quote prefix if present (- or * or 1. or a '> ' line to say)
+  const bulletMatch = /^([-*•]|\d+\.|>)\s+(.*)/.exec(trimmed);
   const prefix = bulletMatch ? `${bulletMatch[1]} ` : "";
   let content = bulletMatch ? bulletMatch[2].trim() : trimmed;
 
@@ -58,9 +58,14 @@ function completeLine(line) {
 function ensureSentenceCompletion(text) {
   if (!text) return "";
   const lines = String(text).split("\n");
+  let fenced = false; // inside a ``` block (a mermaid diagram, code): lines are not sentences
   const processed = lines.map((line) => {
-    // Preserve empty lines
-    if (!line.trim()) return line;
+    if (/^\s*`{3,}/.test(line)) {
+      fenced = !fenced;
+      return line.trim();
+    }
+    // Preserve empty lines and code
+    if (fenced || !line.trim()) return line;
     return completeLine(line);
   });
   return processed.join("\n").trim();

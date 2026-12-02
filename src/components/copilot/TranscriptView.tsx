@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "../icons";
 import type { Segment } from "./copilotState";
+import { speakerName } from "./LiveHeader";
 
 const colorOf = (label: string) =>
   label === "USER"
@@ -8,16 +9,93 @@ const colorOf = (label: string) =>
     : label.startsWith("NEARBY")
       ? "text-amber-300"
       : "text-sky-300";
+const clock = (at?: number) =>
+  at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
 const CONTEXT_LINES = 4;
+
+type Role = "client" | "team";
+
+const SIDES: { role: Role; label: string; on: string }[] = [
+  { role: "team", label: "Team", on: "bg-emerald-400/20 text-emerald-200 ring-emerald-400/40" },
+  { role: "client", label: "Client", on: "bg-sky-400/20 text-sky-200 ring-sky-400/40" },
+];
+
+// Two options per speaker, none picked at first. The copilot fills one in once the talk shows who is who (dashed:
+// a guess); a tap picks it for good, and the copilot never changes a side the user picked.
+function SidePicker({
+  role,
+  auto,
+  onChange,
+}: {
+  role?: Role;
+  auto: boolean;
+  onChange: (role: Role) => void;
+}) {
+  return (
+    <span
+      className="inline-flex items-center gap-0.5 rounded-full bg-white/[0.04] p-px"
+      role="radiogroup"
+      aria-label="Side"
+    >
+      {SIDES.map((o) => {
+        const picked = role === o.role;
+        return (
+          <span
+            key={o.role}
+            role="radio"
+            aria-checked={picked}
+            tabIndex={0}
+            title={
+              picked && auto
+                ? `Looks like ${o.label.toLowerCase()} from the talk. Tap to confirm`
+                : picked
+                  ? `Marked as ${o.label.toLowerCase()}`
+                  : `Mark as ${o.label.toLowerCase()}`
+            }
+            onClick={(e) => {
+              e.stopPropagation(); // not a line pick
+              if (!picked || auto) onChange(o.role);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!picked || auto) onChange(o.role);
+              }
+            }}
+            className={`cursor-pointer rounded-full px-1.5 py-px text-[10px] font-medium ring-1 ring-inset transition-colors focus-visible:outline-none focus-visible:ring-emerald-400/60 ${
+              picked
+                ? `${o.on} ${auto ? "opacity-80" : ""}`
+                : "text-slate-500 ring-transparent hover:bg-white/[0.06] hover:text-slate-300"
+            }`}
+            style={picked && auto ? { outline: "1px dashed currentColor", outlineOffset: -1, boxShadow: "none" } : undefined}
+          >
+            {o.label}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 interface Props {
   segments: Segment[];
   partial: { label: string; text: string } | null;
+  roles?: Record<string, Role>;
+  autoRoles?: Record<string, true>; // sides the copilot guessed (not picked by the user)
+  onRole?: (label: string, role: Role | null) => void;
   onAsk: (quote: string) => void; // the picked lines (with what led up to them) become a card at once
 }
 
-export default function TranscriptView({ segments, partial, onAsk }: Props) {
+export default function TranscriptView({
+  segments,
+  partial,
+  roles = {},
+  autoRoles = {},
+  onRole,
+  onAsk,
+}: Props) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [stuck, setStuck] = useState(true); // follow the live end unless the user scrolled up
   const box = useRef<HTMLDivElement>(null);
@@ -52,28 +130,49 @@ export default function TranscriptView({ segments, partial, onAsk }: Props) {
           const el = e.currentTarget;
           setStuck(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
         }}
-        className="flex-1 space-y-1 overflow-y-auto p-3 text-[13px]"
+        className="flex-1 overflow-y-auto px-3 py-2 text-[13px]"
       >
         {!segments.length && (
-          <p className="pt-10 text-center text-slate-500">The live transcript appears here.</p>
+          <p className="pt-16 text-center text-[12.5px] text-slate-500">
+            The live transcript appears here. Tap lines to ask about them.
+          </p>
         )}
-        {segments.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => toggle(s.id)}
-            className={`block w-full rounded-md px-2 py-1 text-start leading-snug hover:bg-white/[0.06] ${picked.has(s.id) ? "bg-emerald-500/15 ring-1 ring-emerald-400/40" : ""}`}
-          >
-            <span className={`me-1.5 text-[11px] font-semibold ${colorOf(s.label)}`}>
-              {s.label}
-            </span>
-            <span className="break-words text-slate-200">{s.text}</span>
-          </button>
-        ))}
+        {segments.map((s, i) => {
+          const first = segments[i - 1]?.label !== s.label; // a new speaker starts a block
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => toggle(s.id)}
+              aria-pressed={picked.has(s.id)}
+              className={`block w-full rounded-lg px-2.5 text-start leading-relaxed transition-colors hover:bg-white/[0.04] ${first ? "mt-2 pt-1.5 pb-1" : "py-1"} ${picked.has(s.id) ? "bg-emerald-500/[0.12] ring-1 ring-inset ring-emerald-400/30 hover:bg-emerald-500/[0.15]" : ""}`}
+            >
+              {first && (
+                <span className="mb-0.5 flex items-baseline gap-2">
+                  <span className={`text-[11.5px] font-semibold ${colorOf(s.label)}`}>
+                    {speakerName(s.label)}
+                  </span>
+                  {onRole && (
+                    <SidePicker
+                      role={roles[s.label]}
+                      auto={!!autoRoles[s.label]}
+                      onChange={(r) => onRole(s.label, r)}
+                    />
+                  )}
+                  <span className="text-[10.5px] tabular-nums text-slate-500">{clock(s.at)}</span>
+                </span>
+              )}
+              <span className="block break-words text-slate-200">{s.text}</span>
+            </button>
+          );
+        })}
         {partial && (
-          <p className="px-2 py-1 text-slate-500">
-            <span className="me-1.5 text-[11px] font-semibold">{partial.label}</span>
+          <p className="mt-2 px-2.5 py-1 leading-relaxed text-slate-500">
+            <span className={`mb-0.5 block text-[11.5px] font-semibold ${colorOf(partial.label)} opacity-70`}>
+              {speakerName(partial.label)}
+            </span>
             {partial.text}
+            <span className="ms-0.5 inline-block h-3.5 w-[2px] animate-pulse rounded-full bg-slate-500 align-middle" />
           </p>
         )}
       </div>
@@ -81,13 +180,13 @@ export default function TranscriptView({ segments, partial, onAsk }: Props) {
         <button
           type="button"
           onClick={() => setStuck(true)}
-          className="absolute bottom-3 end-3 rounded-full bg-slate-700/90 px-3 py-1 text-[11px] text-slate-100 shadow"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-800/95 px-3 py-1 text-[11.5px] font-medium text-slate-100 shadow-lg ring-1 ring-white/10 transition-colors hover:bg-slate-700"
         >
           Jump to latest
         </button>
       )}
       {picked.size > 0 && (
-        <div className="flex items-center gap-2 border-t border-white/10 bg-emerald-500/10 px-3 py-1.5 text-[12px] text-emerald-100">
+        <div className="flex items-center gap-2 border-t border-emerald-400/20 bg-emerald-500/[0.08] px-3 py-2 text-[12px] text-emerald-100">
           <span className="flex-1">
             {picked.size} line{picked.size > 1 ? "s" : ""} selected
           </span>
@@ -97,11 +196,16 @@ export default function TranscriptView({ segments, partial, onAsk }: Props) {
               onAsk(quote);
               setPicked(new Set());
             }}
-            className="flex items-center gap-1 rounded-md bg-emerald-500/25 px-2 py-0.5 hover:bg-emerald-500/40"
+            className="flex h-7 items-center gap-1 rounded-md bg-emerald-500/90 px-2.5 font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
           >
             Ask about this <ArrowRight size={12} />
           </button>
-          <button type="button" title="Clear" onClick={() => setPicked(new Set())}>
+          <button
+            type="button"
+            title="Clear selection"
+            onClick={() => setPicked(new Set())}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-emerald-200/70 transition-colors hover:bg-white/[0.06] hover:text-emerald-100"
+          >
             <X size={13} />
           </button>
         </div>

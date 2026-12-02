@@ -54,11 +54,15 @@ const STOP_WORDS = new Set([
 // "cost" and "price" ask for the same thing, so they count as one word.
 const PRICE_WORDS = new Set(["price", "prices", "pricing", "priced", "cost", "costs", "costing"]);
 
+// "supplier" and "suppliers" are one word; the same crude stem for ing/ed/es/s (digits are left alone).
+const stem = (w) =>
+  /^\d/.test(w) || w.length < 5 ? w : w.replace(/(?:ing|ed|es|s)$/, "").replace(/(.)\1$/, "$1");
+
 function contentWords(text) {
   const words = normalize(text)
     .split(" ")
     .filter((w) => w && !STOP_WORDS.has(w))
-    .map((w) => (PRICE_WORDS.has(w) ? "price" : w));
+    .map((w) => (PRICE_WORDS.has(w) ? "price" : stem(w)));
   return new Set(words);
 }
 
@@ -112,4 +116,23 @@ function isDuplicate({ text, cards = [], asked = new Set(), now, windowMs, minOv
   return { duplicate: false, score: best.score };
 }
 
-module.exports = { isDuplicate, contentWords };
+// Same subject, however worded: at least two shared content words and most of the SMALLER side shared.
+// (Jaccard punishes a short follow-up against a long card; containment does not.)
+function sameTopic(text, other, { minShared = 2, minContainment = 0.5 } = {}) {
+  const a = contentWords(text);
+  const b = contentWords(other);
+  if (!a.size || !b.size) return false;
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared += 1;
+  return shared >= minShared && shared / Math.min(a.size, b.size) >= minContainment;
+}
+
+// "Can you please check?", "Was that in the scope?", "and the pricing?": a short line that carries no subject of its
+// own, so it continues the card on screen instead of starting a new one.
+const CONTINUATION_WORDS = 9;
+function isContinuation(text) {
+  const t = String(text ?? "").trim();
+  return !!t && t.split(/\s+/).length <= CONTINUATION_WORDS;
+}
+
+module.exports = { isDuplicate, contentWords, sameTopic, isContinuation };

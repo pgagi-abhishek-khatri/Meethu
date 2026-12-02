@@ -6,6 +6,7 @@
 
 const { buildSystemPrompt, PROACTIVE_CHECK } = require("../../prompts/main");
 const { ANSWER_BUDGET } = require("../../config/budgets");
+const { modeGuide } = require("../../prompts/meetingModes");
 const { speakerLabel, clip, oneLine } = require("../decision/buildState");
 const { toUtterances } = require("../transcript/utterances");
 const {
@@ -902,6 +903,8 @@ function buildAnswerMessages({
   plan = "", // what the USER wrote about this meeting (agenda, to-dos, goals)
   reference = "", // project files that are not indexed (small ones, inlined)
   behavior = "", // learned guide on how the copilot should behave (global)
+  speakerRoles = null, // { "OTHER-2": "client", ... } the USER marked in the transcript tab
+  meetingMode = "", // id of the kind of meeting the USER picked (pitch, defence, attack ...); "" or "general" = the plain default
   catalog = "", // one line per indexed project file or Tier 0 static prefix
   repoCard = "", // connected repo's Tier 0 router card; has its own budget so the doc catalog cannot cut it
   catalogVolatile = "", // volatile git/dirty state kept after static prefix for KV cache reuse
@@ -930,6 +933,28 @@ function buildAnswerMessages({
       tag(
         "behavior",
         `How the USER wants this copilot to behave (learned from their feedback; applies to every project and meeting):\n${clipText(behavior, budget.behavior)}`
+      )
+    );
+  const modeText = modeGuide(meetingMode);
+  if (modeText)
+    parts.push(
+      tag(
+        "meeting_type",
+        `${clipText(modeText, budget.meetingType ?? 1200)}\nThis is only a light tilt: keep the same card style, length and format as always, and just lean the emphasis this way. Never drop a direct answer to a question to follow it. The reply format and the facts rules come first.`
+      )
+    );
+  const roleLine = (role) =>
+    Object.entries(speakerRoles ?? {})
+      .filter(([, r]) => r === role)
+      .map(([l]) => l)
+      .join(", ");
+  const clientIs = roleLine("client");
+  const teamIs = roleLine("team");
+  if (clientIs || teamIs)
+    parts.push(
+      tag(
+        "speakers",
+        `Who is who: ${clientIs ? `${clientIs} = the client's side. ` : ""}${teamIs ? `${teamIs} = the USER's own team. ` : ""}USER is always the USER's own team. Use this to read whose view or request a line is, and what the USER's side should say back.`
       )
     );
   if (meeting.title)

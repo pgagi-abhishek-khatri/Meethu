@@ -367,3 +367,39 @@ test("an update takes the old card's place: same position, marked updated, the o
     ["d", "c"]
   );
 });
+
+test("a redone card keeps its old text as `prev` until the new answer is done", () => {
+  let s = run([
+    { type: "card_start", id: "a", threadId: "main", focus: "x" },
+    { type: "card_done", id: "a", threadId: "main", title: "Old", body: "old body" },
+    { type: "card_start", id: "b", threadId: "main", focus: "x", replaces: "a" },
+    { type: "card_update", id: "b", title: "New", body: "partial" },
+  ]);
+  assert.deepEqual(s.cards.map((c) => c.id), ["b"]);
+  assert.deepEqual(s.cards[0].prev, { title: "Old", body: "old body" });
+  s = run([{ type: "card_done", id: "b", threadId: "main", title: "New", body: "new body" }], s);
+  assert.equal(s.cards[0].prev, undefined);
+  assert.equal(s.cards[0].body, "new body");
+});
+
+test("speaker roles are set, changed, cleared, and reset by a new meeting", () => {
+  let s = run([
+    { type: "speaker_role", label: "OTHER-1", role: "client" },
+    { type: "speaker_role", label: "USER", role: "client" },
+    { type: "speaker_role", label: "OTHER-1", role: "team" },
+  ]);
+  assert.deepEqual(s.roles, { "OTHER-1": "team", USER: "client" });
+  s = run([{ type: "speaker_role", label: "OTHER-1", role: null }], s);
+  assert.deepEqual(s.roles, { USER: "client" });
+  s = run([{ type: "session", state: "start", sessionId: "n", active: true }], s);
+  assert.deepEqual(s.roles, {});
+});
+
+test("a side the copilot read is marked auto until the user picks one", () => {
+  let s = run([{ type: "speaker_role", label: "OTHER-1", role: "client", auto: true }]);
+  assert.deepEqual(s.roles, { "OTHER-1": "client" });
+  assert.deepEqual(s.autoRoles, { "OTHER-1": true });
+  s = run([{ type: "speaker_role", label: "OTHER-1", role: "team", auto: false }], s);
+  assert.deepEqual(s.roles, { "OTHER-1": "team" });
+  assert.deepEqual(s.autoRoles, {});
+});

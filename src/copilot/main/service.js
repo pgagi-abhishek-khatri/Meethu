@@ -32,6 +32,8 @@ const { resolveRegisteredRepo, checkDroppedFile } = require("../core/validation/
 const { recentChangeEvidence } = require("../rag/historyLookup");
 const { createMeetingMemory } = require("./meetingMemory");
 const { isRecentChangeQuery } = require("../core/trigger/recentChange");
+const { getCopilotAiConfig } = require("../config/aiDefaults");
+const { PROJECT_LIMITS, MB, classify: classifyFile, checkSize } = require("../rag/config");
 
 const NOT_REPLAYED = new Set([
   "partial",
@@ -66,6 +68,7 @@ function createCopilot({
   onStartMeeting = null, // optional host callback: start a meeting note (the app's manual meeting)
   onStopMeeting = null, // optional host callback: end the live meeting note
   onMeetingNoteContext = null, // optional host callback: ({ projectName, title }) => files and names the live note
+  getMeetingNoteTitle = null, // optional host callback: () => the live meeting note's current title
   onOpenReference = null, // optional host callback: ({ fileId, projectId, name, page, snippet }) => void
   onOpenSettings = null, // optional host callback: (section?: string) => void
   engineOptions = {}, // tests
@@ -102,6 +105,7 @@ function createCopilot({
   let sessionId = null;
   let projectId = null; // the project of the meeting on now (null = none picked: the ticked projects apply)
   let calendarEvent = null; // the event this meeting is linked to
+  let meetingLive = false; // a window opened after the meeting ended starts blank, not on its cards
   let history = []; // the current meeting's events, replayed when the window (re)loads
   let lastStats = null;
   const jobs = new Map(); // job id -> the card as started (its session, thread, focus ...)
@@ -138,13 +142,16 @@ function createCopilot({
       if (!(s.enabled && s.autoOpen)) return;
       // A window that fails to open must never break the meeting itself.
       try {
-        win.open({ focus: false, startMode: s.idleMode });
+        // Focus moves to the popup: the meeting just started, so the next keystroke or click belongs to it,
+        // not to the note the dashboard opened.
+        win.open({ focus: true, startMode: s.idleMode });
       } catch (error) {
         logError("Copilot window failed to open", error);
       }
     },
     send(e) {
       const started = e.type === "session" && e.state === "start";
+      if (e.type === "session") meetingLive = started;
       if (started) history = [];
       try {
         persist(e);
@@ -192,15 +199,36 @@ function createCopilot({
   // "<project> · <first topics>" (the titles of the first answered cards). The host keeps a title the user edited.
   let noteTopics = [];
   function syncMeetingNote() {
-    if (typeof onMeetingNoteContext !== "function" || !sessionId) return;
+    if (typeof onMeetingNoteContext !== "function" || !sessionId) return adoptNoteTitle();
     const projectName = projectView().name;
     const title = [projectName, noteTopics.join(", ")].filter(Boolean).join(" · ");
-    if (!projectName && !title) return;
-    try {
-      onMeetingNoteContext({ projectName, title: title.slice(0, 100) });
-    } catch (error) {
-      logError("Meeting note update failed", error);
+    if (projectName || title) {
+      try {
+        onMeetingNoteContext({ projectName, title: title.slice(0, 100) });
+      } catch (error) {
+        logError("Meeting note update failed", error);
+      }
     }
+    adoptNoteTitle();
+  }
+  // The meeting carries the same name as its note in the Notes section, never a generic "Live meeting".
+  let adoptedTitle = null;
+  function adoptNoteTitle(given) {
+    if (!sessionId) return;
+    let title = given;
+    if (title == null && typeof getMeetingNoteTitle === "function") {
+      try {
+        title = getMeetingNoteTitle();
+      } catch (error) {
+        logError("Could not read the meeting note's title", error);
+        title = null;
+      }
+    }
+    title = typeof title === "string" ? title.trim() : "";
+    if (!title || title === adoptedTitle) return;
+    adoptedTitle = title;
+    store.setSessionTitle(sessionId, title);
+    engine.setMeeting({ title });
   }
   function pickProject() {
     try {
@@ -361,7 +389,8 @@ function createCopilot({
       case "session":
         if (e.state === "start") {
           sessionId = crypto.randomUUID();
-          store.startSession(sessionId, "Live meeting");
+          store.startSession(sessionId, "Meeting");
+          adoptedTitle = null;
           noteTopics = [];
           // The project picked before the meeting (Context tab or the window's dropdown) carries into it.
           projectId = store.projects.activeIds()[0] ?? null;
@@ -824,6 +853,10 @@ function createCopilot({
   const str = (v, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
   const handle = (name, fn) => ipcMain.handle(`copilot:${name}`, (_e, ...args) => fn(...args));
   ipcMain.on("copilot:ready", () => {
+    if (!meetingLive) {
+      history = [];
+      calendarEvent = null;
+    }
     push({ type: "replay", active: true });
     for (const e of history) push(e);
     // Before any meeting the window still shows (and can change) the project picked for the next one.
@@ -857,6 +890,7 @@ function createCopilot({
     return res;
   });
   handle("resume", () => engine.resume());
+  handle("speaker-role", (label, role) => engine.setRole(str(label, 20), role == null ? null : str(role, 10)));
   handle("pause-toggle", () => {
     const next = !engine.isPaused();
     const res = engine.setPaused(next);
@@ -1027,6 +1061,16 @@ function createCopilot({
     return store.setFeedback(str(sid, 80), str(jobId, 40), v);
   });
   handle("settings-get", () => withError(settings.view()));
+  // The "high effort" model and the copilot's OpenRouter key, for the Notes folder chat that answers across
+  // meetings with the same model as "Rerun with high effort". -> { model, apiKey, baseUrl } or null without a key.
+  handle("deep-model-access", () => {
+    const st = settings.engine();
+    const ai = getCopilotAiConfig({
+      OPENROUTER_API_KEY: st.apiKey || "",
+      COPILOT_DEEP_MODEL: st.deepModel || process.env.COPILOT_DEEP_MODEL || "",
+    });
+    return ai.apiKey ? { model: ai.deepModel, apiKey: ai.apiKey, baseUrl: ai.baseUrl } : null;
+  });
   // The window toggle key. The app registers it (main.js gives us the registrar); a key the desktop refuses is not saved.
   let registrar = null;
   let hotkeyError = "";
@@ -1225,18 +1269,59 @@ function createCopilot({
         properties: ["openFile", "multiSelections"],
       }
     );
-    if (r.canceled) return 0;
+    if (r.canceled) return { added: 0, skipped: [] };
     return addPaths(id, r.filePaths);
   });
   // Files dropped on the Copilot page: only existing regular files are taken and copied into local managed storage.
+  // Every limit is checked before the copy, so a file that can never be read is not copied into userData.
+  // -> { added, skipped: [{ name, reason }] }
   const addPaths = (id, paths) => {
     const pid = Number(id);
     const files = [];
+    const skipped = [];
+    const lim = PROJECT_LIMITS.files;
+    let count = store.rag.projectFileCount(pid);
+    let bytes = store.rag.projectBytes(pid);
     for (const p of Array.isArray(paths) ? paths : []) {
-      if (files.length >= 50) break;
+      const name = path.basename(String(p));
+      const skip = (reason) => skipped.push({ name, reason });
+      if (files.length >= lim.maxPerAdd) {
+        skip(`Only ${lim.maxPerAdd} files can be added at once.`);
+        continue;
+      }
       const check = checkDroppedFile(p);
-      if (check.ok) files.push(check.path);
-      else logError(`Skipped dropped file (${check.reason})`, new Error(path.basename(String(p))));
+      if (!check.ok) {
+        logError(`Skipped dropped file (${check.reason})`, new Error(name));
+        skip("Not a readable file (secrets, links and folders are skipped).");
+        continue;
+      }
+      if (count >= lim.maxPerProject) {
+        skip(`This project already has ${lim.maxPerProject} files, the most it can hold.`);
+        continue;
+      }
+      let size = 0;
+      try {
+        size = fs.statSync(check.path).size;
+      } catch (error) {
+        logError("Could not read a dropped file's size", error);
+        skip("Could not read the file.");
+        continue;
+      }
+      const kind = classifyFile(name);
+      const fits = kind
+        ? checkSize(kind, size)
+        : { ok: false, reason: "This file type is not supported yet." };
+      if (!fits.ok) {
+        skip(fits.reason);
+        continue;
+      }
+      if (bytes + size > lim.maxProjectMB * MB) {
+        skip(`The project would pass its ${lim.maxProjectMB / 1024} GB limit.`);
+        continue;
+      }
+      count += 1;
+      bytes += size;
+      files.push(check.path);
     }
     const projectDir = path.join(filesRoot, String(pid));
     if (files.length) fs.mkdirSync(projectDir, { recursive: true });
@@ -1259,7 +1344,7 @@ function createCopilot({
         ragLog({ event: "background_ingest_failed", file_id: f.id, error: error?.message });
       }); // reads, splits, embeds and summarises in the background; the page shows its progress
     }
-    return added;
+    return { added, skipped };
   };
   handle("project-add-paths", addPaths);
   // Try a failed (or changed) file again.
@@ -1320,6 +1405,16 @@ function createCopilot({
     );
     if (r.canceled || !r.filePaths?.length) return { ok: false, canceled: true };
     const repoPath = r.filePaths[0];
+    const existing = store.codeRepos.list(pid);
+    const maxRepos = PROJECT_LIMITS.repos.maxPerProject;
+    if (
+      existing.length >= maxRepos &&
+      !existing.some((x) => path.resolve(x.path) === path.resolve(repoPath))
+    )
+      return {
+        ok: false,
+        error: `A project can hold ${maxRepos} repositories. Remove one to connect another.`,
+      };
     const synth = await freshSynth(repoPath, { force: true });
     if (!synth) return { ok: false, error: "Could not read selected folder." };
     const saved = store.codeRepos.upsert(
@@ -1526,7 +1621,8 @@ function createCopilot({
     else if (action === "hide") win.hide();
     else if (action === "close") win.close();
     else if (action === "open") win.open({ focus: true, startMode: "full" });
-    else if (action === "drag-start") win.startDrag();
+    else if (action === "drag-start") win.startDrag(value);
+    else if (action === "drag-move") win.dragMove(value);
     else if (action === "drag-stop") win.stopDrag();
   });
 
@@ -1595,6 +1691,8 @@ function createCopilot({
       }
     },
     onLevel,
+    // The host tells us when the user renames the live meeting's note.
+    onNoteTitle: (title) => adoptNoteTitle(title),
     endSession: () => engine.endSession(),
     // for the hotkey / menus
     toggleWindow: () => win.toggle(),

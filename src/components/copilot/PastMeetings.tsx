@@ -32,7 +32,7 @@ export function RecentsList({
           <button
             type="button"
             onClick={() => onPick(s.id)}
-            className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-start text-[12px] text-slate-300 hover:bg-white/[0.06]"
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-start text-[12.5px] text-slate-300 transition-colors hover:bg-white/[0.05]"
           >
             <span>{when(s.started_at)}</span>
             <span className="text-slate-500">
@@ -76,7 +76,7 @@ export function PastMeeting({
           onDeleted();
         }}
       />
-      <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[12px] text-slate-300">
+      <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2 text-[12px] text-slate-300">
         <button
           type="button"
           onClick={onBack}
@@ -102,7 +102,7 @@ export function PastMeeting({
         {cards.map((c) => (
           <article
             key={c.id}
-            className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-slate-200"
+            className="rounded-xl border border-white/[0.07] bg-white/[0.035] px-3.5 py-3 leading-relaxed text-slate-300"
           >
             <h3 className="font-semibold text-slate-50">{c.title || c.label}</h3>
             <div className="copilot-md mt-1">{c.body && <MarkdownRenderer content={c.body} />}</div>

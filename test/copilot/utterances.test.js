@@ -68,3 +68,16 @@ test("tag questions ask nothing; a real question is a sentence with its own word
   assert.equal(realQuestion("What is LLMs?"), false, "three words: too short to judge on its own");
   assert.equal(realQuestion("No question here."), false);
 });
+
+test("suggestionLike catches spoken suggestions without a question mark", () => {
+  const { suggestionLike } = require("../../src/copilot/core/transcript/utterances");
+  for (const t of [
+    "And the response should be continuous.",
+    "We really need to test it with a real call.",
+    "Check that.  Simulate a call before launch.",
+    "Testing should be considered here.",
+  ])
+    assert.equal(suggestionLike(t), true, t);
+  for (const t of ["Yes it's working.", "I got a new phone.", "Okay, no bad words here."])
+    assert.equal(suggestionLike(t), false, t);
+});

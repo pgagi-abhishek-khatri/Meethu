@@ -65,14 +65,18 @@ export function Orb({
 
     const onMouseMove = (e: MouseEvent) => {
       const origin = dragOriginRef.current;
-      if (!origin || draggingRef.current) return;
+      if (!origin) return;
       if (e.buttons === 0) {
         stopDrag();
         return;
       }
-      if (Math.hypot(e.screenX - origin.x, e.screenY - origin.y) < DRAG_THRESHOLD_PX) return;
-      draggingRef.current = true;
-      void window.copilot?.window("drag-start");
+      if (!draggingRef.current) {
+        if (Math.hypot(e.screenX - origin.x, e.screenY - origin.y) < DRAG_THRESHOLD_PX) return;
+        draggingRef.current = true;
+        // Anchored where the button went down, before the window moved.
+        void window.copilot?.window("drag-start", origin);
+      }
+      void window.copilot?.window("drag-move", { x: e.screenX, y: e.screenY });
     };
 
     window.addEventListener("mousemove", onMouseMove);
@@ -106,8 +110,10 @@ export function Orb({
   return (
     <div
       onMouseDown={handleMouseDown}
-      className="flex h-16 w-16 cursor-grab items-center justify-center rounded-full border border-white/15 bg-[#12141a]/95 shadow-lg active:cursor-grabbing"
+      className="flex h-16 w-16 cursor-grab items-center justify-center active:cursor-grabbing"
     >
+      {/* Inset from the window edge so the shadow can spread evenly all round (a centred glow, not a drop). */}
+      <div className="flex h-[50px] w-[50px] items-center justify-center rounded-full border border-white/[0.12] bg-[#0d0f14]/95 shadow-[0_0_10px_2px_rgba(0,0,0,0.5)]">
       <button
         type="button"
         title={paused ? "Copilot is paused (click to open)" : "Open the copilot"}
@@ -121,17 +127,18 @@ export function Orb({
               : paused
                 ? "border border-amber-400/40 bg-amber-500/20 text-amber-300"
                 : live
-                  ? "bg-emerald-500/30 text-emerald-100"
-                  : "bg-white/10 text-slate-300"
+                  ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-inset ring-emerald-400/40"
+                  : "bg-white/[0.06] text-slate-300 ring-1 ring-inset ring-white/10"
         }`}
       >
         {paused ? <Pause className="h-4 w-4" fill="currentColor" /> : <Listening live={live} />}
         {(unseen > 0 || skipped > 0) && (
-          <span className="absolute -end-1 -top-1 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[9px] font-semibold leading-4 text-white">
+          <span className="absolute -end-1.5 -top-1.5 min-w-[18px] rounded-full bg-rose-500 px-1 text-center text-[10px] font-semibold leading-[18px] text-white ring-2 ring-[#0d0f14]">
             {unseen || skipped}
           </span>
         )}
       </button>
+      </div>
     </div>
   );
 }
@@ -156,11 +163,11 @@ export function Peek({
     <div
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
-      className="flex h-screen flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#12141a]/95 text-slate-200 shadow-xl"
+      className="flex h-screen flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0d0f14]/95 text-slate-200 shadow-[0_0_14px_2px_rgba(0,0,0,0.5)]"
     >
       <div
         style={DRAG}
-        className="flex items-center gap-2 px-3 pt-2 text-[10px] uppercase tracking-wide text-emerald-300/80"
+        className="flex items-center gap-2 px-3.5 pt-2.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80"
       >
         <span className="flex-1 truncate">{card?.label ?? "Copilot"}</span>
         {skipped > 0 && <span className="text-slate-400">{skipped} skipped</span>}
@@ -168,7 +175,7 @@ export function Peek({
           type="button"
           style={NO_DRAG}
           onClick={onClose}
-          className="rounded p-0.5 text-slate-500 hover:text-slate-100"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-white/[0.08] hover:text-slate-100"
           title="Close peek"
         >
           <X size={12} />
@@ -178,14 +185,14 @@ export function Peek({
         type="button"
         style={NO_DRAG}
         onClick={onOpen}
-        className="group min-h-0 flex-1 overflow-hidden px-3 pb-3 text-start transition-all duration-150 active:scale-[0.99]"
+        className="group min-h-0 flex-1 overflow-hidden px-3.5 pb-3 text-start transition-transform duration-150 active:scale-[0.99]"
       >
         {card ? (
           <>
-            <h3 className="mb-0.5 text-[13px] font-semibold text-slate-50 transition-colors group-hover:text-emerald-300">
+            <h3 className="mb-1 text-[13.5px] font-semibold leading-snug text-slate-50 transition-colors group-hover:text-emerald-200">
               {card.title}
             </h3>
-            <div className="copilot-md text-[12px] leading-snug">
+            <div className="copilot-md text-[12.5px] leading-relaxed text-slate-300">
               <MarkdownRenderer content={card.body ?? ""} />
             </div>
           </>

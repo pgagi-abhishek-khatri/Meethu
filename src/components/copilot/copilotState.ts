@@ -53,6 +53,7 @@ export interface Card {
   deepened?: boolean; // a high-effort answer was already asked for this card
   grounding?: Grounding;
   skipReason?: string; // status "skipped": why no full answer was given
+  prev?: { title?: string; body?: string }; // what the card said before it is redone: shown (with a moving light) until the new one is done
   updated?: boolean; // redone because the speaker finished or corrected the ask after a pause
   passageRefs?: Record<string, string>; // "S1" -> "plans.md · p.1"
   bulletSources?: string[][]; // the passage tags each bullet rests on, in bullet order
@@ -106,6 +107,9 @@ export interface CopilotState {
   decisions: Decision[];
   skipped: Skipped[]; // newest first
   mode: WindowMode;
+  roles: Record<string, "client" | "team">; // each speaker's side: picked by the USER, or read from the talk
+  autoRoles: Record<string, true>; // the sides the copilot read itself (the USER has not picked them)
+  detectedMode: string; // the meeting type the engine follows in Auto (settings pick wins otherwise)
   project: {
     projectId: number | null;
     name: string | null;
@@ -138,6 +142,9 @@ export const initialState = (): CopilotState => ({
   decisions: [],
   skipped: [],
   mode: "full",
+  detectedMode: "general",
+  roles: {},
+  autoRoles: {},
   project: { projectId: null, name: null, event: null },
   problem: null,
   busy: false,
@@ -224,6 +231,18 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
       };
     case "mode":
       return { ...state, mode: e.mode };
+    case "speaker_role": {
+      const label = String(e.label);
+      const roles = { ...state.roles };
+      const autoRoles = { ...state.autoRoles };
+      if (e.role === "client" || e.role === "team") roles[label] = e.role;
+      else delete roles[label];
+      if (e.auto && roles[label]) autoRoles[label] = true;
+      else delete autoRoles[label];
+      return { ...state, roles, autoRoles };
+    }
+    case "meeting_mode":
+      return { ...state, detectedMode: String(e.mode ?? "general") };
     case "pause":
       return { ...state, paused: !!e.paused, partial: e.paused ? null : state.partial };
     case "toggle_pause": {
@@ -337,6 +356,7 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
         cards: upsertCard(state.cards, e.id, (o) => ({
           ...(o ?? { id: e.id, threadId: e.threadId ?? "main" }),
           status: "done",
+          prev: undefined,
           title: e.title,
           body: e.body,
           confidence: e.confidence,
@@ -394,7 +414,9 @@ function replaceInPlace(state: CopilotState, ev: CopilotEvent): CopilotState {
   const oldAt = state.cards.findIndex((c) => c.id === e.replaces);
   const fresh = state.cards.find((c) => c.id === e.id);
   if (!fresh) return state;
-  const marked = { ...fresh, updated: true };
+  const was = oldAt >= 0 ? state.cards[oldAt] : null;
+  const prev = was?.prev ?? (was?.body ? { title: was.title, body: was.body } : undefined);
+  const marked = { ...fresh, updated: true, prev };
   if (oldAt < 0) return { ...state, cards: state.cards.map((c) => (c.id === e.id ? marked : c)) };
   const cards = state.cards.filter((c) => c.id !== e.id);
   cards.splice(

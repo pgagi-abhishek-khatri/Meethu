@@ -62,6 +62,8 @@ const RAG = {
 };
 
 // kind -> limits. `maxChars` caps what gets indexed from text; `maxSeconds` caps media length.
+const PROJECT_LIMITS = require("../config/projectLimits.json");
+
 const LIMITS = {
   text: { maxBytes: 5 * MB, maxChars: 1_200_000 },
   code: { maxBytes: 10 * MB, maxChars: 2_000_000 },
@@ -70,7 +72,14 @@ const LIMITS = {
   image: { maxBytes: 10 * MB },
   audio: { maxBytes: 150 * MB, maxSeconds: 3 * 3600 },
   video: { maxBytes: 300 * MB, maxSeconds: 3600 },
-  project: { maxBytes: 1024 * MB, maxChunks: 20000 },
+  // Shared with the Projects page (src/copilot/config/projectLimits.json). retrieve.js scans every vector in
+  // memory (20000 x 768 dims ~ 60 MB) and ingest embeds each passage through OpenRouter, so ~100 passages a
+  // file across 200 files is the ceiling; files are copied into userData, which the byte cap bounds.
+  project: {
+    maxBytes: PROJECT_LIMITS.files.maxProjectMB * MB,
+    maxChunks: 20000,
+    maxFiles: PROJECT_LIMITS.files.maxPerProject,
+  },
 };
 
 const EXT = {
@@ -175,4 +184,4 @@ function checkSize(kind, bytes) {
   return { ok: true };
 }
 
-module.exports = { RAG, LIMITS, EXT, MIME, classify, checkSize, extOf, MB };
+module.exports = { RAG, LIMITS, PROJECT_LIMITS, EXT, MIME, classify, checkSize, extOf, MB };

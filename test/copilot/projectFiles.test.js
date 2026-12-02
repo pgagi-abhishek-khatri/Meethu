@@ -205,7 +205,7 @@ test(
     try {
       const pid = await invoke("copilot:project-create", "CarZilla");
       const added = await invoke("copilot:project-add-paths", pid, [originalPath]);
-      assert.equal(added, 1);
+      assert.equal(added.added, 1);
 
       const projects = await invoke("copilot:projects-list");
       const file = projects[0].files[0];

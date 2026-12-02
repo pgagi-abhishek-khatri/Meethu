@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 import ReasoningService, { type AgentStreamChunk } from "../../services/ReasoningService";
 import { isEnterpriseProvider } from "../../models/ModelRegistry";
 import { providerSupportsImages } from "../../services/ai/inferenceProviders";
-import { getSettings, useSettingsStore } from "../../stores/settingsStore";
+import {
+  getSettings,
+  useSettingsStore,
+  type ResolvedLLMConfig,
+} from "../../stores/settingsStore";
 import { resolveChatStreamingInference } from "../../helpers/dictationAgentInference.js";
 import { describeProviderError } from "../../utils/describeProviderError";
 import { productHelpMetadata } from "../../services/help/productHelp";
@@ -155,6 +159,11 @@ interface UseChatStreamingOptions {
    * only in a send that offers connector tools, so recipients come from them.
    */
   noteMeeting?: NoteAttendeesRequest;
+  /**
+   * A model that answers this conversation in place of the settings scope (the Notes folder chat
+   * uses the copilot's high-effort model). Null falls back to the scope.
+   */
+  inferenceOverride?: () => Promise<ResolvedLLMConfig | null>;
   onStreamComplete?: (assistantId: string, content: string, toolCalls?: ToolCallInfo[]) => void;
   /** Fires exactly once when displayable assistant content or tool activity becomes available. */
   onResponseContent?: () => void;
@@ -223,9 +232,12 @@ export function useChatStreaming({
   nameUnavailableCapabilities = true,
   productHelpEnabled = true,
   noteMeeting,
+  inferenceOverride,
   onStreamComplete,
   onResponseContent,
 }: UseChatStreamingOptions): ChatStreaming {
+  const inferenceOverrideRef = useRef(inferenceOverride);
+  inferenceOverrideRef.current = inferenceOverride;
   const { t } = useTranslation();
   const [agentState, setAgentState] = useState<AgentState>("idle");
   const [toolStatus, setToolStatus] = useState("");
@@ -360,11 +372,25 @@ export function useChatStreaming({
           if (!options?.suppressResponseContent) onResponseContent?.();
         };
         const settings = getSettings();
-        const { config: llmConfig, attachScreenContext } = resolveChatStreamingInference(settings, {
+        const resolved = resolveChatStreamingInference(settings, {
           inferenceScope,
           hasScreenContext: !!options?.attachment,
           isProviderImageWired: providerSupportsImages,
         });
+        let override: ResolvedLLMConfig | null = null;
+        if (inferenceOverrideRef.current) {
+          try {
+            override = await inferenceOverrideRef.current();
+          } catch (error) {
+            logger.warn(
+              "Chat model override unavailable; using the Chat scope",
+              { error: (error as Error).message },
+              "reasoning"
+            );
+          }
+        }
+        const llmConfig = override ?? resolved.config;
+        const attachScreenContext = override ? false : resolved.attachScreenContext;
         const requestedAttachment = attachScreenContext ? (options?.attachment ?? null) : null;
         const llmMode = llmConfig.mode || "openwhispr";
         const policyState = usePolicyStore.getState();
