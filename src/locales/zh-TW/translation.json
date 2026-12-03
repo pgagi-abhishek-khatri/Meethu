@@ -25,31 +25,6 @@
         "description": "無法重建筆記檔案。請確認功能已啟用，且資料夾可寫入。"
       }
     },
-    "granolaImport": {
-      "title": "從 Granola 匯入",
-      "description": "從 Granola 的 CSV 匯出檔案匯入會議筆記",
-      "howTo": "在 Granola 中:Settings → Profile → Export historical data → Generate CSV。匯出檔案會透過電子郵件寄送,通常在幾小時內送達。",
-      "chooseFile": "選擇 CSV 檔案",
-      "preview": {
-        "title": "從 Granola 匯入",
-        "summary": "共找到 {{total}} 則筆記:{{newCount}} 則新筆記,{{duplicateCount}} 則已匯入",
-        "warnings": "{{warningCount}} 列有問題(已略過或匯入時缺少日期)",
-        "confirm": "匯入 {{newCount}} 則筆記",
-        "nothingNew": "此檔案中的筆記皆已匯入。"
-      },
-      "done": {
-        "title": "匯入完成",
-        "summary": "已將 {{imported}} 則筆記匯入「Imported」資料夾,略過 {{skipped}} 則重複項"
-      },
-      "error": {
-        "title": "匯入失敗",
-        "EMPTY_FILE": "檔案是空的。",
-        "HEADERS_UNRECOGNIZED": "這看起來不像 Granola 的 CSV 匯出檔案。",
-        "NO_DATA_ROWS": "此檔案中找不到筆記。",
-        "FILE_TOO_LARGE": "此檔案太大,無法匯入。",
-        "generic": "讀取檔案時發生錯誤。"
-      }
-    },
     "meeting": {
       "speakerDetection": {
         "title": "辨識並標記發言者",
@@ -2777,78 +2752,6 @@
       "localModelBusy": "本機模型仍在處理另一個請求。請等待其完成後再試。"
     }
   },
-  "referral": {
-    "modalTitle": "推薦計畫",
-    "title": "推薦好友賺取獎勵",
-    "subtitle": "送一個月，得一個月。",
-    "tabs": {
-      "refer": "推薦",
-      "pastInvites": "過去的邀請"
-    },
-    "howItWorks": {
-      "shareLink": "分享您的邀請連結",
-      "theySignUp": "對方註冊即可獲得",
-      "freeMonthOfPro": "一個月免費 Pro",
-      "youGet": "您可獲得",
-      "freeMonth": "一個月免費",
-      "whenTheyDictate": "當對方聽寫滿 2,000 字時"
-    },
-    "inviteLink": {
-      "title": "您的邀請連結",
-      "copy": "複製",
-      "copied": "已複製"
-    },
-    "sendInvites": {
-      "title": "發送邀請",
-      "placeholder": "friend@example.com",
-      "send": "發送",
-      "sending": "發送中"
-    },
-    "stats": {
-      "referred": "已推薦",
-      "converted": "已轉換",
-      "monthsEarned": "已獲得月數"
-    },
-    "status": {
-      "converted": "已轉換",
-      "opened": "已開啟",
-      "failed": "失敗",
-      "sent": "已發送"
-    },
-    "empty": {
-      "title": "尚未發送任何邀請",
-      "description": "分享您的連結或發送邀請以開始使用"
-    },
-    "toasts": {
-      "copiedTitle": "已複製！",
-      "copiedDescription": "推薦連結已複製到剪貼簿",
-      "copyFailedTitle": "複製失敗",
-      "copyFailedDescription": "無法將連結複製到剪貼簿",
-      "invalidEmailTitle": "無效的電子郵件",
-      "invalidEmailDescription": "請輸入有效的電子郵件地址",
-      "inviteSentTitle": "邀請已發送！",
-      "inviteSentDescription": "邀請已發送至 {{email}}",
-      "sendFailedTitle": "發送失敗",
-      "sendFailedDescription": "無法發送邀請，請重試。"
-    },
-    "errors": {
-      "unableToLoad": "無法載入推薦資料",
-      "unableToLoadStats": "無法載入推薦統計資料，請稍後再試。"
-    },
-    "tryAgain": "重試",
-    "card": {
-      "brand": "Meethu",
-      "signalId": "Signal ID",
-      "audioSignature": "您的音訊簽名",
-      "stop": "停止",
-      "playSignal": "播放信號"
-    },
-    "friends": {
-      "title": "好友",
-      "completed": "已完成",
-      "sentInvites": "已發送的邀請"
-    }
-  },
   "notes": {
     "mutationErrors": {
       "folderNameRequired": "請輸入資料夾名稱。",
@@ -3562,139 +3465,12 @@
     "addFirstWord": "新增第一個詞",
     "agentDefault": "預設加入"
   },
-  "insights": {
-    "title": "統計",
-    "yourUsage": "你的使用情況",
-    "description": "私密檢視你的聽寫習慣與持續狀況。",
-    "wordsSpoken": "已聽寫字數",
-    "currentStreak": "目前連續天數",
-    "wordsPerMinute": "每分鐘字數",
-    "dictations": "聽寫次數",
-    "allTime": "全部時間",
-    "days_one": "{{count}} 天",
-    "days_other": "{{count}} 天",
-    "longestStreak_one": "最長：{{count}} 天",
-    "longestStreak_other": "最長：{{count}} 天",
-    "wpmCoverage": "根據 {{count}}% 已測量的字數",
-    "activity": "聽寫活躍度",
-    "activityDescription": "過去 6 個月內聽寫的字數",
-    "activityLabel": "6 個月聽寫活躍度熱圖",
-    "activityLess": "較少",
-    "activityMore": "較多",
-    "dayTooltip_one": "{{date}}：{{count}} 字",
-    "dayTooltip_other": "{{date}}：{{count}} 字",
-    "dataRetentionDisabled": "資料保留已關閉，因此新的聽寫不會計入統計——本裝置和你的帳戶都不會計數。已同步的計數會保留在你的帳戶中。",
-    "onDevice": "僅在本裝置",
-    "onDevicePrivacy": "這些分析資料會在此裝置上計算，以保護你的隱私。",
-    "synced": "已跨裝置同步",
-    "syncFallback": "正在顯示本裝置資料 — 同步無法使用",
-    "syncPrompt": "同步不含內容的計數，將本機與雲端的活動跨裝置合併。",
-    "enableSync": "啟用同步",
-    "syncEnableError": "無法啟用 Insights 同步。請再試一次。",
-    "claimTitle": "要包含較早的聽寫嗎？",
-    "claimDescription_one": "同步 {{count}} 則較早聽寫的使用資料。轉錄內容保持私密。",
-    "claimDescription_other": "同步 {{count}} 則較早聽寫的使用資料。轉錄內容保持私密。",
-    "claimInclude": "包含",
-    "claimSkip": "暫不開啟",
-    "enableTitle": "要開啟 Insights 同步嗎？",
-    "enableConfirm": "開啟同步",
-    "enableDescription_one": "同步 {{count}} 則現有聽寫的使用資料。轉錄內容保持私密。",
-    "enableDescription_other": "同步 {{count}} 則現有聽寫的使用資料。轉錄內容保持私密。",
-    "emptyTitle": "尚無聽寫記錄",
-    "emptyBody": "開始聽寫後，你的字數、連續記錄與每日活動會顯示在這裡。",
-    "loadError": "無法從本裝置讀取 Insights。",
-    "leaderboard": {
-      "title": "排行榜",
-      "inviteCta": "邀請同事",
-      "soloTitle": "邀請第一位同事",
-      "soloDescription": "排行榜已準備就緒。邀請同事加入 {{scope}}，即可開始比較活動資料、一起累積成果。",
-      "soloHint": "對方加入排行榜後會顯示在這裡。",
-      "topPerformers": "領先成員",
-      "refreshCadence": "每小時更新",
-      "moreActions": "更多排行榜操作",
-      "setupTitle": "建立團隊排行榜",
-      "setupDescription": "建立工作區並邀請同事，以便比較活動資料、一起累積成果。",
-      "setupDomainDescription_one": "{{domain}} 有 {{count}} 人加入了排行榜。建立工作區並邀請對方吧。",
-      "setupDomainDescription_other": "{{domain}} 有 {{count}} 人加入了排行榜。建立工作區並邀請他們吧。",
-      "setupCta": "建立工作區",
-      "accessError": "無法檢查你的排行榜存取權限。",
-      "signInTitle": "登入以查看排行榜",
-      "signInDescription": "排行榜會將你與帳戶中的團隊成員進行比較。登入即可查看你的排行榜是否可用。",
-      "requestJoinTitle": "你的團隊已在這裡",
-      "requestJoinDescription_one": "{{workspace}} 有 {{count}} 名成員。請聯絡管理員將你加入工作區。",
-      "requestJoinDescription_other": "{{workspace}} 有 {{count}} 名成員。請聯絡管理員將你加入工作區。",
-      "requestJoinCta": "申請加入",
-      "requestSent": "申請已傳送",
-      "requesting": "正在傳送申請…",
-      "acceptInviteTitle": "你已受邀加入 {{workspace}}",
-      "acceptInviteDescription": "{{inviter}} 邀請了你。加入後即可查看團隊排行榜。",
-      "acceptInviteDescriptionNoInviter": "加入 {{workspace}} 後即可查看團隊排行榜。",
-      "acceptInviteCta": "加入團隊",
-      "joining": "正在加入…",
-      "inviteAcceptedTitle": "已加入工作區",
-      "inviteAcceptedDescription": "你現在可以查看 {{workspace}} 的排行榜。",
-      "inviteAcceptError": "無法加入此工作區",
-      "invitedList": "已邀請：{{emails}}",
-      "chooseBoard": "選擇排行榜",
-      "emptyStrip_one": "還有 {{count}} 位隊友尚未加入排行榜。加入後即可開始排名。",
-      "emptyStrip_other": "還有 {{count}} 位隊友尚未加入排行榜。加入後即可開始排名。",
-      "copyNudge": "複製提醒",
-      "nudgeText": "請在 Meethu → Insights 中加入排行榜，這樣我們就能查看團隊排行榜。",
-      "nudgeCopied": "提醒已複製",
-      "nudgeCopyError": "無法複製提醒",
-      "joinTitle": "查看你在 {{scope}} 中的排名",
-      "joinDescription": "你的姓名、電子郵件與活動會顯示在所有符合條件的工作區和工作網域排行榜中。轉錄內容保持私密，你可以隨時退出。",
-      "joinCta": "加入排行榜",
-      "joiningLeaderboard": "正在加入…",
-      "joinPolicyBlocked": "你的工作區政策不允許加入排行榜。",
-      "activationError": "無法驗證你的排行榜參與狀態。請檢查網路連線後再試一次。",
-      "disabled": "排行榜已停用",
-      "leave": "退出排行榜",
-      "leavePending": "恢復連線後，我們會完成退出排行榜。",
-      "allTime": "全部時間",
-      "thisWeek": "本週",
-      "wpmValue": "{{count}} 字/分鐘",
-      "dayValue_one": "{{count}} 天",
-      "dayValue_other": "{{count}} 天",
-      "share": "分享",
-      "refresh": "重新整理排行榜",
-      "error": "無法載入排行榜。",
-      "retry": "再試一次",
-      "rank": "排名",
-      "member": "成員",
-      "you": "（你）",
-      "jumpToMe": "跳至我的排名",
-      "jumpUnavailable": "無法在此排行榜中識別你的帳戶。",
-      "previous": "上一頁",
-      "jumpToRank": "跳至指定排名",
-      "next": "下一頁",
-      "metrics": {
-        "total_words": "總字數",
-        "words_per_minute": "每分鐘字數",
-        "current_daily_streak": "目前連續天數",
-        "desktop_words": "桌面版字數",
-        "mobile_words": "行動版字數"
-      },
-      "shareText": "看看我在 Meethu 上的排名。",
-      "shareTitle": "分享排行榜",
-      "shareDescription": "複製或下載此卡片，也可以在開啟社群貼文編輯器前先複製。",
-      "copyImage": "複製圖片",
-      "download": "下載",
-      "shareX": "分享到 X",
-      "shareLinkedIn": "分享到 LinkedIn",
-      "copied": "圖片已複製，請貼到你的貼文中。",
-      "saved": "圖片已下載。",
-      "failed": "無法建立分享卡片。",
-      "unnamedMember": "團隊成員"
-    }
-  },
   "sidebar": {
     "insights": "統計",
     "home": "首頁",
     "notes": "筆記",
     "upload": "上傳",
     "dictionary": "字典",
-    "referral": "獲得一個月免費",
     "settings": "設定",
     "support": "支援",
     "limitReached": "已達本週雲端上限",

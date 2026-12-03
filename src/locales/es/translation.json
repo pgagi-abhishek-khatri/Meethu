@@ -25,31 +25,6 @@
         "description": "No se pudieron reconstruir los archivos de notas. Asegúrate de que la función esté habilitada y la carpeta tenga permisos de escritura."
       }
     },
-    "granolaImport": {
-      "title": "Importar desde Granola",
-      "description": "Importar notas de reuniones desde una exportación CSV de Granola",
-      "howTo": "En Granola: Settings → Profile → Export historical data → Generate CSV. La exportación llega por correo electrónico, normalmente en unas horas.",
-      "chooseFile": "Elegir archivo CSV",
-      "preview": {
-        "title": "Importar desde Granola",
-        "summary": "Se encontraron {{total}} notas: {{newCount}} nuevas, {{duplicateCount}} ya importadas",
-        "warnings": "{{warningCount}} filas tienen problemas (omitidas o importadas sin fecha)",
-        "confirm": "Importar {{newCount}} notas",
-        "nothingNew": "Todas las notas de este archivo ya se han importado."
-      },
-      "done": {
-        "title": "Importación completada",
-        "summary": "Se importaron {{imported}} notas a la carpeta \"Imported\" y se omitieron {{skipped}} duplicadas"
-      },
-      "error": {
-        "title": "Error al importar",
-        "EMPTY_FILE": "El archivo está vacío.",
-        "HEADERS_UNRECOGNIZED": "Esto no parece una exportación CSV de Granola.",
-        "NO_DATA_ROWS": "No se encontraron notas en este archivo.",
-        "FILE_TOO_LARGE": "Este archivo es demasiado grande para importarlo.",
-        "generic": "Algo salió mal al leer el archivo."
-      }
-    },
     "meeting": {
       "speakerDetection": {
         "title": "Identificar y etiquetar participantes",
@@ -2829,78 +2804,6 @@
       "localModelBusy": "El modelo local todavía está procesando otra solicitud. Espera a que termine y vuelve a intentarlo."
     }
   },
-  "referral": {
-    "title": "Recomienda y gana recompensas",
-    "subtitle": "Regala un mes. Recibe un mes.",
-    "modalTitle": "Invitar amigos",
-    "tabs": {
-      "refer": "Recomendar",
-      "pastInvites": "Invitaciones anteriores"
-    },
-    "howItWorks": {
-      "shareLink": "Comparte tu enlace de invitación",
-      "theySignUp": "Se registran y obtienen un ",
-      "freeMonthOfPro": "mes gratis de Pro",
-      "youGet": "Tú recibes un ",
-      "freeMonth": "mes gratis",
-      "whenTheyDictate": " cuando dicten 2.000 palabras"
-    },
-    "inviteLink": {
-      "title": "Tu enlace de invitación",
-      "copy": "Copiar",
-      "copied": "Copiado"
-    },
-    "sendInvites": {
-      "title": "Enviar invitaciones",
-      "placeholder": "friend@example.com",
-      "send": "Enviar",
-      "sending": "Enviando"
-    },
-    "stats": {
-      "referred": "Recomendados",
-      "converted": "Convertidos",
-      "monthsEarned": "Meses ganados"
-    },
-    "status": {
-      "converted": "Convertido",
-      "opened": "Abierto",
-      "failed": "Fallido",
-      "sent": "Enviado"
-    },
-    "empty": {
-      "title": "Aún no se han enviado invitaciones",
-      "description": "Comparte tu enlace o envía una invitación para comenzar"
-    },
-    "toasts": {
-      "copiedTitle": "¡Copiado!",
-      "copiedDescription": "Enlace de referido copiado al portapapeles",
-      "copyFailedTitle": "Error al copiar",
-      "copyFailedDescription": "No se pudo copiar el enlace al portapapeles",
-      "invalidEmailTitle": "Correo electrónico inválido",
-      "invalidEmailDescription": "Por favor, introduce una dirección de correo electrónico válida",
-      "inviteSentTitle": "¡Invitación enviada!",
-      "inviteSentDescription": "Invitación enviada a {{email}}",
-      "sendFailedTitle": "Error al enviar",
-      "sendFailedDescription": "No se pudo enviar la invitación. Por favor, inténtalo de nuevo."
-    },
-    "errors": {
-      "unableToLoad": "No se pudieron cargar los datos de referidos",
-      "unableToLoadStats": "No se pudieron cargar las estadísticas de referidos. Por favor, inténtalo más tarde."
-    },
-    "tryAgain": "Intentar de nuevo",
-    "card": {
-      "brand": "Meethu",
-      "signalId": "Signal ID",
-      "audioSignature": "Tu firma de audio",
-      "stop": "Detener",
-      "playSignal": "Reproducir señal"
-    },
-    "friends": {
-      "title": "Amigos",
-      "completed": "Completado",
-      "sentInvites": "Invitaciones enviadas"
-    }
-  },
   "notes": {
     "mutationErrors": {
       "folderNameRequired": "Introduce un nombre para la carpeta.",
@@ -3614,139 +3517,12 @@
     "addFirstWord": "Añade tu primera palabra",
     "agentDefault": "Añadido por defecto"
   },
-  "insights": {
-    "title": "Estadísticas",
-    "yourUsage": "Tu uso",
-    "description": "Una vista privada de tus hábitos de dictado y tu constancia.",
-    "wordsSpoken": "Palabras dictadas",
-    "currentStreak": "Racha actual",
-    "wordsPerMinute": "Palabras por minuto",
-    "dictations": "Dictados",
-    "allTime": "Histórico",
-    "days_one": "{{count}} día",
-    "days_other": "{{count}} días",
-    "longestStreak_one": "Máxima: {{count}} día",
-    "longestStreak_other": "Máxima: {{count}} días",
-    "wpmCoverage": "Basado en el {{count}} % de las palabras medidas",
-    "activity": "Actividad de dictado",
-    "activityDescription": "Palabras dictadas en los últimos 6 meses",
-    "activityLabel": "Mapa de calor de actividad de dictado de 6 meses",
-    "activityLess": "Menos",
-    "activityMore": "Más",
-    "dayTooltip_one": "{{date}}: {{count}} palabra",
-    "dayTooltip_other": "{{date}}: {{count}} palabras",
-    "dataRetentionDisabled": "La retención de datos está desactivada, así que los nuevos dictados no se cuentan en las Estadísticas: ni en este dispositivo ni en tu cuenta. Los contadores ya sincronizados permanecen en tu cuenta.",
-    "onDevice": "En este dispositivo",
-    "onDevicePrivacy": "Estas estadísticas se calculan en este dispositivo para proteger tu privacidad.",
-    "synced": "Sincronizado entre dispositivos",
-    "syncFallback": "Mostrando datos del dispositivo: sincronización no disponible",
-    "syncPrompt": "Sincroniza contadores sin contenido para combinar la actividad local y la de la nube entre dispositivos.",
-    "enableSync": "Activar sincronización",
-    "syncEnableError": "No se pudo activar la sincronización de Insights. Inténtalo de nuevo.",
-    "claimTitle": "¿Incluir dictados anteriores?",
-    "claimDescription_one": "Sincroniza el uso de {{count}} dictado anterior. Las transcripciones siguen siendo privadas.",
-    "claimDescription_other": "Sincroniza el uso de {{count}} dictados anteriores. Las transcripciones siguen siendo privadas.",
-    "claimInclude": "Incluir",
-    "claimSkip": "Ahora no",
-    "enableTitle": "¿Activar la sincronización de Insights?",
-    "enableConfirm": "Activar sincronización",
-    "enableDescription_one": "Sincroniza el uso de {{count}} dictado existente. Las transcripciones siguen siendo privadas.",
-    "enableDescription_other": "Sincroniza el uso de {{count}} dictados existentes. Las transcripciones siguen siendo privadas.",
-    "emptyTitle": "Aún no hay dictados",
-    "emptyBody": "Empieza a dictar y aquí aparecerán tus palabras, tus rachas y tu actividad diaria.",
-    "loadError": "No se pudieron leer los Insights de este dispositivo.",
-    "leaderboard": {
-      "title": "Clasificación",
-      "inviteCta": "Invitar a compañeros",
-      "soloTitle": "Invita a tu primer compañero",
-      "soloDescription": "Tu clasificación está lista. Invita a alguien a {{scope}} para empezar a comparar la actividad y avanzar juntos.",
-      "soloHint": "Aparecerá aquí cuando se una a la clasificación.",
-      "topPerformers": "Mejores clasificados",
-      "refreshCadence": "Se actualiza cada hora",
-      "moreActions": "Más acciones de la clasificación",
-      "setupTitle": "Crea la clasificación de tu equipo",
-      "setupDescription": "Crea un espacio de trabajo e invita a tus compañeros para comparar la actividad y avanzar juntos.",
-      "setupDomainDescription_one": "{{count}} persona de {{domain}} participa en las clasificaciones. Crea un espacio de trabajo e invítala.",
-      "setupDomainDescription_other": "{{count}} personas de {{domain}} participan en las clasificaciones. Crea un espacio de trabajo e invítalas.",
-      "setupCta": "Crear espacio de trabajo",
-      "accessError": "No pudimos comprobar tu acceso a la clasificación.",
-      "signInTitle": "Inicia sesión para ver tu clasificación",
-      "signInDescription": "Las clasificaciones te comparan con los compañeros de tu cuenta. Inicia sesión para comprobar si la tuya está disponible.",
-      "requestJoinTitle": "Tu equipo ya está aquí",
-      "requestJoinDescription_one": "{{workspace}} tiene {{count}} miembro. Pide a un administrador que te añada.",
-      "requestJoinDescription_other": "{{workspace}} tiene {{count}} miembros. Pide a un administrador que te añada.",
-      "requestJoinCta": "Solicitar acceso",
-      "requestSent": "Solicitud enviada",
-      "requesting": "Enviando solicitud…",
-      "acceptInviteTitle": "Te han invitado a {{workspace}}",
-      "acceptInviteDescription": "{{inviter}} te ha invitado. Únete para ver la clasificación del equipo.",
-      "acceptInviteDescriptionNoInviter": "Únete a {{workspace}} para ver la clasificación del equipo.",
-      "acceptInviteCta": "Unirse al equipo",
-      "joining": "Uniéndote…",
-      "inviteAcceptedTitle": "Te has unido al espacio de trabajo",
-      "inviteAcceptedDescription": "Ya puedes ver la clasificación de {{workspace}}.",
-      "inviteAcceptError": "No se pudo unir al espacio de trabajo",
-      "invitedList": "Invitados: {{emails}}",
-      "chooseBoard": "Elegir una clasificación",
-      "emptyStrip_one": "{{count}} compañero aún no se ha unido a la clasificación. La clasificación comenzará cuando lo haga.",
-      "emptyStrip_other": "{{count}} compañeros aún no se han unido a la clasificación. La clasificación comenzará cuando lo hagan.",
-      "copyNudge": "Copiar recordatorio",
-      "nudgeText": "Únete a la clasificación en Meethu → Insights para que podamos ver la clasificación del equipo.",
-      "nudgeCopied": "Recordatorio copiado",
-      "nudgeCopyError": "No se pudo copiar el recordatorio",
-      "joinTitle": "Descubre tu posición en {{scope}}",
-      "joinDescription": "Tu nombre, correo y actividad aparecen en todas tus clasificaciones de espacios y dominios laborales. Las transcripciones son privadas y puedes salir cuando quieras.",
-      "joinCta": "Participar en las clasificaciones",
-      "joiningLeaderboard": "Uniéndote…",
-      "joinPolicyBlocked": "La política de tu espacio de trabajo no permite participar en clasificaciones.",
-      "activationError": "No pudimos verificar tu participación en la clasificación. Comprueba tu conexión e inténtalo de nuevo.",
-      "disabled": "La clasificación está desactivada",
-      "leave": "Salir de las clasificaciones",
-      "leavePending": "Terminaremos de sacarte de las clasificaciones cuando vuelvas a conectarte.",
-      "allTime": "Todo el tiempo",
-      "thisWeek": "Esta semana",
-      "wpmValue": "{{count}} PPM",
-      "dayValue_one": "{{count}} día",
-      "dayValue_other": "{{count}} días",
-      "share": "Compartir",
-      "refresh": "Actualizar clasificación",
-      "error": "No se pudo cargar la clasificación.",
-      "retry": "Intentar de nuevo",
-      "rank": "Puesto",
-      "member": "Miembro",
-      "you": "(tú)",
-      "jumpToMe": "Ir a mi puesto",
-      "jumpUnavailable": "No se pudo identificar tu cuenta en esta clasificación.",
-      "previous": "Página anterior",
-      "jumpToRank": "Ir al puesto",
-      "next": "Página siguiente",
-      "metrics": {
-        "total_words": "Palabras totales",
-        "words_per_minute": "Palabras por minuto",
-        "current_daily_streak": "Racha diaria actual",
-        "desktop_words": "Palabras en escritorio",
-        "mobile_words": "Palabras en móvil"
-      },
-      "shareText": "Mira mi posición en Meethu.",
-      "shareTitle": "Compartir clasificación",
-      "shareDescription": "Copia o descarga esta tarjeta, o cópiala antes de abrir el editor de una red social.",
-      "copyImage": "Copiar imagen",
-      "download": "Descargar",
-      "shareX": "Compartir en X",
-      "shareLinkedIn": "Compartir en LinkedIn",
-      "copied": "Imagen copiada: pégala en tu publicación.",
-      "saved": "Imagen descargada.",
-      "failed": "No se pudo crear la tarjeta para compartir.",
-      "unnamedMember": "Compañero de equipo"
-    }
-  },
   "sidebar": {
     "insights": "Estadísticas",
     "home": "Inicio",
     "notes": "Notas",
     "upload": "Subir",
     "dictionary": "Diccionario",
-    "referral": "Obtener un mes gratis",
     "settings": "Configuración",
     "support": "Soporte",
     "limitReached": "Límite semanal de la nube alcanzado",

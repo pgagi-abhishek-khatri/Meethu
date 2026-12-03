@@ -35,11 +35,6 @@ const ARABIC_PLURAL_BASES = [
   "notes.overview.meta.folders",
   "notes.overview.meta.members",
   "dictionary.wordsReady",
-  "insights.days",
-  "insights.longestStreak",
-  "insights.dayTooltip",
-  "insights.claimDescription",
-  "insights.enableDescription",
 ];
 const ARABIC_NUMBER_NEUTRAL_TEMPLATES = {
   "workspaces.invite.seatUsage": "المقاعد المستخدمة: {{used}} من أصل {{seats}}",
@@ -48,7 +43,6 @@ const ARABIC_NUMBER_NEUTRAL_TEMPLATES = {
     "عدد الأجزاء الصوتية التي تعذر تفريغها: {{failed}} من أصل {{total}}.",
   "settingsPage.account.planDescriptions.trial": "عدد الأيام المتبقية: {{days}} - تفريغ غير محدود",
   "emailVerification.resendIn": "إعادة الإرسال بعد {{seconds}} ث",
-  "insights.wpmCoverage": "استنادًا إلى نسبة {{count}}% من الكلمات المقاسة",
   "dictionary.promptLimitNotice":
     "عدد أحرف قاموسك: {{chars}}. لا تقرأ نماذج Groq وWhisper سوى بضع مئات من الأحرف الأخيرة منه، لذا تعمل القوائم الأقصر بشكل أفضل معها. أما النماذج الأخرى فتحصل على القائمة كاملة.",
 };

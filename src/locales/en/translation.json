@@ -25,31 +25,6 @@
         "description": "Could not rebuild note files. Make sure the feature is enabled and the folder is writable."
       }
     },
-    "granolaImport": {
-      "title": "Import from Granola",
-      "description": "Import your meeting notes from a Granola CSV export",
-      "howTo": "In Granola: Settings → Profile → Export historical data → Generate CSV. The export is emailed to you, typically within a few hours.",
-      "chooseFile": "Choose CSV file",
-      "preview": {
-        "title": "Import from Granola",
-        "summary": "Found {{total}} notes: {{newCount}} new, {{duplicateCount}} already imported",
-        "warnings": "{{warningCount}} rows have issues (skipped or imported without a date)",
-        "confirm": "Import {{newCount}} notes",
-        "nothingNew": "All notes in this file have already been imported."
-      },
-      "done": {
-        "title": "Import complete",
-        "summary": "Imported {{imported}} notes into the \"Imported\" folder, skipped {{skipped}} duplicates"
-      },
-      "error": {
-        "title": "Import failed",
-        "EMPTY_FILE": "The file is empty.",
-        "HEADERS_UNRECOGNIZED": "This doesn't look like a Granola CSV export.",
-        "NO_DATA_ROWS": "No notes were found in this file.",
-        "FILE_TOO_LARGE": "This file is too large to import.",
-        "generic": "Something went wrong reading the file."
-      }
-    },
     "meeting": {
       "speakerDetection": {
         "title": "Identify and label speakers",
@@ -2877,7 +2852,6 @@
     "notes": "Notes",
     "upload": "Upload",
     "dictionary": "Dictionary",
-    "referral": "Get a free month",
     "settings": "Settings",
     "support": "Support",
     "limitReached": "Weekly Cloud limit reached",
@@ -2895,132 +2869,6 @@
     "chat": "Chat",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar"
-  },
-  "insights": {
-    "title": "Insights",
-    "yourUsage": "Your Usage",
-    "description": "A private view of your dictation habits and momentum.",
-    "wordsSpoken": "Words spoken",
-    "currentStreak": "Current streak",
-    "wordsPerMinute": "Words per minute",
-    "dictations": "Dictations",
-    "allTime": "All time",
-    "days_one": "{{count}} day",
-    "days_other": "{{count}} days",
-    "longestStreak_one": "Longest: {{count}} day",
-    "longestStreak_other": "Longest: {{count}} days",
-    "wpmCoverage": "Based on {{count}}% of measured words",
-    "activity": "Speaking activity",
-    "activityDescription": "Words spoken over the last 6 months",
-    "activityLabel": "6-month speaking activity heatmap",
-    "activityLess": "Less",
-    "activityMore": "More",
-    "dayTooltip_one": "{{date}}: {{count}} word",
-    "dayTooltip_other": "{{date}}: {{count}} words",
-    "dataRetentionDisabled": "Data retention is off, so new dictations aren't counted in Insights — not on this device and not in your account. Counters already synced stay in your account.",
-    "onDevice": "On this device",
-    "onDevicePrivacy": "These insights are calculated on this device to protect your privacy.",
-    "synced": "Synced across devices",
-    "syncFallback": "Showing device data — sync unavailable",
-    "syncPrompt": "Sync content-free counters to combine local and cloud activity across devices.",
-    "enableSync": "Enable Sync",
-    "syncEnableError": "Insights sync couldn't be enabled. Please try again.",
-    "claimTitle": "Include earlier dictations?",
-    "claimDescription_one": "Sync usage from {{count}} earlier dictation. Transcripts stay private.",
-    "claimDescription_other": "Sync usage from {{count}} earlier dictations. Transcripts stay private.",
-    "claimInclude": "Include",
-    "claimSkip": "Not now",
-    "enableTitle": "Turn on Insights sync?",
-    "enableConfirm": "Turn on sync",
-    "enableDescription_one": "Sync usage from {{count}} existing dictation. Transcripts stay private.",
-    "enableDescription_other": "Sync usage from {{count}} existing dictations. Transcripts stay private.",
-    "emptyTitle": "No dictations yet",
-    "emptyBody": "Start dictating and your words, streaks, and daily activity will show up here.",
-    "loadError": "Insights couldn't be read from this device.",
-    "leaderboard": {
-      "title": "Leaderboard",
-      "inviteCta": "Invite teammates",
-      "soloTitle": "Invite your first teammate",
-      "soloDescription": "Your leaderboard is ready. Invite someone to {{scope}} to start comparing activity and building momentum together.",
-      "soloHint": "They’ll appear here after they join the leaderboard.",
-      "topPerformers": "Top performers",
-      "refreshCadence": "Updates hourly",
-      "moreActions": "More leaderboard actions",
-      "setupTitle": "Create your team leaderboard",
-      "setupDescription": "Create a workspace, then invite teammates to start comparing activity and building momentum together.",
-      "setupDomainDescription_one": "{{count}} person at {{domain}} has joined leaderboards. Create a workspace and invite them.",
-      "setupDomainDescription_other": "{{count}} people at {{domain}} have joined leaderboards. Create a workspace and invite them.",
-      "setupCta": "Create workspace",
-      "accessError": "We couldn't check your leaderboard access.",
-      "signInTitle": "Sign in to see your leaderboard",
-      "signInDescription": "Leaderboards rank you against teammates on your account. Sign in to check whether yours is available.",
-      "requestJoinTitle": "Your team is already here",
-      "requestJoinDescription_one": "{{workspace}} has {{count}} member. Ask an admin to add you.",
-      "requestJoinDescription_other": "{{workspace}} has {{count}} members. Ask an admin to add you.",
-      "requestJoinCta": "Request to join",
-      "requestSent": "Request sent",
-      "requesting": "Sending request…",
-      "acceptInviteTitle": "You're invited to {{workspace}}",
-      "acceptInviteDescription": "{{inviter}} invited you. Join to see the team board.",
-      "acceptInviteDescriptionNoInviter": "Join {{workspace}} to see the team board.",
-      "acceptInviteCta": "Join Team",
-      "joining": "Joining…",
-      "inviteAcceptedTitle": "Workspace joined",
-      "inviteAcceptedDescription": "You can now see the {{workspace}} leaderboard.",
-      "inviteAcceptError": "Couldn't join this workspace",
-      "invitedList": "Invited: {{emails}}",
-      "chooseBoard": "Choose a board",
-      "emptyStrip_one": "{{count}} teammate hasn't joined the leaderboard yet. Rankings start when they do.",
-      "emptyStrip_other": "{{count}} teammates haven't joined the leaderboard yet. Rankings start when they do.",
-      "copyNudge": "Copy a nudge",
-      "nudgeText": "Join the leaderboard in OpenWhispr → Insights so we can see the team board.",
-      "nudgeCopied": "Nudge copied",
-      "nudgeCopyError": "Couldn't copy the nudge",
-      "joinTitle": "See where you rank in {{scope}}",
-      "joinDescription": "Your name, email, and activity appear on all your eligible workspace and work-domain leaderboards. Transcripts stay private, and you can leave at any time.",
-      "joinCta": "Join leaderboards",
-      "joiningLeaderboard": "Joining…",
-      "joinPolicyBlocked": "Your workspace policy doesn't allow leaderboard participation.",
-      "activationError": "We couldn't verify your leaderboard participation. Check your connection and try again.",
-      "disabled": "Leaderboard is disabled",
-      "leave": "Leave leaderboards",
-      "leavePending": "We'll finish leaving the leaderboards when you're online.",
-      "allTime": "All time",
-      "thisWeek": "This week",
-      "wpmValue": "{{count}} WPM",
-      "dayValue_one": "{{count}} day",
-      "dayValue_other": "{{count}} days",
-      "share": "Share",
-      "refresh": "Refresh leaderboard",
-      "error": "The leaderboard couldn't be loaded.",
-      "retry": "Try again",
-      "rank": "Rank",
-      "member": "Member",
-      "you": "(you)",
-      "jumpToMe": "Jump to me",
-      "jumpUnavailable": "Your account couldn't be identified in this leaderboard.",
-      "previous": "Previous page",
-      "jumpToRank": "Jump to rank",
-      "next": "Next page",
-      "metrics": {
-        "total_words": "Total words",
-        "words_per_minute": "Words per minute",
-        "current_daily_streak": "Current daily streak",
-        "desktop_words": "Desktop words",
-        "mobile_words": "Mobile words"
-      },
-      "shareText": "See where I rank on Meethu.",
-      "shareTitle": "Share leaderboard",
-      "shareDescription": "Copy or download this card, or copy it before opening a social composer.",
-      "copyImage": "Copy image",
-      "download": "Download",
-      "shareX": "Share to X",
-      "shareLinkedIn": "Share to LinkedIn",
-      "copied": "Image copied — paste it into your post.",
-      "saved": "Image downloaded.",
-      "failed": "The share card couldn't be created.",
-      "unnamedMember": "Teammate"
-    }
   },
   "workspaces": {
     "switcher": {
@@ -3127,78 +2975,6 @@
       "todos": "List my recent to-dos",
       "meeting": "Prepare me for my next meeting",
       "sharedNotes": "Highlight my shared notes"
-    }
-  },
-  "referral": {
-    "title": "Refer and earn rewards",
-    "modalTitle": "Refer and earn rewards",
-    "subtitle": "Give a month. Get a month.",
-    "tabs": {
-      "refer": "Refer",
-      "pastInvites": "Past invites"
-    },
-    "howItWorks": {
-      "shareLink": "Share your invite link",
-      "theySignUp": "They sign up and get a ",
-      "freeMonthOfPro": "free month of Pro",
-      "youGet": "You get a ",
-      "freeMonth": "free month",
-      "whenTheyDictate": " when they dictate 2,000 words"
-    },
-    "inviteLink": {
-      "title": "Your invite link",
-      "copy": "Copy",
-      "copied": "Copied"
-    },
-    "sendInvites": {
-      "title": "Send invites",
-      "placeholder": "friend@example.com",
-      "send": "Send",
-      "sending": "Sending"
-    },
-    "stats": {
-      "referred": "Referred",
-      "converted": "Converted",
-      "monthsEarned": "Months earned"
-    },
-    "status": {
-      "converted": "Converted",
-      "opened": "Opened",
-      "failed": "Failed",
-      "sent": "Sent"
-    },
-    "friends": {
-      "title": "Friends",
-      "completed": "Completed",
-      "sentInvites": "Sent invites"
-    },
-    "empty": {
-      "title": "No invites sent yet",
-      "description": "Share your link or send an invite to get started"
-    },
-    "toasts": {
-      "copiedTitle": "Copied!",
-      "copiedDescription": "Referral link copied to clipboard",
-      "copyFailedTitle": "Copy Failed",
-      "copyFailedDescription": "Failed to copy link to clipboard",
-      "invalidEmailTitle": "Invalid Email",
-      "invalidEmailDescription": "Please enter a valid email address",
-      "inviteSentTitle": "Invite Sent!",
-      "inviteSentDescription": "Invitation sent to {{email}}",
-      "sendFailedTitle": "Send Failed",
-      "sendFailedDescription": "Failed to send invitation. Please try again."
-    },
-    "errors": {
-      "unableToLoad": "Unable to load referral data",
-      "unableToLoadStats": "Unable to load referral stats. Please try again later."
-    },
-    "tryAgain": "Try Again",
-    "card": {
-      "brand": "Meethu",
-      "signalId": "Signal ID",
-      "audioSignature": "Your audio signature",
-      "stop": "Stop",
-      "playSignal": "Play signal"
     }
   },
   "notes": {
