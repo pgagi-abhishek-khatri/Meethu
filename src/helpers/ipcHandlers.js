@@ -777,7 +777,6 @@ class IPCHandlers {
     this._retentionSettings = { ...DEFAULT_RETENTION_SETTINGS }; // Synced from renderer
     this._retentionSettingsSynced = false;
     this._noteFilesEnabled = false;
-    this._granolaImportPending = null;
     this._analyticsHistoryBackfillPromise = null;
     this.speakerDiarizationEnabled = true;
     // Default for the saved process-detection toggle. The engine keeps both detectors
@@ -12711,114 +12710,8 @@ class IPCHandlers {
       }
     });
 
-    ipcMain.handle("granola-import-pick-and-preview", async (event) => {
-      try {
-        const { dialog } = require("electron");
-        // Parent the dialog so it opens as a sheet on the settings window —
-        // a parentless panel can land invisible on another display/Space.
-        const parentWindow = BrowserWindow.fromWebContents(event.sender);
-        // Granola chunks large exports into numbered files (…-000.csv, -001, …),
-        // so let the user grab the whole set in one pick.
-        const dialogOptions = {
-          properties: ["openFile", "multiSelections"],
-          filters: [{ name: "CSV", extensions: ["csv"] }],
-        };
-        const result = parentWindow
-          ? await dialog.showOpenDialog(parentWindow, dialogOptions)
-          : await dialog.showOpenDialog(dialogOptions);
-        if (result.canceled || !result.filePaths.length) {
-          return { canceled: true };
-        }
-        const filePaths = [...result.filePaths].sort();
-        const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
-        const { createGranolaNoteKeyAllocator, parseGranolaCsv } =
-          await import("./granolaImport.js");
-        const allocateNoteKey = createGranolaNoteKeyAllocator();
-        const notes = [];
-        const seenIds = new Set();
-        let rowIssueCount = 0;
-        for (const filePath of filePaths) {
-          if (fs.statSync(filePath).size > MAX_IMPORT_BYTES) {
-            return { canceled: false, success: false, error: "FILE_TOO_LARGE" };
-          }
-          const parsed = parseGranolaCsv(fs.readFileSync(filePath, "utf8"), {
-            allocateNoteKey,
-          });
-          if (!parsed.ok) {
-            return { canceled: false, success: false, error: parsed.error.code };
-          }
-          // File-level warnings (e.g. ignored columns) are expected on every
-          // real export; only row-scoped problems belong in the issue count.
-          rowIssueCount += parsed.warnings.filter((warning) => warning.row != null).length;
-          for (const note of parsed.notes) {
-            if (!seenIds.has(note.clientNoteId)) {
-              seenIds.add(note.clientNoteId);
-              notes.push(note);
-            }
-          }
-        }
-        const existing = new Set(
-          this.databaseManager.getExistingClientNoteIds(notes.map((n) => n.clientNoteId))
-        );
-        const freshNotes = notes.filter((n) => !existing.has(n.clientNoteId));
-        // The run handler only ever imports what this preview parsed — the
-        // renderer never sends a file path across the bridge.
-        this._granolaImportPending = { notes };
-        return {
-          canceled: false,
-          success: true,
-          fileName: filePaths.map((p) => path.basename(p)).join(", "),
-          total: notes.length,
-          newCount: freshNotes.length,
-          duplicateCount: notes.length - freshNotes.length,
-          sampleTitles: freshNotes.slice(0, 5).map((n) => n.title),
-          rowIssueCount,
-        };
-      } catch (error) {
-        debugLogger.error(
-          "Granola import preview failed",
-          { error: error.message },
-          "granola-import"
-        );
-        return { canceled: false, success: false, error: "READ_FAILED" };
-      }
-    });
-
-    ipcMain.handle("granola-import-run", async () => {
-      const pending = this._granolaImportPending;
-      this._granolaImportPending = null;
-      if (!pending) return { success: false, error: "NO_PENDING_IMPORT" };
-      try {
-        const result = this.databaseManager.importNotes(pending.notes);
-        if (result.imported > 0) {
-          // One-shot side effects: a single index wake-up (the SQLite triggers
-          // already journaled every imported note) and a single mirror rebuild —
-          // never per-note work (sync storm / O(notes × files) mirror scans).
-          setImmediate(() => {
-            try {
-              this.notifyVectorChanges();
-              if (this._noteFilesEnabled) this._rebuildMirror();
-            } catch (sideEffectError) {
-              debugLogger.error(
-                "Granola import side effects failed",
-                { error: sideEffectError.message },
-                "granola-import"
-              );
-            }
-          });
-        }
-        return {
-          success: true,
-          imported: result.imported,
-          skipped: result.skipped,
-          errors: result.errors,
-        };
-      } catch (error) {
-        debugLogger.error("Granola import failed", { error: error.message }, "granola-import");
-        return { success: false, error: "IMPORT_FAILED" };
-      }
-    });
-
+    
+    
     ipcMain.handle("get-speaker-mappings", async (_event, noteId) => {
       return this.databaseManager.getSpeakerMappings(noteId);
     });
