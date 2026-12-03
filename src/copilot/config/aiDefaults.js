@@ -5,7 +5,7 @@
 // Add ":nitro" to a model id to ask OpenRouter for the fastest provider.
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 // Fast tier: no thinking, no web. The "Go deeper" button re-runs a card on the deep model with web search.
-const DEFAULT_COPILOT_MODEL = "qwen/qwen3.8-27b-20260814:nitro";
+const DEFAULT_COPILOT_MODEL = "anthropic/claude-haiku-5.5:nitro";
 const DEFAULT_DEEP_MODEL = "anthropic/claude-sonnet-5.5";
 
 function getCopilotAiConfig(env = process.env) {

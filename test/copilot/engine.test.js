@@ -409,7 +409,7 @@ test("a run decision starts a real card that stays 'running' for D1 until it fin
   await clock.advance(10);
   const done = events.find((e) => e.type === "card_done");
   assert.equal(done.title, "Answer");
-  assert.equal(done.confidence, "high");
+  assert.equal(done.confidence, "medium", "a 'high' with no source behind it is shown as medium");
   assert.ok(events.some((e) => e.type === "card_start"));
   // Finished: nothing is running any more.
   say(service, "system", "Can you explain the fiscal calendar to me?");

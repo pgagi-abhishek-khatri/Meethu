@@ -3,6 +3,7 @@
 // every call can be cancelled.
 const { buildAnswerMessages } = require("../core/answer/contextPack");
 const { parseAnswer } = require("../core/answer/parseAnswer");
+const { dropUserPromises } = require("../core/answer/userPromises");
 const {
   ensureSentenceCompletion,
   ensureQuestionCompletion,
@@ -152,7 +153,7 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
               return { skipped: true, reason: a.reason };
             }
             start();
-            const body = ensureSentenceCompletion(a.body);
+            const body = ensureSentenceCompletion(dropUserPromises(a.body));
             const followups = (a.followups ?? []).map(ensureQuestionCompletion).filter(Boolean);
             const gaps = (a.gaps ?? []).map(ensureQuestionCompletion).filter(Boolean);
             const card = {
@@ -161,7 +162,12 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
               body,
               followups,
               gaps,
-              confidence: a.confidence ?? "low", // an asked card with no label is not trusted
+              // An asked card with no label is not trusted; "high" needs a source (web result or project passage), not
+              // the model's own say-so: ungrounded cards claimed "high" on invented pricing details.
+              confidence:
+                a.confidence === "high" && !(r.sources?.length || files?.length || fileRefs.length)
+                  ? "medium"
+                  : (a.confidence ?? "low"),
               truncated: r.finishReason === "length",
               sources: r.sources,
               ...(a.need ? { need: a.need } : {}),
@@ -180,6 +186,11 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
               attachmentName: job.attachmentName,
               ...(deliverable !== job.deliverable ? { deliverable } : {}),
             };
+            // Every line was an invented promise: nothing honest to show for a moment nobody asked about.
+            if (a.body && !body && job.proactive) {
+              emit({ type: "card_skip", id: job.id, reason: "ungrounded", shown: started });
+              return { skipped: true, reason: "ungrounded" };
+            }
             if (!a.body || !body) {
               emit({
                 type: "card_error",

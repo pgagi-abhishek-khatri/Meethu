@@ -49,7 +49,7 @@ export default function CopilotSettingsTab({ embedded = false }: { embedded?: bo
           <BlurField
             label="Main model"
             value={s.mainModel}
-            placeholder="qwen/qwen3.8-27b-20260814:nitro"
+            placeholder="anthropic/claude-haiku-5.5:nitro"
             onSave={(mainModel) => update({ mainModel })}
           />
           <BlurField

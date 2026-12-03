@@ -498,8 +498,8 @@ export default function CopilotApp() {
     >
       {style}
       <header
-        {...dragHeader}
-        className="flex h-11 shrink-0 items-center gap-2 border-b border-white/[0.06] px-2.5"
+        style={DRAG_HEADER}
+        className="flex h-11 shrink-0 items-center gap-2 border-b border-white/[0.06] px-2.5 [&_a]:[-webkit-app-region:no-drag] [&_button]:[-webkit-app-region:no-drag] [&_input]:[-webkit-app-region:no-drag] [&_select]:[-webkit-app-region:no-drag] [&_textarea]:[-webkit-app-region:no-drag]"
       >
         <nav
           aria-label="Copilot views"
@@ -757,8 +757,8 @@ function CopilotCredentialOnboarding({
     >
       {style}
       <header
-        {...dragHeader}
-        className="flex items-center gap-2 border-b border-white/10 px-3 py-2"
+        style={DRAG_HEADER}
+        className="flex items-center gap-2 border-b border-white/10 px-3 py-2 [&_a]:[-webkit-app-region:no-drag] [&_button]:[-webkit-app-region:no-drag] [&_input]:[-webkit-app-region:no-drag] [&_select]:[-webkit-app-region:no-drag] [&_textarea]:[-webkit-app-region:no-drag]"
       >
         <Sparkles size={14} className="text-primary" />
         <span className="text-[12px] font-medium text-slate-200">Meeting Copilot · Setup</span>
@@ -863,27 +863,6 @@ const shellStyle = (opacity: number): React.CSSProperties => {
   };
 };
 
-// Native -webkit-app-region drag is unreliable on transparent frameless Linux windows (and would swallow the
-// header's hover events); main moves the window to the screen points this page's mousemove reports, which keep
-// coming while the button is held even when the cursor outruns the window. Interactive children keep working.
-const dragHeader = {
-  onMouseDown(e: React.MouseEvent) {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button,select,input,textarea,a"))
-      return;
-    void window.copilot?.window("drag-start", { x: e.screenX, y: e.screenY });
-    const stop = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", stop);
-      window.removeEventListener("blur", stop);
-      void window.copilot?.window("drag-stop");
-    };
-    // A lost mouseup (Wayland/XWayland) would leave the window glued to the cursor.
-    const onMove = (m: MouseEvent) =>
-      m.buttons === 0
-        ? stop()
-        : void window.copilot?.window("drag-move", { x: m.screenX, y: m.screenY });
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", stop);
-    window.addEventListener("blur", stop);
-  },
-};
+// Native WM drag (_NET_WM_MOVERESIZE): the window manager moves it like any other window, so it crosses
+// monitors and workspaces and snaps to edges. Interactive children opt out with no-drag (classes above).
+const DRAG_HEADER = { WebkitAppRegion: "drag" } as React.CSSProperties;

@@ -603,7 +603,9 @@ function createCopilot({
   // when no meeting project is pinned so standalone Code tab repos still assist unpinned meetings.
   const localCodeRepos = () => {
     const scoped = store.codeRepos.listForProjects(projectIds());
-    if (projectId != null) return scoped;
+    // A meeting with a project (pinned or ticked) never borrows unrelated global repos: they fed the planner and the
+    // answer code for another product (an OYaara pricing call got a fund-backend repo card, a code plan and "NEED: deep(F04)").
+    if (projectId != null || projectIds().length) return scoped;
     const globalRepos = store.codeRepos.list(null);
     if (!globalRepos.length) return scoped;
     const seen = new Set(scoped.map((r) => path.resolve(r.path)));
