@@ -103,9 +103,7 @@ const platform = getCachedPlatform();
 const SIDEBAR_WIDTH_PX = 192;
 
 const SettingsModal = React.lazy(() => import("./SettingsModal"));
-const ReferralModal = React.lazy(() => import("./ReferralModal"));
 const PersonalNotesView = React.lazy(() => import("./notes/PersonalNotesView"));
-// const InsightsView = React.lazy(() => import("./InsightsView"));
 // const DictionaryView = React.lazy(() => import("./DictionaryView"));
 const CopilotProjectsView = React.lazy(() =>
   import("./copilot/CopilotSettingsSections").then((m) => ({ default: m.CopilotProjectsView }))
@@ -138,7 +136,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
   const [aiCTADismissed, setAiCTADismissed] = useState(
     () => localStorage.getItem("aiCTADismissed") === "true"
   );
-  const [showReferrals, setShowReferrals] = useState(false);
   const [invitationToken, setInvitationToken] = useState<string | null>(null);
   const [invitationNotesEntry, setInvitationNotesEntry] = useState<{
     workspaceId: string;
@@ -987,12 +984,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
         </Suspense>
       )}
 
-      {showReferrals && (
-        <Suspense fallback={null}>
-          <ReferralModal open={showReferrals} onOpenChange={setShowReferrals} />
-        </Suspense>
-      )}
-
       <AcceptInvitationModal
         token={invitationToken}
         onClose={() => setInvitationToken(null)}
@@ -1057,7 +1048,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
               setSettingsSection(undefined);
               setShowSettings(true);
             }}
-            onOpenReferrals={() => setShowReferrals(true)}
             onUpgrade={() => {
               setSettingsSection("plansBilling");
               setShowSettings(true);
@@ -1106,7 +1096,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
                       setSettingsSection(section);
                       setShowSettings(true);
                     }}
-                    onOpenReferrals={() => setShowReferrals(true)}
                     onSignOut={requestSignOut}
                   />
                 </div>

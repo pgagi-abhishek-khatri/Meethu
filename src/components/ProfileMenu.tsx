@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { CreditCard, Gift, LogOut, UserCircle } from "./icons";
+import { CreditCard, LogOut, UserCircle } from "./icons";
 import MemberAvatar from "./MemberAvatar";
 import { Badge } from "./ui/badge";
 import {
@@ -21,13 +21,11 @@ const itemIconClass = "shrink-0 text-foreground/60";
 
 interface ProfileMenuProps {
   onOpenSettings: (section: string) => void;
-  onOpenReferrals: () => void;
   onSignOut: () => void;
 }
 
 export default function ProfileMenu({
   onOpenSettings,
-  onOpenReferrals,
   onSignOut,
 }: ProfileMenuProps): React.ReactElement {
   const { t } = useTranslation();
@@ -90,10 +88,6 @@ export default function ProfileMenu({
         <DropdownMenuItem onSelect={() => onOpenSettings("plansBilling")} className={itemClass}>
           <CreditCard size={15} className={itemIconClass} />
           {t("settingsModal.sections.plansBilling.label")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onOpenReferrals} className={itemClass}>
-          <Gift size={15} className={itemIconClass} />
-          {t("sidebar.referral")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onSignOut} className={itemClass}>

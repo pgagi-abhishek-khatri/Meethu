@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Gift, Lock, Settings, ShieldCheck, HelpCircle, X, Zap } from "./icons";
+import { Lock, Settings, ShieldCheck, HelpCircle, X, Zap } from "./icons";
 import logoIcon from "../assets/icon.png";
 import { useTranslation } from "react-i18next";
 import { cn } from "./lib/utils";
@@ -22,7 +22,6 @@ interface ControlPanelSidebarProps {
   activeView: ControlPanelView;
   onViewChange: (view: ControlPanelView) => void;
   onOpenSettings: () => void;
-  onOpenReferrals?: () => void;
   onUpgrade?: () => void;
   isOverLimit?: boolean;
   isSignedIn?: boolean;
@@ -34,7 +33,6 @@ export default function ControlPanelSidebar({
   activeView,
   onViewChange,
   onOpenSettings,
-  onOpenReferrals,
   onUpgrade,
   isOverLimit,
   isSignedIn,
@@ -166,17 +164,6 @@ export default function ControlPanelSidebar({
           <div className="px-1 pb-1" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
             {updateAction}
           </div>
-        )}
-
-        {isSignedIn && onOpenReferrals && (
-          <button
-            onClick={onOpenReferrals}
-            aria-label={t("sidebar.referral")}
-            className={rowButtonClass}
-          >
-            <Gift size={16} className={rowIconClass} />
-            <span className={rowLabelClass}>{t("sidebar.referral")}</span>
-          </button>
         )}
 
         <button
