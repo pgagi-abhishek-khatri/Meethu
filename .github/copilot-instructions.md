@@ -1,4 +1,4 @@
-# GitHub Copilot Custom Instructions — OpenWhispr / Meethu
+# GitHub Copilot Custom Instructions — Meethu
 
 These instructions govern all GitHub Copilot interactions across this repository.
 
