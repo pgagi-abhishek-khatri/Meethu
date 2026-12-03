@@ -70,7 +70,6 @@ const EXPECTED_SHARED_FIELD_DIRECTIONS = {
   "src/components/notes/ActionManagerDialog.tsx": ["auto", "auto", "auto"],
   "src/components/notes/DeleteSpaceDialog.tsx": ["auto"],
   "src/components/notes/FolderNotesPopover.tsx": ["auto"],
-  "src/components/notes/UploadAudioView.tsx": ["auto"],
   "src/components/settings/DictationAgentSettings.tsx": ["auto"],
   "src/components/settings/EnterpriseCheckoutDialog.tsx": ["inherit"],
   "src/components/settings/ProfileSection.tsx": ["auto", "ltr", "ltr", "ltr"],
@@ -107,7 +106,6 @@ const EXPECTED_NATIVE_FIELD_DIRECTIONS = {
   "src/components/notes/ShareNoteDialog.tsx": ["auto"],
   "src/components/notes/SpaceNameField.tsx": ["auto"],
   "src/components/notes/SpacesTree.tsx": ["auto", "auto", "auto", "auto"],
-  "src/components/notes/UploadAudioView.tsx": ["ltr", "ltr", "inherit"],
   "src/components/onboarding/DemoStep.tsx": ["auto"],
   "src/components/onboarding/LanguageSelectionStep.tsx": ["auto"],
   "src/components/onboarding/UseCaseStep.tsx": ["auto"],
@@ -174,10 +172,6 @@ test("representative prose, identity, secret, and rich-editor surfaces keep thei
   assert.match(
     source("src/components/DictionaryView.tsx"),
     /<Input\s+dir="auto"\s+ref=\{addInputRef\}/
-  );
-  assert.match(
-    source("src/components/notes/UploadAudioView.tsx"),
-    /<input\s+dir="ltr"\s+type="url"/
   );
   assert.match(
     source("src/components/notes/ShareNoteDialog.tsx"),

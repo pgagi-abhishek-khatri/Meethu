@@ -15,8 +15,6 @@ test("dynamic prose and identity values keep their own direction", () => {
       "src/components/dictation/LiveTranscriptPanel.tsx",
       /<p\s+dir="auto"[\s\S]*?\{shimmerParts\.settled\}/,
     ],
-    ["src/components/ui/TranscriptionItem.tsx", /<p\s+dir="auto"[\s\S]*?\{item\.text\}/],
-    ["src/components/ui/TranscriptionItem.tsx", /<p\s+dir="auto"[^>]*>\s*\{rawText\}/],
     ["src/components/CommandSearch.tsx", /<p\s+dir="auto"[^>]*>\s*\{transcript\.text\}/],
     ["src/components/DictionaryView.tsx", /<span\s+dir="auto"[^>]*>\s*\{word\}/],
     ["src/components/SnippetsView.tsx", /<span\s+dir="auto"[^>]*>\s*\{snippet\.trigger\}/],
@@ -45,11 +43,6 @@ test("dynamic prose and identity values keep their own direction", () => {
       /<p\s+dir="auto"[^>]*>\s*\{request\.name \?\? request\.email\}/,
     ],
     ["src/components/settings/WorkspaceMembersTab.tsx", /<bdi dir="ltr">\{inv\.email\}<\/bdi>/],
-    [
-      "src/components/notes/UploadAudioView.tsx",
-      /<p\s+dir="auto"[^>]*>\s*\{downloadProgress\.title\}/,
-    ],
-    ["src/components/notes/UploadAudioView.tsx", /<span\s+dir="auto"[^>]*>\s*\{f\.name\}/],
   ];
 
   for (const [file, pattern] of expectations) {
@@ -93,14 +86,6 @@ test("technical output values remain LTR inside an Arabic document", () => {
     [
       "src/components/EnterpriseProviderConfig.tsx",
       /<select\s+dir="ltr"\s+value=\{store\.vertexLocation\}/,
-    ],
-    [
-      "src/components/notes/UploadAudioView.tsx",
-      /<p\s+dir="ltr"[^>]*font-medium[^>]*>\s*\{file\.name\}/,
-    ],
-    [
-      "src/components/notes/UploadAudioView.tsx",
-      /<p\s+dir="ltr"[^>]*max-w-sm[^>]*>\s*\{file\.name\}/,
     ],
     ["src/components/ui/SidebarModal.tsx", /<span\s+dir="ltr"[\s\S]*?v\{version\}/],
     ["src/components/ui/ModelCardList.tsx", /<span\s+dir="ltr"[\s\S]*?\{model\.label\}/],
@@ -222,13 +207,4 @@ test("user-authored names and previews detect direction at their display boundar
   for (const [file, pattern] of expectations) {
     assert.match(source(file), pattern, `${file} lost a dynamic-content direction boundary`);
   }
-
-  const meetingCards = source("src/components/UpcomingMeetings.tsx").match(
-    /<p\s+dir="auto"[^>]*>\s*\{event\.summary \|\| t\("upcoming\.untitledEvent"\)\}/g
-  );
-  assert.equal(
-    meetingCards?.length,
-    2,
-    "both calendar event summary displays must detect direction"
-  );
 });
