@@ -23,6 +23,8 @@ import "./index.css";
 
 bindDocumentLanguage(i18n, document.documentElement, import.meta.hot);
 
+console.log("%c🦜 Meethu is listening.", "color:#FF7A59;font-weight:600");
+
 // The copilot window is transparent: its page must be clear from the very first paint, which is when
 // `ready-to-show` shows the window (before the lazy CopilotApp chunk can say so itself).
 if (new URLSearchParams(window.location.search).get("copilot") === "true") {

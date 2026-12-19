@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, Key, MessageSquare, Minus, Plus, Settings, Sparkles, X } from "../icons";
+import {
+  AlertTriangle,
+  Check,
+  Key,
+  Loader2,
+  MessageSquare,
+  Minus,
+  Plus,
+  Settings,
+  Sparkles,
+  X,
+} from "../icons";
 import { MAIN_THREAD, cardsOf, type Skipped } from "./copilotState";
+import { SuggestionBanner } from "./SuggestionButton";
 import { useCopilot } from "./useCopilot";
 import CardFeed from "./CardFeed";
+import MeethuMark from "../ui/MeethuMark";
 import Composer from "./Composer";
 import TranscriptView from "./TranscriptView";
 import ContextView, { SummaryBlock } from "./ContextView";
+import NotesView from "./NotesView";
 import MEETING_MODES from "../../copilot/config/meetingModes.json";
 import { LiveStrip, ProblemBanner, SkippedBox } from "./LiveHeader";
 import { Orb, Peek } from "./OrbView";
@@ -13,7 +27,7 @@ import type { Project, CopilotSettings, CopilotScope } from "./copilotApi";
 import { PastMeeting } from "./PastMeetings";
 import type { AttachedDocument } from "./documentReader";
 
-type Tab = "copilot" | "transcript" | "context";
+type Tab = "copilot" | "transcript" | "notes" | "context";
 const EXPANDED_FROM = 900; // px: wide enough for the three-pane layout (main resizes the window)
 
 function useWidth() {
@@ -93,12 +107,41 @@ export default function CopilotApp() {
   }, []);
   const expanded = useWidth() >= EXPANDED_FROM;
   const [tab, setTab] = useState<Tab>("copilot");
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const [dismissedSuggestion, setDismissedSuggestion] = useState<number | null>(null);
+  const [ackInterrupt, setAckInterrupt] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false); // Start clicked, meeting not live yet
+  useEffect(() => {
+    if (state.phase === "live") setStarting(false);
+  }, [state.phase]);
   const [thread, setThread] = useState("main"); // the thread on show (compact) / the side thread (expanded)
   const [viewing, setViewing] = useState<string | null>(null); // an earlier meeting
   const [quote, setQuote] = useState("");
   const [focusToken] = useState(0);
+  const firstCardShown = useRef(false);
   const [unseen, setUnseen] = useState(false); // a card arrived while another tab was open
   const [seen, setSeen] = useState<Record<string, number>>({}); // finished cards per thread already looked at
+
+  // Every new meeting starts like new: no old thread, quote, tab or "seen" marks carried over.
+  const sessionKey = state.sessionId;
+  useEffect(() => {
+    if (!sessionKey) return;
+    firstCardShown.current = false;
+    setDismissed([]);
+    setTab("transcript"); // a meeting opens on the transcript until its first card arrives
+    setThread("main");
+    setViewing(null);
+    setQuote("");
+    setUnseen(false);
+    setSeen({});
+  }, [sessionKey]);
+
+  // The first card moves the view to the cards once; after that the user's tab choice stays.
+  useEffect(() => {
+    if (!sessionKey || firstCardShown.current || !state.cards.length) return;
+    firstCardShown.current = true;
+    setTab("copilot");
+  }, [sessionKey, state.cards.length]);
 
   const custom = state.threads.filter((t) => t.id !== MAIN_THREAD.id);
   const sideThread = custom.some((t) => t.id === thread) ? thread : (custom[0]?.id ?? null);
@@ -126,73 +169,6 @@ export default function CopilotApp() {
 
   // ---- window modes: orb (small), peek (newest card beside it), full (the panel) ----
   const mode = state.mode;
-  const [hovered, setMouseIn] = useState(false);
-  const [localOpacity, setLocalOpacity] = useState<number | null>(null);
-  const currentOpacityRef = useRef(settings?.opacity ?? 0.5);
-  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wheelAccumulator = useRef(0);
-
-  useEffect(() => {
-    if (settings?.opacity != null) {
-      currentOpacityRef.current = settings.opacity;
-      setLocalOpacity(settings.opacity);
-    }
-  }, [settings?.opacity]);
-
-  const applyOpacityChange = useCallback(
-    (step: number) => {
-      const cur = currentOpacityRef.current;
-      const next = Math.round(Math.min(1, Math.max(0.3, cur + step)) * 100) / 100;
-      if (next === cur) return;
-
-      currentOpacityRef.current = next;
-      setLocalOpacity(next);
-
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = setTimeout(() => {
-        void updateSettings({ opacity: next });
-      }, 150);
-    },
-    [updateSettings]
-  );
-
-  const handleSettingsUpdate = useCallback(
-    (patch: Partial<CopilotSettings> & { apiKey?: string }) => {
-      if (patch.opacity !== undefined) {
-        currentOpacityRef.current = patch.opacity;
-        setLocalOpacity(patch.opacity);
-      }
-      return updateSettings(patch);
-    },
-    [updateSettings]
-  );
-
-  useEffect(() => {
-    if (mode !== "full") return;
-
-    // Opacity by wheel only while Alt is held; a plain scroll or touchpad swipe must never change it.
-    const handleWheel = (e: WheelEvent) => {
-      if (!e.altKey) return;
-      e.preventDefault();
-      wheelAccumulator.current += e.deltaY || e.deltaX;
-      if (Math.abs(wheelAccumulator.current) >= 30) {
-        const step = wheelAccumulator.current < 0 ? 0.05 : -0.05;
-        wheelAccumulator.current = 0;
-        applyOpacityChange(step);
-      }
-    };
-
-    window.addEventListener("wheel", handleWheel, { passive: false });
-    return () => {
-      window.removeEventListener("wheel", handleWheel);
-    };
-  }, [mode, applyOpacityChange]);
-
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    };
-  }, []);
 
   const setMode = useCallback(
     (m: "orb" | "peek" | "full") => void window.copilot?.window("mode", m),
@@ -215,7 +191,18 @@ export default function CopilotApp() {
     clearPeek();
     peekTimer.current = setTimeout(() => setMode("orb"), ms);
   };
-  const peekMs = (settings?.peekSeconds ?? 8) * 1000;
+  const [pinned, setPinned] = useState(false); // keep the peek open (the user is reading it)
+  const helpActive = state.help.on;
+  const openNotes = state.ledger.filter(
+    (i) => i.status === "open" && (i.kind === "ask" || i.kind === "conflict") && !dismissed.includes(i.id),
+  ).length;
+  const canHelp = state.phase === "live" && state.canAnswer && !state.paused;
+  const pressHelp = (cover = false) => {
+    void window.copilot?.help({ cover });
+    setPinned(false);
+    clearPeek();
+    setMode("peek");
+  };
   // A new card while small: peek at it as soon as its first words arrive; shrink again once it is done (below).
   // "Before the meeting" cards do not trigger the peek popup.
   useEffect(() => {
@@ -249,9 +236,12 @@ export default function CopilotApp() {
     null;
   // The peek stays open while the card is still being written, and shrinks back a while after it is done.
   useEffect(() => {
-    if (mode === "peek" && newest?.status === "done") backToOrb(peekMs);
+    // Help decides how long the peek stays: while it follows the talk, and 15 s after; unless pinned.
+    if (mode === "peek" && newest?.status === "done" && !helpActive && !pinned) {
+      backToOrb(newest.label === "Help" || newest.label === "Asked of you" ? 15000 : (settings?.peekSeconds ?? 8) * 1000);
+    } else if (helpActive || pinned) clearPeek();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newest?.id, newest?.status, mode]);
+  }, [newest?.id, newest?.status, mode, helpActive, pinned]);
 
   // The meeting stopped: close the window, shrink it, or leave it, as set. A recap still being written is awaited.
   // Only trigger on a live -> ended transition outside history replay, never when opening the window while a prior meeting is already ended.
@@ -301,7 +291,6 @@ export default function CopilotApp() {
   const status = useMemo(() => {
     if (settings && !settings.hasKey)
       return { dot: "bg-amber-400", text: "No API key: open Settings" };
-    if (!settings?.enabled) return { dot: "bg-slate-500", text: "Copilot is off" };
     if (state.paused) return { dot: "bg-amber-400", text: "Paused" };
     if (state.phase === "live") return { dot: "bg-emerald-400 animate-pulse", text: "Listening" };
     if (state.phase === "ended") return { dot: "bg-slate-400", text: "Meeting ended" };
@@ -351,6 +340,8 @@ export default function CopilotApp() {
       <CardFeed
         cards={cardsOf(state, threadId)}
         emptyText={empty}
+        live={state.phase === "live"}
+        busy={!!state.busy}
         onAsk={(text, card) => void window.copilot?.ask({ text, threadId: card.threadId })}
         onDeeper={(card) => void window.copilot?.rerun(card.id)}
         onFeedback={(card, value) => markFeedback(card.id, value, state.sessionId)}
@@ -361,7 +352,7 @@ export default function CopilotApp() {
   const emptyMain = !settings?.hasKey
     ? "Add your OpenRouter key in Settings to start."
     : state.phase === "live"
-      ? "Listening. Answers appear here when something is worth it, and skipped moments wait below for a tap. You can ask anything."
+      ? "Transcription has started. Cards will appear here as the meeting goes on, whenever something is worth showing."
       : "Start a meeting note and the copilot joins. You can already ask it something.";
 
   const tabBtn = (id: Tab, label: string) => (
@@ -370,7 +361,7 @@ export default function CopilotApp() {
       type="button"
       onClick={() => go(id)}
       aria-pressed={tab === id && !viewing}
-      className={`relative rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${tab === id && !viewing ? "bg-white/[0.1] text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}
+      className={`relative cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400/60 ${tab === id && !viewing ? "bg-white/[0.1] text-white shadow-sm" : "text-slate-400 hover:bg-white/[0.07] hover:text-slate-100"}`}
     >
       {label}
       {id === "copilot" && unseen && (
@@ -385,6 +376,7 @@ export default function CopilotApp() {
     <TranscriptView
       segments={state.segments}
       partial={state.partial}
+      suggestions={state.suggestions}
       roles={state.roles}
       autoRoles={state.autoRoles}
       onRole={(label, role) => void window.copilot?.setSpeakerRole?.(label, role)}
@@ -398,11 +390,20 @@ export default function CopilotApp() {
         go("copilot");
       }}
     />
+  ) : tab === "notes" ? (
+    <NotesView
+      items={state.ledger.filter((i) => !dismissed.includes(i.id))}
+      onDismiss={(id) => setDismissed((d) => [...d, id])}
+      onHelp={(i) => {
+        void window.copilot?.help?.({ focus: `${i.text} (“${i.quote}”)` });
+        go("copilot");
+      }}
+    />
   ) : tab === "context" ? (
     <ContextView
       summary={state.summary}
       settings={settings}
-      onSettings={handleSettingsUpdate}
+      onSettings={updateSettings}
       phase={state.phase}
       detectedMode={state.detectedMode}
       onPickPast={setViewing}
@@ -439,8 +440,19 @@ export default function CopilotApp() {
           skipped={state.skipped.length}
           live={state.phase === "live"}
           paused={state.paused}
+          canHelp={canHelp}
+          helpOn={state.help.on}
+          helpUntil={state.help.until}
+          cover={state.help.cover}
+          notes={openNotes}
+          interrupt={state.interrupt != null && state.interrupt !== ackInterrupt}
           onHover={() => {}}
-          onOpen={() => setMode("full")}
+          onOpen={() => {
+            setAckInterrupt(state.interrupt);
+            setMode("full");
+          }}
+          onHelp={() => pressHelp(false)}
+          onCover={() => pressHelp(true)}
         />
       </>
     );
@@ -456,21 +468,20 @@ export default function CopilotApp() {
           card={newest}
           skipped={state.skipped.length}
           onOpen={() => {
-            void handleSettingsUpdate({ opacity: 1.0 });
             setMode("full");
           }}
           onHover={clearPeek}
-          onLeave={() => backToOrb(1500)}
+          onLeave={() => {
+            if (!pinned && !helpActive) backToOrb(1500);
+          }}
           onClose={() => setMode("orb")}
+          pinned={pinned}
+          onPin={() => setPinned((v) => !v)}
         />
       </>
     );
   }
 
-  const currentOpacity = localOpacity ?? settings?.opacity ?? 0.5;
-  const isFadeWhenIdle = !!settings?.fadeWhenIdle;
-
-  const effectiveOpacity = isFadeWhenIdle && (hovered || ended) ? 1 : currentOpacity;
   const needsSetup = settings !== null && (!settings.hasKey || !!settings.keyWarning);
 
   if (needsSetup && settings) {
@@ -478,9 +489,6 @@ export default function CopilotApp() {
       <CopilotCredentialOnboarding
         style={style}
         settings={settings}
-        opacity={effectiveOpacity}
-        onMouseEnter={() => setMouseIn(true)}
-        onMouseLeave={() => setMouseIn(false)}
         onSaveKey={(apiKey) => updateSettings({ apiKey })}
         onMinimize={() => setMode("orb")}
         onClose={() => void window.copilot?.window("hide")}
@@ -492,9 +500,7 @@ export default function CopilotApp() {
     <div
       data-copilot-root="true"
       className="dark flex h-screen min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.09] text-slate-200 shadow-2xl transition-[background-color] duration-200 ease-out [color-scheme:dark]"
-      style={shellStyle(effectiveOpacity)}
-      onMouseEnter={() => setMouseIn(true)}
-      onMouseLeave={() => setMouseIn(false)}
+      style={SHELL_STYLE}
     >
       {style}
       <header
@@ -503,13 +509,14 @@ export default function CopilotApp() {
       >
         <nav
           aria-label="Copilot views"
-          className="flex items-center gap-0.5 rounded-lg bg-black/30 p-0.5 ring-1 ring-inset ring-white/[0.06]"
+          className="flex items-center gap-0.5 rounded-lg bg-black/30 p-0.5 ring-1 ring-inset ring-white/[0.06] [-webkit-app-region:no-drag]"
         >
           {tabBtn("copilot", "Copilot")}
           {tabBtn("transcript", "Transcript")}
+          {tabBtn("notes", openNotes ? `Notes ${openNotes}` : "Notes")}
           {tabBtn("context", "Context")}
         </nav>
-        <div className="ms-auto flex items-center gap-0.5 text-slate-400">
+        <div className="ms-auto flex items-center gap-0.5 text-slate-400 [-webkit-app-region:no-drag]">
           <span
             title={status.text}
             aria-label={status.text}
@@ -566,24 +573,60 @@ export default function CopilotApp() {
         onEnd={() => void window.copilot?.stopMeeting?.()}
         typeLabel={typeLabel}
       />
+      {state.phase === "live" && <SuggestionBanner suggestions={state.suggestions} />}
       {state.phase !== "live" && tab === "copilot" && settings?.hasKey && (
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 text-[12px] text-slate-400">
           <span className="flex items-center gap-2">
-            <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+            {state.phase === "ended" ? (
+              // The echo that was listening tucks back behind the front quote.
+              <MeethuMark size={14} state="ended" className="text-slate-400" />
+            ) : (
+              <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+            )}
             {state.phase === "ended" ? "Meeting ended" : "No meeting note running"}
           </span>
           <button
             type="button"
+            disabled={starting}
             onClick={() => {
               if (mode !== "full") setMode("full");
-              void window.copilot?.startMeeting?.();
+              setStarting(true);
+              // Spinner until the meeting is live (see the effect above), or the call settles / 15 s pass.
+              void Promise.resolve(window.copilot?.startMeeting?.()).finally(() =>
+                setTimeout(() => setStarting(false), 15000)
+              );
             }}
-            className="flex h-7 items-center rounded-md bg-emerald-500/90 px-3 text-[11.5px] font-semibold text-emerald-950 transition-colors hover:bg-emerald-400"
+            className="flex h-7 items-center gap-1.5 rounded-md bg-emerald-500/90 px-3 text-[11.5px] font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:cursor-progress disabled:opacity-80"
           >
-            Start meeting notes
+            {starting && <Loader2 size={12} className="animate-spin" />}
+            {starting ? "Starting…" : "Start meeting notes"}
           </button>
         </div>
       )}
+      {state.suggestedProject &&
+        state.project.projectId == null &&
+        dismissedSuggestion !== state.suggestedProject.projectId && (
+          <div className="flex items-center gap-2 border-b border-white/[0.06] bg-emerald-400/[0.06] px-3 py-1.5 text-[11.5px] text-slate-300">
+            <span className="min-w-0 flex-1 truncate">
+              Sounds like <b className="text-slate-100">{state.suggestedProject.name}</b>. Use its files?
+            </span>
+            <button
+              type="button"
+              className="cursor-pointer rounded-md bg-emerald-400/20 px-2 py-0.5 font-medium text-emerald-200 hover:bg-emerald-400/30"
+              onClick={() => pickProject(String(state.suggestedProject?.projectId ?? ""))}
+            >
+              Use
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss suggestion"
+              className="cursor-pointer px-1 text-slate-400 hover:text-slate-200"
+              onClick={() => setDismissedSuggestion(state.suggestedProject?.projectId ?? null)}
+            >
+              ×
+            </button>
+          </div>
+        )}
       {(projects.length > 0 || state.project.name) && (
         <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-3 py-1.5 text-[11.5px] text-slate-400">
           <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
@@ -644,14 +687,14 @@ export default function CopilotApp() {
         {expanded && (
           <section className="flex min-h-0 w-80 shrink-0 flex-col border-s border-white/[0.06] bg-black/[0.12]">
             {custom.length > 0 && (
-            <ThreadChips
-              threads={custom}
-              current={sideThread ?? ""}
-              onPick={setThread}
-              onClose={closeThread}
-              onNew={() => void newThread()}
-              unseen={unseenThreads}
-            />
+              <ThreadChips
+                threads={custom}
+                current={sideThread ?? ""}
+                onPick={setThread}
+                onClose={closeThread}
+                onNew={() => void newThread()}
+                unseen={unseenThreads}
+              />
             )}
             {sideThread ? (
               feed(sideThread, "Ask anything here. It runs next to the main thread.")
@@ -699,18 +742,12 @@ export default function CopilotApp() {
 function CopilotCredentialOnboarding({
   style,
   settings,
-  opacity,
-  onMouseEnter,
-  onMouseLeave,
   onSaveKey,
   onMinimize,
   onClose,
 }: {
   style: React.ReactNode;
   settings: CopilotSettings;
-  opacity: number;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
   onSaveKey: (apiKey: string) => Promise<CopilotSettings | undefined>;
   onMinimize: () => void;
   onClose: () => void;
@@ -751,9 +788,7 @@ function CopilotCredentialOnboarding({
     <div
       data-copilot-root="true"
       className="dark flex h-screen min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.09] text-slate-200 shadow-2xl [color-scheme:dark]"
-      style={shellStyle(opacity)}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      style={SHELL_STYLE}
     >
       {style}
       <header
@@ -763,20 +798,10 @@ function CopilotCredentialOnboarding({
         <Sparkles size={14} className="text-primary" />
         <span className="text-[12px] font-medium text-slate-200">Meeting Copilot · Setup</span>
         <div className="ms-auto flex items-center gap-1 text-slate-400">
-          <button
-            type="button"
-            title="Shrink to the orb"
-            onClick={onMinimize}
-            className={ICON_BTN}
-          >
+          <button type="button" title="Shrink to the orb" onClick={onMinimize} className={ICON_BTN}>
             <Minus size={14} />
           </button>
-          <button
-            type="button"
-            title="Close window"
-            onClick={onClose}
-            className={ICON_BTN}
-          >
+          <button type="button" title="Close window" onClick={onClose} className={ICON_BTN}>
             <X size={14} />
           </button>
         </div>
@@ -851,16 +876,12 @@ function CopilotCredentialOnboarding({
 }
 
 const ICON_BTN =
-  "flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-white/[0.08] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400/60";
+  "flex h-7 cursor-pointer w-7 items-center justify-center rounded-md transition-colors hover:bg-white/[0.08] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400/60";
 
-// The opacity setting fades the window's surface, not its words, so text stays readable over what is behind.
-// A floor on the surface keeps muted text legible over a light window behind it.
-const shellStyle = (opacity: number): React.CSSProperties => {
-  const a = Math.round((0.55 + 0.45 * opacity) * 100) / 100;
-  return {
-    backgroundColor: `rgba(13, 15, 20, ${a})`,
-    backgroundImage: `linear-gradient(180deg, rgba(255,255,255,0.03), transparent 140px)`,
-  };
+// A solid surface: a see-through panel over a video call is harder to read and still covers it.
+const SHELL_STYLE: React.CSSProperties = {
+  backgroundColor: "rgb(13, 15, 20)",
+  backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.03), transparent 140px)",
 };
 
 // Native WM drag (_NET_WM_MOVERESIZE): the window manager moves it like any other window, so it crosses

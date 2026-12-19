@@ -2042,8 +2042,8 @@
         "title": "Micrófono"
       },
       "soundEffects": {
-        "dictationSounds": "Sonidos de dictado",
-        "dictationSoundsDescription": "Reproduce un tono al iniciar y detener la grabación",
+        "dictationSounds": "Sonidos de reunión",
+        "dictationSoundsDescription": "Un trino suave cuando una reunión está por empezar, al iniciarla y al terminarla. Suena justo antes y después de grabar, así no queda en la transcripción",
         "pauseMedia": "Pausar multimedia",
         "pauseMediaDescription": "Pausar la música automáticamente al iniciar el dictado",
         "title": "Efectos de sonido"
@@ -2210,7 +2210,8 @@
         "restarting": "Reiniciando...",
         "title": "Actualizaciones",
         "versionPlaceholder": "—",
-        "whatsNew": "Novedades en v{{version}}"
+        "whatsNew": "Novedades en v{{version}}",
+        "easterEgg": "Meethu te saluda 🦜"
       },
       "translationHotkey": {
         "title": "Atajo de Traducción",
@@ -3011,7 +3012,7 @@
       "aiSummary": "Resumen con IA",
       "saving": "Guardando",
       "transcriptEmptyTitle": "Aún no hay transcripción",
-      "transcriptEmptyDescription": "Inicia una grabación y todo lo que se diga aparecerá aquí.",
+      "transcriptEmptyDescription": "Inicia una grabación y Meethu captará cada palabra.",
       "startRecording": "Empezar a grabar",
       "startWriting": "Comienza a escribir...",
       "staleIndicator": "El contenido ha cambiado desde la mejora",
@@ -3049,7 +3050,8 @@
         "taskList": "Lista de verificación",
         "blockquote": "Cita",
         "table": "Insertar tabla"
-      }
+      },
+      "cards": "Tarjetas"
     },
     "participants": {
       "attendee": "asistente",

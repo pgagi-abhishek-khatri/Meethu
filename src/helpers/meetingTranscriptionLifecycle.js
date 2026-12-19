@@ -1,3 +1,8 @@
+// Every start and stop runs through one queue, so one operation that never settles (a hung socket,
+// a stuck worker) would block every later meeting forever. Each is therefore capped: past the cap the
+// session is dropped, `onTimeout(kind, sessionId)` lets the host release what the operation held, and
+// the queue moves on.
+//
 // onStarted runs once a start really succeeded, inside the same queue as stops: a retired
 // session's stop always finishes before it, so whatever it begins can't be ended by that stop.
 function createMeetingTranscriptionLifecycle({
@@ -5,7 +10,34 @@ function createMeetingTranscriptionLifecycle({
   stop,
   onError = () => {},
   onStarted = () => {},
+  onTimeout = () => {},
+  startTimeoutMs = 45_000,
+  stopTimeoutMs = 25_000,
 }) {
+  const withTimeout = (promise, ms) => {
+    if (!(ms > 0)) return Promise.resolve(promise).then((value) => ({ timedOut: false, value }));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve({ timedOut: true }), ms);
+      Promise.resolve(promise).then(
+        (value) => {
+          clearTimeout(timer);
+          resolve({ timedOut: false, value });
+        },
+        (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      );
+    });
+  };
+  const runTimeoutHook = async (kind, sessionId) => {
+    try {
+      await onTimeout(kind, sessionId);
+    } catch (error) {
+      onError(error, sessionId);
+    }
+  };
+
   let operationTail = Promise.resolve();
   const sessions = new Map();
 
@@ -55,7 +87,10 @@ function createMeetingTranscriptionLifecycle({
     session.stopPromise = enqueue(async () => {
       try {
         if (!session.startSucceeded) return { success: true };
-        return await stop(session.sessionId);
+        const { timedOut, value } = await withTimeout(stop(session.sessionId), stopTimeoutMs);
+        if (!timedOut) return value;
+        await runTimeoutHook("stop", session.sessionId);
+        return { success: false, error: "Stop timed out", reason: "timeout" };
       } finally {
         removeSession(session);
       }
@@ -103,7 +138,15 @@ function createMeetingTranscriptionLifecycle({
 
       session.state = "starting";
       try {
-        const result = await start({ sessionId, ownerWebContents, options });
+        const { timedOut, value: result } = await withTimeout(
+          start({ sessionId, ownerWebContents, options }),
+          startTimeoutMs
+        );
+        if (timedOut) {
+          removeSession(session);
+          await runTimeoutHook("start", sessionId);
+          return { success: false, error: "Start timed out", reason: "timeout", sessionId };
+        }
         session.startSucceeded = result?.success === true;
         if (!session.startSucceeded) {
           removeSession(session);

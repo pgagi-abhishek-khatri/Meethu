@@ -2284,8 +2284,8 @@
         "title": "Microphone"
       },
       "soundEffects": {
-        "dictationSounds": "Sons de dictée",
-        "dictationSoundsDescription": "Jouer un son au début et à la fin de l'enregistrement",
+        "dictationSounds": "Sons de réunion",
+        "dictationSoundsDescription": "Un léger gazouillis avant une réunion, à son début et à sa fin. Joué juste avant et après l'enregistrement, donc absent de la transcription",
         "pauseMedia": "Mettre en pause le média",
         "pauseMediaDescription": "Mettre automatiquement la musique en pause au début de la dictée",
         "title": "Effets sonores"
@@ -2452,7 +2452,8 @@
         "restarting": "Redémarrage...",
         "title": "Mises à jour",
         "versionPlaceholder": "—",
-        "whatsNew": "Nouveautés de la v{{version}}"
+        "whatsNew": "Nouveautés de la v{{version}}",
+        "easterEgg": "Meethu te dit bonjour 🦜"
       },
       "translationHotkey": {
         "title": "Raccourci de Traduction",
@@ -3184,7 +3185,7 @@
       "aiSummary": "Résumé IA",
       "saving": "Enregistrement",
       "transcriptEmptyTitle": "Pas encore de transcription",
-      "transcriptEmptyDescription": "Lancez un enregistrement et tout ce qui est dit apparaîtra ici.",
+      "transcriptEmptyDescription": "Lancez un enregistrement et Meethu captera chaque mot.",
       "startRecording": "Démarrer l'enregistrement",
       "startWriting": "Commencez à écrire...",
       "staleIndicator": "Le contenu a changé depuis l'amélioration",
@@ -3222,7 +3223,8 @@
         "taskList": "Liste de tâches",
         "blockquote": "Citation",
         "table": "Insérer un tableau"
-      }
+      },
+      "cards": "Cartes"
     },
     "participants": {
       "attendee": "participant",

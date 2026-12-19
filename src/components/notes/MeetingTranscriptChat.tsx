@@ -1,4 +1,6 @@
 import { memo, useMemo, useState } from "react";
+import { useSegmentsWithSuggestions } from "../../hooks/useNoteSuggestions";
+import { CopilotSuggestionBubble } from "./CopilotSuggestionBubble";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Check, Loader2, Sparkles, Users, X } from "../icons";
@@ -678,6 +680,30 @@ interface SegmentRowProps {
 // whose identity/value only changes when that row's rendering changes. Only the
 // arriving row animates in: a virtualized row remounts whenever it scrolls back
 // into view, so older rows would replay their entrance.
+// Dev phase: a copilot suggestion, in its own row so it never mixes with what was said in the meeting.
+function SuggestionRow({ segment }: { segment: TranscriptSegment }) {
+  return (
+    <div className="mt-2 flex justify-center">
+      <div className="max-w-[85%] rounded-lg border border-amber-400/30 bg-amber-500/[0.08] px-3 py-1.5 text-sm">
+        <div className="mb-0.5 flex items-center gap-2 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+          <span>Suggestion</span>
+          {segment.timestamp && (
+            <span className="tabular-nums text-muted-foreground">
+              {new Date(segment.timestamp).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+          )}
+        </div>
+        <p dir="auto" className="break-words">
+          {segment.text}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const SegmentRow = memo(function SegmentRow({
   segment,
   selfSide,
@@ -796,6 +822,7 @@ const SegmentRow = memo(function SegmentRow({
 
 interface MeetingTranscriptChatProps {
   segments: TranscriptSegment[];
+  noteId?: number | null; // dev phase: shows the copilot's suggestions for this note
   micPartial?: string;
   systemPartial?: string;
   systemPartialSpeakerId?: string | null;
@@ -825,7 +852,8 @@ interface MeetingTranscriptChatProps {
 }
 
 export function MeetingTranscriptChat({
-  segments,
+  segments: baseSegments,
+  noteId,
   micPartial,
   systemPartial,
   systemPartialSpeakerId,
@@ -848,6 +876,7 @@ export function MeetingTranscriptChat({
   onToggleSelect,
   contentClassName,
 }: MeetingTranscriptChatProps) {
+  const segments = useSegmentsWithSuggestions(baseSegments, noteId);
   const { t } = useTranslation();
   const hasContent = segments.length > 0 || Boolean(micPartial) || Boolean(systemPartial);
   // The scroller mounts only once content exists, and a recording opens with
@@ -1042,6 +1071,25 @@ export function MeetingTranscriptChat({
               const i = virtualItem.index;
               const segment = segments[i];
               const { key, activeName, selfSide } = rowMeta[i];
+              if (segment.suggestion) {
+                return (
+                  <div
+                    key={segment.id}
+                    data-index={i}
+                    ref={virtualizer.measureElement}
+                    className="pb-1.5"
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      width: "100%",
+                      transform: `translateY(${virtualItem.start}px)`,
+                    }}
+                  >
+                    <SuggestionRow segment={segment} />
+                  </div>
+                );
+              }
               const isSystemSpeaker = !!segment.speaker && !selfSide;
               return (
                 <div
@@ -1104,6 +1152,7 @@ export function MeetingTranscriptChat({
                   />
                 )
             )}
+            <CopilotSuggestionBubble />
           </div>
         </div>
       </div>

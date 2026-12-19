@@ -68,6 +68,14 @@ export interface Segment {
   at?: number;
 }
 
+// Dev phase: a spoken suggestion about the copilot, taken from the USER's live mic transcript.
+export interface Suggestion {
+  id: number;
+  at: number;
+  state: "recording" | "saving" | "saved";
+  text: string;
+}
+
 export interface Decision {
   kind: string; // run | wait | skip | recheck
   trigger?: string;
@@ -92,6 +100,15 @@ export interface Skipped {
   why?: string;
 }
 
+export type LedgerItem = {
+  id: string;
+  kind: "ask" | "conflict" | "commitment" | "decision";
+  text: string;
+  quote: string;
+  severity: "high" | "normal";
+  status: "open" | "done" | "dismissed";
+};
+
 export type WindowMode = "orb" | "peek" | "full";
 
 export interface CopilotState {
@@ -107,6 +124,22 @@ export interface CopilotState {
   decisions: Decision[];
   skipped: Skipped[]; // newest first
   mode: WindowMode;
+  // Help: the follow window after a press (or "cover me"), until the time `until` (ms epoch).
+  help: { on: boolean; until: number; cover: boolean };
+  // A project guessed from the talk, offered with one click (never used until confirmed).
+  suggestedProject: { projectId: number; name: string } | null;
+  // Silent notes list (asks, conflicts, commitments, decisions) and the last "asked of you" interrupt id.
+  ledger: LedgerItem[];
+  interrupt: string | null; // engine job ids are strings ("j12")
+  // How the copilot is looking at the USER's screen: idle (only when the talk points at it), watch (something
+  // relevant is shown), burst (someone is moving through it); whether the last look was useful or private.
+  screen: {
+    mode: "idle" | "watch" | "burst";
+    status: "off" | "idle" | "ok" | "unavailable";
+    at: number;
+    relevant: boolean;
+    sensitive: boolean;
+  };
   roles: Record<string, "client" | "team">; // each speaker's side: picked by the USER, or read from the talk
   autoRoles: Record<string, true>; // the sides the copilot read itself (the USER has not picked them)
   detectedMode: string; // the meeting type the engine follows in Auto (settings pick wins otherwise)
@@ -121,6 +154,7 @@ export interface CopilotState {
   paused: boolean; // proactive listening & D1 analysis paused
   replaying: boolean; // true while main replays historical events on copilot:ready
   endedLive: boolean; // true only when a live -> ended transition occurred outside replay
+  suggestions: Suggestion[]; // this meeting's dev-phase suggestions, oldest first
 }
 
 export type CopilotEvent = { type: string; [key: string]: any };
@@ -142,6 +176,11 @@ export const initialState = (): CopilotState => ({
   decisions: [],
   skipped: [],
   mode: "full",
+  help: { on: false, until: 0, cover: false },
+  suggestedProject: null,
+  ledger: [],
+  interrupt: null,
+  screen: { mode: "idle", status: "off", at: 0, relevant: false, sensitive: false },
   detectedMode: "general",
   roles: {},
   autoRoles: {},
@@ -152,6 +191,7 @@ export const initialState = (): CopilotState => ({
   paused: false,
   replaying: false,
   endedLive: false,
+  suggestions: [],
 });
 
 const upsertCard = (cards: Card[], id: string, make: (old: Card | undefined) => Card): Card[] => {
@@ -184,6 +224,7 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
         endedLive: !state.replaying && state.phase === "live",
         partial: null,
         busy: false,
+        help: { on: false, until: 0, cover: false },
         skipped: [],
         summary: e.summary || state.summary,
         stats: e.stats ?? state.stats,
@@ -213,6 +254,7 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
       return {
         ...state,
         project: { projectId: e.projectId ?? null, name: e.name ?? null, event: e.event ?? null },
+        suggestedProject: e.projectId != null ? null : state.suggestedProject,
       };
     case "feedback": // the user marked a card (local, not from the engine)
       return {
@@ -231,6 +273,36 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
       };
     case "mode":
       return { ...state, mode: e.mode };
+    case "help":
+      return {
+        ...state,
+        help:
+          e.state === "on"
+            ? { on: true, until: Number(e.until) || 0, cover: !!e.cover }
+            : { on: false, until: 0, cover: false },
+      };
+    case "ledger":
+      return { ...state, ledger: Array.isArray(e.items) ? (e.items as LedgerItem[]) : state.ledger };
+    case "interrupt":
+      return { ...state, interrupt: e.id != null && e.id !== "" ? String(e.id) : null };
+    case "project_suggest":
+      return state.project.projectId == null
+        ? {
+            ...state,
+            suggestedProject: { projectId: Number(e.projectId), name: String(e.name ?? "") },
+          }
+        : state;
+    case "screen":
+      return {
+        ...state,
+        screen: {
+          mode: e.mode === "watch" || e.mode === "burst" ? e.mode : "idle",
+          status: e.status === "ok" || e.status === "unavailable" ? e.status : "idle",
+          at: Number(e.at) || 0,
+          relevant: !!e.relevant,
+          sensitive: !!e.sensitive,
+        },
+      };
     case "speaker_role": {
       const label = String(e.label);
       const roles = { ...state.roles };
@@ -251,6 +323,19 @@ export function reduce(state: CopilotState, e: CopilotEvent): CopilotState {
     }
     case "problem":
       return { ...state, problem: e.kind ?? null };
+    case "suggestion": {
+      const next: Suggestion = {
+        id: Number(e.id),
+        at: Number(e.at) || Date.now(),
+        state: e.state === "saved" || e.state === "saving" ? e.state : "recording",
+        text: String(e.text ?? ""),
+      };
+      const i = state.suggestions.findIndex((x) => x.id === next.id);
+      const suggestions = state.suggestions.slice();
+      if (i >= 0) suggestions[i] = next;
+      else suggestions.push(next);
+      return { ...state, suggestions };
+    }
     case "activity":
       return { ...state, busy: !!e.busy };
     case "decision": {

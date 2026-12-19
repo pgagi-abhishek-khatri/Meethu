@@ -3,7 +3,8 @@ import { SettingsGroup, SettingsRow, SettingsSection } from "../ui/SettingsSecti
 import { Toggle } from "../ui/toggle";
 import { MeetingTranscriptionPanel } from "../settings/MeetingSettings";
 import { BlurField, useCopilotSettings } from "./CopilotFields";
-import { DenoiseRow, OpenRouterKeySection } from "./CopilotSettingsTab";
+import CopilotSettingsTab, { DenoiseRow, OpenRouterKeySection } from "./CopilotSettingsTab";
+import { cn } from "../lib/utils";
 import { PaneHeader } from "./CopilotPane";
 import CopilotProjects from "./CopilotProjects";
 import { WORKING } from "./copilotFormat";
@@ -88,25 +89,63 @@ export function CopilotBehaviourSection() {
   );
 }
 
-export function CopilotAudioSection() {
+const TABS = [
+  ["models", "Models"],
+  ["transcription", "Transcription"],
+  ["panel", "Panel"],
+  ["behaviour", "Behaviour"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+// The whole Copilot section of Settings: models and key, meeting transcription, window, behaviour.
+export function CopilotSettingsPanel() {
+  const [tab, setTab] = useState<Tab>("models");
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PaneHeader
-        title="Audio & keys"
-        description="How meeting audio is transcribed for the copilot, and the key it answers with."
+        title="Copilot"
+        description="Everything the live meeting copilot runs on: models, transcription, its window and how it behaves."
       />
-      <OpenRouterKeySection />
-      <SettingsSection
-        title="Meeting transcription"
-        description="The same engine as note recordings. Streaming providers like Soniox need their own key here."
-      >
-        <MeetingTranscriptionPanel />
-      </SettingsSection>
-      <SettingsSection title="Microphone">
-        <SettingsGroup>
-          <DenoiseRow />
-        </SettingsGroup>
-      </SettingsSection>
+      <div className="inline-flex items-center gap-px rounded-md bg-muted/60 p-0.5 dark:bg-surface-2">
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={cn(
+              "rounded-[5px] px-3 py-1 text-xs font-medium transition-colors",
+              tab === id
+                ? "bg-background text-foreground shadow-sm dark:bg-surface-raised"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "models" && (
+        <div className="space-y-6">
+          <OpenRouterKeySection />
+          <CopilotSettingsTab embedded show={["models", "files"]} />
+        </div>
+      )}
+      {tab === "transcription" && (
+        <div className="space-y-6">
+          <SettingsSection
+            title="Meeting transcription"
+            description="How meeting audio becomes text for the copilot. Streaming providers like Soniox need their own key."
+          >
+            <MeetingTranscriptionPanel />
+          </SettingsSection>
+          <SettingsSection title="Microphone">
+            <SettingsGroup>
+              <DenoiseRow />
+            </SettingsGroup>
+          </SettingsSection>
+        </div>
+      )}
+      {tab === "panel" && <CopilotSettingsTab embedded show={["behavior", "window", "data"]} />}
+      {tab === "behaviour" && <CopilotBehaviourSection />}
     </div>
   );
 }

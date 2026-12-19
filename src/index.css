@@ -7,8 +7,8 @@
 @theme {
   /* OpenWhispr Theme — registers color tokens with Tailwind v4.
      These are the light-mode defaults; .dark overrides them below. */
-  /* Midpoint of the brand glass gradient (#5588F0 → #3466E2) so tints, rings and links match it. */
-  --color-primary: #4577e9;
+  /* Meethu teal: midpoint of the brand glass gradient (#169E91 → #0A756A), AA with white text. */
+  --color-primary: #0e857a;
   --color-primary-foreground: #ffffff;
   --color-secondary: #f5f5f5;
   --color-secondary-foreground: #171717;
@@ -22,14 +22,14 @@
   --color-destructive-foreground: #ffffff;
   --color-border: #e5e5e5;
   --color-input: #f9f6f1;
-  --color-ring: #4577e9;
+  --color-ring: #0e857a;
   --color-background: #ffffff;
   --color-foreground: #171717;
   --color-card: #ffffff;
   --color-card-foreground: #171717;
   --color-popover: #ffffff;
   --color-popover-foreground: #171717;
-  --color-link: #4577e9;
+  --color-link: #0e857a;
   --color-success: #16a34a;
   --color-success-foreground: #ffffff;
   --color-warning: #d97706;
@@ -49,7 +49,7 @@
   /* Border states — light mode equivalents */
   --color-border-subtle: #e5e5e5;
   --color-border-hover: #d4d4d4;
-  --color-border-active: #4577e9;
+  --color-border-active: #0e857a;
 }
 
 :root {
@@ -112,7 +112,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.16),
     inset 0 -1px 1px rgba(0, 0, 0, 0.12);
   /* The fill under that rim: Button default, mic/send circles, the onboarding brand tile. */
-  --gradient-brand-glass: linear-gradient(180deg, #5588f0 0%, #3466e2 100%);
+  --gradient-brand-glass: linear-gradient(180deg, #169e91 0%, #0a756a 100%);
   /* Today's upcoming-events card: a brand-blue band lit at both ends, crossed by two soft
      diagonal highlights, as in the Home design. */
   --gradient-calendar-today:
@@ -125,34 +125,34 @@
       rgb(255 255 255 / 0.08) 64%,
       transparent 72%
     ),
-    linear-gradient(90deg, #58a7fe 0%, #1a7bff 22%, #1f80ff 55%, #2a88ff 72%, #62afff 100%);
+    linear-gradient(90deg, #2bb5a6 0%, #0e857a 22%, #0f8a7f 55%, #139b8f 72%, #3cc2b3 100%);
   /* The brand tile floats over the onboarding hero, so it adds a soft coloured lift. */
-  --shadow-brand-tile: var(--shadow-brand-glass), 0 10px 24px -8px rgb(52 102 226 / 0.45);
+  --shadow-brand-tile: var(--shadow-brand-glass), 0 10px 24px -8px rgb(10 117 106 / 0.45);
 }
 
 .dark {
   /* Dark mode — charcoal surfaces with clear elevation hierarchy
      Base L=0.22 (charcoal) with 0.05 steps between layers.
      Hue 260 (neutral blue) with minimal chroma for sophistication. */
-  --color-background: oklch(0.22 0.006 260);
+  --color-background: oklch(0.22 0.006 215);
   --color-foreground: oklch(0.93 0 0);
-  --color-card: oklch(0.27 0.008 260);
+  --color-card: oklch(0.27 0.008 215);
   --color-card-foreground: oklch(0.93 0 0);
-  --color-popover: oklch(0.29 0.009 260);
+  --color-popover: oklch(0.29 0.009 215);
   --color-popover-foreground: oklch(0.93 0 0);
-  --color-primary: oklch(0.65 0.2 260);
-  --color-primary-foreground: oklch(0.99 0 0);
-  --color-secondary: oklch(0.28 0.007 260);
+  --color-primary: oklch(0.72 0.12 182);
+  --color-primary-foreground: oklch(0.18 0.03 190);
+  --color-secondary: oklch(0.28 0.007 215);
   --color-secondary-foreground: oklch(0.9 0 0);
-  --color-muted: oklch(0.24 0.006 260);
+  --color-muted: oklch(0.24 0.006 215);
   --color-muted-foreground: oklch(0.65 0 0);
   --color-accent: oklch(0.68 0.18 285);
   --color-accent-foreground: oklch(0.99 0 0);
   --color-destructive: oklch(0.62 0.22 25);
   --color-destructive-foreground: oklch(0.99 0 0);
-  --color-border: oklch(0.35 0.007 260);
-  --color-input: oklch(0.19 0.005 260);
-  --color-ring: oklch(0.65 0.2 260);
+  --color-border: oklch(0.35 0.007 215);
+  --color-input: oklch(0.19 0.005 215);
+  --color-ring: oklch(0.72 0.12 182);
   --color-success: oklch(0.7 0.18 145);
   --color-success-foreground: oklch(0.99 0 0);
   --color-warning: oklch(0.75 0.15 70);
@@ -161,18 +161,18 @@
   --color-info-foreground: oklch(0.99 0 0);
 
   /* Surface hierarchy — charcoal depth system (0.22 → 0.33) */
-  --color-surface-0: oklch(0.22 0.006 260);
-  --color-surface-1: oklch(0.25 0.007 260);
-  --color-surface-2: oklch(0.27 0.008 260);
-  --color-surface-3: oklch(0.3 0.009 260);
-  --color-surface-raised: oklch(0.33 0.01 260);
-  --color-surface-window: oklch(0.19 0.005 260);
+  --color-surface-0: oklch(0.22 0.006 215);
+  --color-surface-1: oklch(0.25 0.007 215);
+  --color-surface-2: oklch(0.27 0.008 215);
+  --color-surface-3: oklch(0.3 0.009 215);
+  --color-surface-raised: oklch(0.33 0.01 215);
+  --color-surface-window: oklch(0.19 0.005 215);
 
   /* Border states */
-  --color-border-subtle: oklch(0.33 0.006 260);
-  --color-border-hover: oklch(0.42 0.01 260);
-  --color-border-active: oklch(0.5 0.15 260);
-  --color-link: oklch(0.67 0.1 250);
+  --color-border-subtle: oklch(0.33 0.006 215);
+  --color-border-hover: oklch(0.42 0.01 215);
+  --color-border-active: oklch(0.55 0.1 185);
+  --color-link: oklch(0.78 0.1 185);
 
   /* Card depth shadows — softer for charcoal, with top highlight for premium depth */
   --shadow-card: 0 1px 3px oklch(0 0 0 / 0.2), inset 0 1px 0 oklch(1 0 0 / 0.03);
@@ -183,7 +183,7 @@
   /* Premium effects */
   --shadow-metallic-dark: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 8px rgba(0, 0, 0, 0.2);
   --shadow-selected-glow:
-    inset 0 0 0 1px oklch(0.65 0.2 260 / 0.2), 0 0 16px -4px oklch(0.65 0.2 260 / 0.2);
+    inset 0 0 0 1px oklch(0.72 0.12 182 / 0.2), 0 0 16px -4px oklch(0.72 0.12 182 / 0.2);
   --shadow-card-hover-subtle: 0 2px 8px -2px rgba(0, 0, 0, 0.12);
 
   /* Liquid-glass edge — faint rim on charcoal, deeper lift */
@@ -1149,7 +1149,7 @@ a:hover {
   height: 1px;
   background: linear-gradient(
     90deg,
-    oklch(0.65 0.2 260 / 0.5),
+    oklch(0.72 0.12 182 / 0.5),
     oklch(0.7 0.18 280 / 0.3),
     transparent 80%
   );
@@ -1227,11 +1227,11 @@ a:hover {
 @keyframes pulse-glow {
   0%,
   100% {
-    box-shadow: 0 0 6px oklch(0.65 0.2 260 / 0.4);
+    box-shadow: 0 0 6px oklch(0.72 0.12 182 / 0.4);
     opacity: 0.8;
   }
   50% {
-    box-shadow: 0 0 8px oklch(0.65 0.2 260 / 0.6);
+    box-shadow: 0 0 8px oklch(0.72 0.12 182 / 0.6);
     opacity: 1;
   }
 }
@@ -1418,7 +1418,7 @@ a:hover {
 .referral-mesh-bg::before {
   width: 300px;
   height: 300px;
-  background: oklch(0.65 0.2 260);
+  background: oklch(0.72 0.12 182);
   opacity: 0.04;
   top: -80px;
   right: -60px;
@@ -1488,11 +1488,11 @@ a:hover {
   border-radius: inherit;
   background: conic-gradient(
     from 180deg at 50% 50%,
-    oklch(0.65 0.2 260 / 0.2),
+    oklch(0.72 0.12 182 / 0.2),
     oklch(0.55 0.2 320 / 0.1),
     oklch(0.6 0.18 180 / 0.15),
     oklch(0.55 0.2 100 / 0.1),
-    oklch(0.65 0.2 260 / 0.2)
+    oklch(0.72 0.12 182 / 0.2)
   );
   z-index: -1;
   opacity: 0;
@@ -1516,7 +1516,7 @@ a:hover {
   left: 0;
   right: 0;
   height: 2px;
-  background: oklch(0.65 0.2 260 / 0.4);
+  background: oklch(0.72 0.12 182 / 0.4);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s;
@@ -1657,7 +1657,7 @@ a:hover {
     background: linear-gradient(
       90deg,
       transparent 0%,
-      oklch(0.65 0.2 260 / 0.04) 50%,
+      oklch(0.72 0.12 182 / 0.04) 50%,
       transparent 100%
     );
     background-position: -100% 0;
@@ -2028,6 +2028,173 @@ a:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .copilot-orbit::before {
+    animation: none;
+  }
+}
+
+/* Meethu mark (components/ui/MeethuMark.tsx). Only the coral echo quote moves. Rest poses are static;
+   motion is added only when the user hasn't asked for less of it. See docs/meethu-logo-motion.md. */
+.mm-enter,
+.mm-echo,
+.mm-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 38%;
+}
+.mm-paused {
+  transform: translate(-26%, -6%);
+  opacity: 0.6;
+}
+.mm-ended {
+  transform: translate(-52%, -12%);
+  opacity: 0.35;
+}
+.mm-ring {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-echo {
+    transition:
+      transform 400ms ease-in-out,
+      opacity 400ms ease-in-out;
+  }
+  /* peek: slides out from behind the front quote, a little past rest, then settles. */
+  .mm-enter {
+    animation: mm-peek 450ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+  /* listen: one head tilt in every five seconds. */
+  .mm-listen {
+    animation: mm-tilt 5s ease-in-out 800ms infinite;
+  }
+  /* think: two quick nods. */
+  .mm-think {
+    animation: mm-bob 1.1s ease-in-out infinite;
+  }
+  /* echo: a coral ring leaves the quote once. */
+  .mm-ring {
+    animation: mm-ring 600ms ease-out forwards;
+  }
+  .mm-trigger:hover .mm-hover-tilt .mm-echo {
+    animation: mm-tilt-once 600ms ease-in-out;
+  }
+  .mm-trigger:hover .mm-hover-hop .mm-echo {
+    animation: mm-hop 420ms ease-out;
+  }
+}
+
+@keyframes mm-peek {
+  from {
+    transform: translate(-30%, -9%) scale(0.9);
+    opacity: 0;
+  }
+  70% {
+    transform: translate(2%, 1%);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes mm-tilt {
+  0%,
+  78%,
+  100% {
+    transform: none;
+  }
+  82%,
+  92% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes mm-tilt-once {
+  0%,
+  100% {
+    transform: none;
+  }
+  35%,
+  65% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes mm-bob {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(6%);
+  }
+  30% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(3%);
+  }
+}
+@keyframes mm-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes mm-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-9%) scaleY(1.03);
+  }
+  65% {
+    transform: translateY(0) scaleY(0.97);
+  }
+}
+
+/* The "worth quoting" card: the coral echo is the opening quote mark. */
+.mm-quote-in {
+  animation: mm-quote-in 700ms ease-out 1 both;
+}
+@keyframes mm-quote-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-quote-in {
+    animation: none;
+  }
+}
+
+/* The version easter egg: the echo says it again, three times, each smaller and fainter. */
+.mm-say {
+  opacity: 0;
+  animation: mm-say 700ms ease-out calc(var(--i) * 120ms) 1 both;
+}
+@keyframes mm-say {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(0.8);
+  }
+  30% {
+    opacity: calc(1 - var(--i) * 0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(10px + var(--i) * 10px)) scale(calc(1 - var(--i) * 0.15));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-say {
     animation: none;
   }
 }

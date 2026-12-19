@@ -81,7 +81,7 @@ function harness() {
   const asked = [];
   const copilot = createCopilot({
     dir: mk("intel-dir-"),
-    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" },
     electron,
     loadRenderer: () => Promise.resolve(),
     setupAlwaysOnTop: () => {},
@@ -121,7 +121,9 @@ test(
   async () => {
     const { copilot, invoke } = harness();
     try {
-      assert.equal((await invoke("code-repo-pick")).ok, true);
+      const pid = await invoke("project-create", "Repo project");
+      assert.equal((await invoke("code-repo-pick", pid)).ok, true);
+      await invoke("project-active", pid, true);
       const r = await invoke("query-intelligence", {
         query: "how does processRefund work",
         scope: "code",

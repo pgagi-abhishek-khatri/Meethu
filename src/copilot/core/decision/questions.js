@@ -127,7 +127,7 @@ function buildQuestions(ctx) {
       s.screenshot,
       "needs_screenshot",
       "screenshot",
-      "Is something on the USER's screen essential, such as a slide, chart or code that new_text points at ('as you can see', 'this number')?",
+      "Does new_text depend on what is visible on the USER's screen, such as a slide, design (Figma), app screen, page, chart, code or document that it points at ('as you can see', 'this screen', 'this button', 'this number') or that someone asks for feedback on?",
     ],
   ];
   for (const [on, name, key, text] of needs) {
@@ -138,4 +138,24 @@ function buildQuestions(ctx) {
   return { questions, plan };
 }
 
-module.exports = { buildQuestions, KINDS, PROJECT_QUESTION };
+// Guard mode: three questions about the newest line from another speaker. Only asked for a line the cheap
+// pre-filter (transcript/addressed.js) already finds question-like.
+function buildGuardQuestions(userNames = "") {
+  const names = String(userNames ?? "").trim();
+  const who = names
+    ? ` The USER is called ${names} (speech-to-text often misspells names, so a close spelling counts): a line calling that name, or a question right after it, is put to the USER.`
+    : "";
+  return {
+    addressed: noul(
+      `Is the newest line from another speaker in new_text a question that the USER personally is expected to answer now, with information, an explanation or a decision?${who} A request to show, share or scroll something on screen, a question to the whole room, or small talk is no.`
+    ),
+    answered: noul(
+      "Has the USER, or the USER's teammate, already started answering that question or request?"
+    ),
+    stuck: noul(
+      "Does the USER sound unsure, using filler words, saying they will check, or changing the subject?"
+    ),
+  };
+}
+
+module.exports = { buildQuestions, buildGuardQuestions, KINDS, PROJECT_QUESTION };

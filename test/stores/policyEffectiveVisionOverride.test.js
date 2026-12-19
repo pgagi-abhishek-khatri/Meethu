@@ -126,39 +126,6 @@ test("a forbidden vision mode cannot redirect a local assistant to Cloud", async
   assert.equal(restoredResult.attachScreenContext, true);
 });
 
-test("the vision picker shows no Active model after policy clears its selection", async (t) => {
-  const React = require("react");
-  const { renderToStaticMarkup } = require("react-dom/server");
-  const { vite } = await loadStore(
-    t,
-    {
-      ...unconfiguredOverride,
-      dictationAgentMode: "providers",
-      dictationAgentProvider: "openai",
-      dictationAgentModel: "gpt-5-mini",
-      dictationAgentVisionProvider: "gemini",
-      dictationAgentVisionModel: "gemini-2.5-flash",
-    },
-    "openwhispr-policy-vision-picker-test-"
-  );
-  const { usePolicyStore } = await vite.ssrLoadModule("/stores/policyStore.ts");
-  // Server rendering reads Zustand's initial snapshot rather than getState().
-  Object.assign(usePolicyStore.getInitialState(), managedByokPolicy(["openai"]));
-  const { default: InferenceConfigEditor } = await vite.ssrLoadModule(
-    "/components/settings/InferenceConfigEditor.tsx"
-  );
-  const { default: i18n } = await vite.ssrLoadModule("/i18n.ts");
-  const renderEditor = (scope) =>
-    renderToStaticMarkup(
-      React.createElement(InferenceConfigEditor, { scope, allowedModes: ["providers"] })
-    );
-
-  const visionMarkup = renderEditor("dictationAgentVision");
-  assert.ok(visionMarkup.includes("GPT-5 Mini"), "the model list is actually rendered");
-  assert.ok(!visionMarkup.includes(`>${i18n.t("common.active")}<`));
-  assert.ok(renderEditor("dictationAgent").includes(`>${i18n.t("common.active")}<`));
-});
-
 test("a policy that moves a configured override's provider clears its model", async (t) => {
   const { useSettingsStore, selectPolicyEffectiveSettings, resolveChatStreamingInference } =
     await loadStore(

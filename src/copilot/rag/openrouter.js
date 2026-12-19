@@ -63,6 +63,7 @@ async function postJson(
     }
   }
   if (last && !last.code) last.code = last.name === "TimeoutError" ? "timeout" : "network";
+  if (last?.cause && !last.cause_code) last.cause_code = last.cause.code ?? last.cause.name;
   throw last;
 }
 

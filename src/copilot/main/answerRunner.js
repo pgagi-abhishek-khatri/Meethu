@@ -21,7 +21,8 @@ const maybeSkip = (text) => {
 
 // The numbered passage headers the prompt carried: "[S2 · other.md · Refund]" -> { S2: "other.md · Refund" }.
 function passageRefsOf(messages) {
-  const text = String(messages?.[1]?.content ?? "");
+  const c = messages?.[1]?.content;
+  const text = String(Array.isArray(c) ? (c.find((x) => x.type === "text")?.text ?? "") : (c ?? ""));
   const refs = {};
   for (const m of text.matchAll(/(?:^|\n)\[(S\d+) · ([^\]\n]+)\]/g)) refs[m[1]] = m[2];
   return refs;
@@ -80,13 +81,28 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
       });
     let grounding = null; // where the answer came from (set by `prepare`): shown in the card's evidence drawer
     let passageRefs = {}; // "S1" -> "plans.md · p.1": what each numbered passage in the prompt was
-    const GLANCE = new Set(["quick_answer", "explanation", "talking_points", "closing", "verify"]);
+    const GLANCE = new Set(["quick_answer", "explanation", "talking_points", "closing", "verify", "help"]);
     const glanceOpt = { get glance() { return GLANCE.has(deliverable); } };
     let deliverable = job.deliverable; // `prepare` may turn a card the files cannot answer into gap questions
     let cancelled = false;
     let settled = false;
     // Without a search the model is called at once (synchronously); with one, after the passages are found.
+    // A screen note and screenshot (`job.getScreen`, async) are read just before the model call, so a slow
+    // search never leaves the answer with a picture that is older than it has to be.
     const go = (extra) => {
+      if (!job.getScreen) return goWith(extra, null);
+      let sc;
+      try {
+        sc = job.getScreen();
+      } catch (error) {
+        sc = null;
+      }
+      // A plain note is ready now (the model is called at once); a screenshot is awaited.
+      return typeof sc?.then === "function"
+        ? sc.catch(() => null).then((screen) => goWith(extra, screen))
+        : goWith(extra, sc);
+    };
+    const goWith = (extra, screen) => {
       {
         if (cancelled) return null;
         const extraFiles = extra?.files ?? [];
@@ -101,7 +117,17 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
           meetingMemory: extra?.meetingMemory ?? "",
           deliverable,
           caveat: extra?.caveat ?? "",
+          screen: screen?.text ?? "",
+          screenImage: !!screen?.image,
         });
+        if (screen?.image)
+          messages[1] = {
+            ...messages[1],
+            content: [
+              { type: "text", text: messages[1].content },
+              { type: "image_url", image_url: { url: screen.image } },
+            ],
+          };
         passageRefs = passageRefsOf(messages);
         return model({
           messages,
@@ -212,7 +238,7 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
               id: job.id,
               proactive: job.proactive,
               code: e.code ?? "error",
-              message: e.message,
+              message: e.cause_code ? `${e.message} (${e.cause_code})` : e.message,
             });
             return { error: e.code ?? "error" };
           });

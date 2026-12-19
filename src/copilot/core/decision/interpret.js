@@ -73,7 +73,7 @@ function interpret(rawAnswers, plan, ctx, cfg) {
     relation && relation.confidence >= cfg.choiceMinConfidence ? relation.entry : null;
   // "Explicit" bypasses every quiet rule, so the model's word is not enough: the USER must have
   // spoken in new_text (an earlier request in the context can fool D1).
-  const explicit = (asked ?? 0) >= cfg.explicitThreshold && !!ctx.userInNew;
+  const explicit = ((asked ?? 0) >= cfg.explicitThreshold || !!ctx.addressed) && !!ctx.userInNew;
   const raw = {
     asked_of_assistant: asked,
     act: noulOf(rawAnswers, "act"),
@@ -202,9 +202,9 @@ function interpret(rawAnswers, plan, ctx, cfg) {
 // A refused key or an empty account: every call would fail the same way, so nothing runs (the banner says why).
 const REFUSED_STATUS = new Set([401, 402, 403]);
 
-// D1 unreachable: the moment still gets a card with default settings; the answer model can still SKIP chatter.
-// The rules that need no D1 answer still hold for a proactive one: no card while the key is refused, while the
-// user speaks over others' words, or while an analysis runs (D1 alone can tell whether the words replace it).
+// D1 unreachable: an explicit request still runs with default settings. An unprompted moment does NOT: a card
+// nobody judged is how 26 of 64 cards in one meeting came about (focus plan R3). The moment waits for the next
+// line; a real question from it still lands in the Skipped box (engine UNJUDGED). The extra reasons say why.
 function fallbackDecision(explicit, errorCode, ctx = {}, status = null) {
   const reasons = [`decision_unavailable:${errorCode}`];
   if (!explicit) {
@@ -215,7 +215,7 @@ function fallbackDecision(explicit, errorCode, ctx = {}, status = null) {
         : ctx.signals?.userSpeaking && !ctx.userInNew
           ? "user_speaking"
           : null;
-    if (held) return { kind: "wait", reasons: [...reasons, held] };
+    return { kind: "wait", reasons: held ? [...reasons, held] : reasons };
   }
   return {
     kind: "run",

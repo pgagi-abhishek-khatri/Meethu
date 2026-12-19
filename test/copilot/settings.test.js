@@ -54,15 +54,13 @@ test("a real OpenRouter key is saved and wins over the .env one", () => {
   );
 });
 
-test("opacity defaults to 50% and clamps within limits", () => {
-  const s = createSettings({ dir: tmp(), env: ENV });
-  assert.equal(s.view().opacity, 0.5, "default opacity is 50%");
-  assert.equal(s.view().fadeWhenIdle, false, "default fadeWhenIdle is false");
-
-  assert.equal(s.update({ opacity: 0.8 }).opacity, 0.8);
-  assert.equal(s.update({ opacity: 0.1 }).opacity, 0.3, "clamped to minimum 0.3");
-  assert.equal(s.update({ opacity: 1.5 }).opacity, 1.0, "clamped to maximum 1.0");
-  assert.equal(s.update({ opacity: "invalid" }).opacity, 0.5, "falls back to default 0.5");
+test("the window is always solid: opacity and fade settings are gone and old values are ignored", () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, "copilot-settings.json"), JSON.stringify({ opacity: 0.4, fadeWhenIdle: true }));
+  const s = createSettings({ dir, env: ENV });
+  assert.equal("opacity" in s.view(), false);
+  assert.equal("fadeWhenIdle" in s.view(), false);
+  assert.equal("opacity" in s.update({ opacity: 0.8 }), false);
 });
 
 test("the page is told where the saved key lives, so a plain-text fallback can be flagged", () => {
@@ -90,3 +88,16 @@ test(
     assert.equal(fs.statSync(path.join(dir, "copilot-key.bin")).mode & 0o077, 0);
   }
 );
+
+test("mode: old files migrate (chatty keeps live), new default is guard, bad value refused", () => {
+  const old = tmp();
+  fs.writeFileSync(path.join(old, "copilot-settings.json"), JSON.stringify({ quiet: "chatty" }));
+  assert.equal(createSettings({ dir: old, env: ENV }).view().mode, "live");
+  const old2 = tmp();
+  fs.writeFileSync(path.join(old2, "copilot-settings.json"), JSON.stringify({ quiet: "quiet" }));
+  assert.equal(createSettings({ dir: old2, env: ENV }).view().mode, "guard");
+  const s = createSettings({ dir: tmp(), env: ENV });
+  assert.equal(s.view().mode, "guard");
+  assert.equal(s.update({ mode: "ondemand" }).mode, "ondemand");
+  assert.equal(s.update({ mode: "bogus" }).mode, "ondemand");
+});

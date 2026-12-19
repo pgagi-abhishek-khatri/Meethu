@@ -1,29 +1,28 @@
-# Assets Directory
+# Assets
 
-This directory contains app icons and other assets for OpenWhispr.
+## App icon
 
-## Required Icons
+The Meethu mark: a dark teal tile (#07201F → #0B3B38) with a mint quote (#E8FFF8) and a smaller coral echo quote (#FF7A59) tucked behind it. The echo is the parrot repeating what it hears.
 
-For proper app packaging, you'll need the following icon files:
+Source files live in `brand/`:
 
-- `icon.icns` - macOS icon (1024x1024 recommended)
-- `icon.ico` - Windows icon (256x256 recommended)
-- `icon.png` - Linux icon (512x512 recommended)
+- `brand/meethu-icon.svg`: master vector (same as `logo.svg`)
+- `brand/meethu-icon-1024.png`: master raster
 
-## Icon Specifications
+Generated from them:
 
-- **macOS (.icns)**: 1024x1024 pixels, PNG format converted to ICNS
-- **Windows (.ico)**: 256x256 pixels, PNG format converted to ICO
-- **Linux (.png)**: 512x512 pixels, PNG format
+| File | Use | Size |
+|---|---|---|
+| `logo.svg` | in-app SVG (mirrored in `components/ui/BrandLogo.tsx`) | vector |
+| `icon.png` | Linux icon, favicon | 512 |
+| `icon.ico` | Windows | 16–256 |
+| `icon.icns` | macOS (legacy) | 16–1024 |
+| `meethu.icon/Assets/ICON.png` | macOS 26 Icon Composer, full-bleed square (no corner radius) | 1024 |
+| `iconTemplate@3x.png` | macOS menu bar, black quotes on transparent (only alpha counts) | 48 |
 
-## Creating Icons
+Render the SVG with headless Chrome, not ImageMagick: ImageMagick's SVG renderer ignores the mask that cuts the gap around the mint quote.
 
-You can create these icons using:
-
-- Online converters like https://convertio.co/
-- Design tools like Figma, Sketch, or Photoshop
-- Command line tools like ImageMagick
-
-## Placeholder
-
-Until you add your own icons, the app will use system default icons during development.
+```sh
+google-chrome --headless --screenshot=out.png --window-size=1024,1024 \
+  --default-background-color=00000000 brand/meethu-icon.svg
+```

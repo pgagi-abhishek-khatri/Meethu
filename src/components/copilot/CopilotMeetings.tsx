@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import MeetingIntelligence from "./MeetingIntelligence";
-import { ArrowLeft, Copy, MessageSquareText, Search, Trash2 } from "../icons";
+import { ArrowLeft, Copy, Search, Trash2 } from "../icons";
+import MeethuMark from "../ui/MeethuMark";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ConfirmDialog } from "../ui/dialog";
@@ -21,146 +22,48 @@ const clock = (at: number | null, start: number) => {
 const transcriptText = (d: PastSessionDetail) =>
   d.segments.map((s) => `${who(s)}: ${s.text}`).join("\n");
 
-function MeetingDetail({
-  id,
-  projects,
-  onBack,
-  onDeleted,
+// Cards and transcript of one saved meeting. Shared by the Copilot page and a note's Copilot tab.
+// With `tab` given the caller owns the tab bar (see NoteEditor); without it the body shows its own.
+export function SessionBody({
+  d,
+  tab: shownTab,
 }: {
-  id: string;
-  projects: Project[];
-  onBack: () => void;
-  onDeleted: () => void;
+  d: PastSessionDetail;
+  tab?: "cards" | "transcript";
 }) {
-  const { toast } = useToast();
-  // undefined while loading; null when the meeting is gone (deleted, or pruned by the retention setting)
-  const [d, setD] = useState<PastSessionDetail | null | undefined>(undefined);
-  const [tab, setTab] = useState<"cards" | "transcript">("cards");
+  const [ownTab, setTab] = useState<"cards" | "transcript">("cards");
+  const tab = shownTab ?? ownTab;
   const [find, setFind] = useState("");
-  const [confirm, setConfirm] = useState(false);
-  useEffect(() => {
-    let current = true; // the answer for a meeting opened earlier must not replace this one
-    setD(undefined);
-    const get = window.copilot?.sessions.get(id);
-    if (!get) setD(null);
-    else
-      void get.then(
-        (r) => current && setD(r ?? null),
-        () => current && setD(null)
-      );
-    return () => {
-      current = false;
-    };
-  }, [id]);
-  if (d === undefined) return <p className="text-xs text-muted-foreground">Loading…</p>;
-  if (d === null)
-    return (
-      <div className="space-y-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft size={13} /> All meetings
-        </button>
-        <p className="text-sm text-muted-foreground">
-          This meeting is no longer saved. It was deleted, or removed by the keep-meetings setting.
-        </p>
-      </div>
-    );
-
   const s = d.session;
   const cards = d.cards.filter((c) => c.status === "done");
-  const project = projects.find((p) => p.id === s.project_id)?.name;
   const q = find.trim().toLowerCase();
   const lines = q ? d.segments.filter((g) => g.text.toLowerCase().includes(q)) : d.segments;
-  const copy = async () => {
-    await navigator.clipboard.writeText(transcriptText(d));
-    toast({ title: "Transcript copied" });
-  };
-
   return (
     <div className="space-y-4">
-      <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        title="Delete this meeting?"
-        description="Its transcript and cards are removed from the copilot."
-        confirmText="Delete"
-        variant="destructive"
-        onConfirm={async () => {
-          try {
-            await window.copilot?.sessions.remove(id);
-            onDeleted();
-          } catch (error) {
-            toast({
-              title: "The meeting could not be deleted",
-              description: error instanceof Error ? error.message : String(error),
-              variant: "destructive",
-            });
-          }
-        }}
-      />
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft size={13} /> All meetings
-      </button>
-      <PaneHeader
-        title={s.title || "Meeting"}
-        description={[when(s.started_at), duration(s.started_at, s.ended_at), project]
-          .filter(Boolean)
-          .join(" · ")}
-        actions={
-          <>
-            <Button size="sm" variant="outline" disabled={!d.segments.length} onClick={copy}>
-              <Copy size={13} className="me-1" /> Copy transcript
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-              title="Delete meeting"
-              onClick={() => setConfirm(true)}
+      {!shownTab && (
+        <div className="flex items-center gap-1 border-b border-border/60 dark:border-white/8">
+          {(
+            [
+              ["cards", `Cards · ${cards.length}`],
+              ["transcript", `Transcript · ${d.segments.length}`],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setTab(k)}
+              className={cn(
+                "-mb-px border-b-2 px-3 py-2 text-xs transition-colors",
+                tab === k
+                  ? "border-primary font-medium text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
             >
-              <Trash2 size={14} />
-            </Button>
-          </>
-        }
-      />
-      {s.summary && (
-        <div className="rounded-lg border border-border/70 bg-card/50 px-4 py-3 text-xs leading-relaxed text-foreground/85 dark:border-border-subtle dark:bg-surface-2/50">
-          <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
-            Summary
-          </p>
-          <p className="whitespace-pre-wrap">{s.summary}</p>
+              {label}
+            </button>
+          ))}
         </div>
       )}
-
-      <div className="flex items-center gap-1 border-b border-border/60 dark:border-white/8">
-        {(
-          [
-            ["cards", `Cards · ${cards.length}`],
-            ["transcript", `Transcript · ${d.segments.length}`],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-xs transition-colors",
-              tab === k
-                ? "border-primary font-medium text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
 
       {tab === "cards" &&
         (cards.length ? (
@@ -232,6 +135,124 @@ function MeetingDetail({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function MeetingDetail({
+  id,
+  projects,
+  onBack,
+  onDeleted,
+}: {
+  id: string;
+  projects: Project[];
+  onBack: () => void;
+  onDeleted: () => void;
+}) {
+  const { toast } = useToast();
+  // undefined while loading; null when the meeting is gone (deleted, or pruned by the retention setting)
+  const [d, setD] = useState<PastSessionDetail | null | undefined>(undefined);
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    let current = true; // the answer for a meeting opened earlier must not replace this one
+    setD(undefined);
+    const get = window.copilot?.sessions.get(id);
+    if (!get) setD(null);
+    else
+      void get.then(
+        (r) => current && setD(r ?? null),
+        () => current && setD(null)
+      );
+    return () => {
+      current = false;
+    };
+  }, [id]);
+  if (d === undefined) return <p className="text-xs text-muted-foreground">Loading…</p>;
+  if (d === null)
+    return (
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft size={13} /> All meetings
+        </button>
+        <p className="text-sm text-muted-foreground">
+          This meeting is no longer saved. It was deleted, or removed by the keep-meetings setting.
+        </p>
+      </div>
+    );
+
+  const s = d.session;
+  const project = projects.find((p) => p.id === s.project_id)?.name;
+  const copy = async () => {
+    await navigator.clipboard.writeText(transcriptText(d));
+    toast({ title: "Transcript copied" });
+  };
+
+  return (
+    <div className="space-y-4">
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Delete this meeting?"
+        description="Its transcript and cards are removed from the copilot."
+        confirmText="Delete"
+        variant="destructive"
+        onConfirm={async () => {
+          try {
+            await window.copilot?.sessions.remove(id);
+            onDeleted();
+          } catch (error) {
+            toast({
+              title: "The meeting could not be deleted",
+              description: error instanceof Error ? error.message : String(error),
+              variant: "destructive",
+            });
+          }
+        }}
+      />
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft size={13} /> All meetings
+      </button>
+      <PaneHeader
+        title={s.title || "Meeting"}
+        description={[when(s.started_at), duration(s.started_at, s.ended_at), project]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          <>
+            <Button size="sm" variant="outline" disabled={!d.segments.length} onClick={copy}>
+              <Copy size={13} className="me-1" /> Copy transcript
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+              title="Delete meeting"
+              onClick={() => setConfirm(true)}
+            >
+              <Trash2 size={14} />
+            </Button>
+          </>
+        }
+      />
+      {s.summary && (
+        <div className="rounded-lg border border-border/70 bg-card/50 px-4 py-3 text-xs leading-relaxed text-foreground/85 dark:border-border-subtle dark:bg-surface-2/50">
+          <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+            Summary
+          </p>
+          <p className="whitespace-pre-wrap">{s.summary}</p>
+        </div>
+      )}
+
+      <SessionBody d={d} />
     </div>
   );
 }
@@ -341,8 +362,14 @@ export default function CopilotMeetings({
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-border/80 px-6 py-12 text-center dark:border-white/10">
-          <MessageSquareText size={20} className="mb-2 text-foreground/50" />
+        <div className="mm-trigger flex flex-col items-center rounded-2xl border border-dashed border-border/80 px-6 py-12 text-center dark:border-white/10">
+          <MeethuMark
+            size={56}
+            hollow
+            state="listen"
+            hover="hop"
+            className="mb-2 text-muted-foreground/60"
+          />
           <p className="text-sm text-foreground">
             {list.length ? "No matches" : "No meetings yet"}
           </p>

@@ -156,7 +156,7 @@ export default function CreateTeamDialog({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => void loadMembers()}
+                  onClick={() => loadMembers()}
                   className="h-6 px-2 text-xs shrink-0"
                 >
                   {t("settingsPage.workspace.loadError.retry")}
@@ -181,7 +181,7 @@ export default function CreateTeamDialog({
           <Button variant="ghost" onClick={() => handleOpenChange(false)} disabled={isCreating}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={() => void handleCreate()} disabled={!name.trim() || isCreating}>
+          <Button onClick={() => handleCreate()} disabled={!name.trim() || isCreating}>
             {showSpinner && <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />}
             {t("common.create")}
           </Button>

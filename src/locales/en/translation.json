@@ -1904,7 +1904,7 @@
       "featuresDisabledDescription": "Set VITE_AUTH_URL in your .env file to enable account features.",
       "notConfigured": "Authentication is not configured",
       "notSignedIn": "Not signed in",
-      "notSignedInDescription": "Create an account to unlock premium features.",
+      "notSignedInDescription": "You are using Meethu without an account. Everything works locally.",
       "offline": "Offline",
       "pastDue": {
         "description": "You're on the free plan for now. Update your payment method to get back to Pro.",
@@ -2284,8 +2284,8 @@
         "title": "Microphone"
       },
       "soundEffects": {
-        "dictationSounds": "Dictation sounds",
-        "dictationSoundsDescription": "Play a tone when recording starts and stops",
+        "dictationSounds": "Meeting sounds",
+        "dictationSoundsDescription": "A soft chirp when a meeting is about to begin, when it starts and when it ends. Played just before and after recording, so it stays out of the transcript",
         "pauseMedia": "Pause media",
         "pauseMediaDescription": "Automatically pause music when dictation starts",
         "title": "Sound Effects"
@@ -2452,7 +2452,8 @@
         "restarting": "Restarting...",
         "title": "Updates",
         "versionPlaceholder": "—",
-        "whatsNew": "What's new in v{{version}}"
+        "whatsNew": "What's new in v{{version}}",
+        "easterEgg": "Meethu says hi 🦜"
       },
       "translationHotkey": {
         "title": "Translation Hotkey",
@@ -3184,7 +3185,7 @@
       "aiSummary": "AI Summary",
       "saving": "Saving",
       "transcriptEmptyTitle": "No transcript yet",
-      "transcriptEmptyDescription": "Start a recording and everything said will appear here.",
+      "transcriptEmptyDescription": "Start a recording and Meethu will catch every word.",
       "startRecording": "Start recording",
       "startWriting": "Start writing...",
       "staleIndicator": "Content has changed since enhancement",
@@ -3222,7 +3223,8 @@
         "taskList": "Checklist",
         "blockquote": "Quote",
         "table": "Insert table"
-      }
+      },
+      "cards": "Cards"
     },
     "participants": {
       "attendee": "attendee",

@@ -1969,8 +1969,8 @@
         "title": "Microfone"
       },
       "soundEffects": {
-        "dictationSounds": "Sons de ditado",
-        "dictationSoundsDescription": "Tocar um som ao iniciar e parar a gravação",
+        "dictationSounds": "Sons da reunião",
+        "dictationSoundsDescription": "Um piado suave antes de uma reunião, ao iniciar e ao terminar. Toca logo antes e depois da gravação, então não aparece na transcrição",
         "pauseMedia": "Pausar mídia",
         "pauseMediaDescription": "Pausar a música automaticamente ao iniciar o ditado",
         "title": "Efeitos sonoros"
@@ -2137,7 +2137,8 @@
         "restarting": "Reiniciando...",
         "title": "Atualizações",
         "versionPlaceholder": "—",
-        "whatsNew": "Novidades na v{{version}}"
+        "whatsNew": "Novidades na v{{version}}",
+        "easterEgg": "O Meethu manda um oi 🦜"
       },
       "translationHotkey": {
         "title": "Atalho de Tradução",
@@ -2959,7 +2960,7 @@
       "aiSummary": "Resumo com IA",
       "saving": "Salvando",
       "transcriptEmptyTitle": "Nenhuma transcrição ainda",
-      "transcriptEmptyDescription": "Inicie uma gravação e tudo o que for dito aparecerá aqui.",
+      "transcriptEmptyDescription": "Inicie uma gravação e o Meethu captará cada palavra.",
       "startRecording": "Começar a gravar",
       "startWriting": "Comece a escrever...",
       "staleIndicator": "O conteúdo mudou desde o aprimoramento",
@@ -2997,7 +2998,8 @@
         "taskList": "Lista de verificação",
         "blockquote": "Citação",
         "table": "Inserir tabela"
-      }
+      },
+      "cards": "Cartões"
     },
     "participants": {
       "attendee": "participante",

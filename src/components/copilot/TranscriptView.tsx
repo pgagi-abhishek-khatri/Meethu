@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "../icons";
-import type { Segment } from "./copilotState";
+import type { Segment, Suggestion } from "./copilotState";
 import { speakerName } from "./LiveHeader";
 
 const colorOf = (label: string) =>
@@ -69,7 +69,11 @@ function SidePicker({
                 ? `${o.on} ${auto ? "opacity-80" : ""}`
                 : "text-slate-500 ring-transparent hover:bg-white/[0.06] hover:text-slate-300"
             }`}
-            style={picked && auto ? { outline: "1px dashed currentColor", outlineOffset: -1, boxShadow: "none" } : undefined}
+            style={
+              picked && auto
+                ? { outline: "1px dashed currentColor", outlineOffset: -1, boxShadow: "none" }
+                : undefined
+            }
           >
             {o.label}
           </span>
@@ -86,6 +90,23 @@ interface Props {
   autoRoles?: Record<string, true>; // sides the copilot guessed (not picked by the user)
   onRole?: (label: string, role: Role | null) => void;
   onAsk: (quote: string) => void; // the picked lines (with what led up to them) become a card at once
+  suggestions?: Suggestion[]; // dev phase: shown where they were said
+}
+
+function SuggestionLine({ s }: { s: Suggestion }) {
+  return (
+    <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-500/[0.08] px-2.5 py-1.5">
+      <span className="mb-0.5 flex items-baseline gap-2">
+        <span className="text-[11.5px] font-semibold text-amber-300">
+          Suggestion{s.state !== "saved" ? " · recording" : ""}
+        </span>
+        <span className="text-[10.5px] tabular-nums text-slate-500">{clock(s.at)}</span>
+      </span>
+      <span className="block break-words text-amber-50/90">
+        {s.text || <span className="italic text-amber-200/50">Speak now…</span>}
+      </span>
+    </div>
+  );
 }
 
 export default function TranscriptView({
@@ -95,6 +116,7 @@ export default function TranscriptView({
   autoRoles = {},
   onRole,
   onAsk,
+  suggestions = [],
 }: Props) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [stuck, setStuck] = useState(true); // follow the live end unless the user scrolled up
@@ -102,7 +124,15 @@ export default function TranscriptView({
 
   useEffect(() => {
     if (stuck && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [segments.length, partial?.text, stuck]);
+  }, [segments.length, partial?.text, stuck, suggestions]);
+  // Each suggestion goes before the first line said after it; the rest after the last line.
+  const before = new Map<number, Suggestion[]>();
+  const trailing: Suggestion[] = [];
+  for (const sg of suggestions) {
+    const i = segments.findIndex((x) => (x.at ?? 0) > sg.at);
+    if (i < 0) trailing.push(sg);
+    else before.set(i, [...(before.get(i) ?? []), sg]);
+  }
 
   const toggle = (id: number) =>
     setPicked((p) => {
@@ -132,43 +162,52 @@ export default function TranscriptView({
         }}
         className="flex-1 overflow-y-auto px-3 py-2 text-[13px]"
       >
-        {!segments.length && (
+        {!segments.length && !suggestions.length && (
           <p className="pt-16 text-center text-[12.5px] text-slate-500">
             The live transcript appears here. Tap lines to ask about them.
           </p>
         )}
         {segments.map((s, i) => {
-          const first = segments[i - 1]?.label !== s.label; // a new speaker starts a block
+          const first = segments[i - 1]?.label !== s.label || before.has(i); // a new speaker starts a block
           return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => toggle(s.id)}
-              aria-pressed={picked.has(s.id)}
-              className={`block w-full rounded-lg px-2.5 text-start leading-relaxed transition-colors hover:bg-white/[0.04] ${first ? "mt-2 pt-1.5 pb-1" : "py-1"} ${picked.has(s.id) ? "bg-emerald-500/[0.12] ring-1 ring-inset ring-emerald-400/30 hover:bg-emerald-500/[0.15]" : ""}`}
-            >
-              {first && (
-                <span className="mb-0.5 flex items-baseline gap-2">
-                  <span className={`text-[11.5px] font-semibold ${colorOf(s.label)}`}>
-                    {speakerName(s.label)}
+            <Fragment key={s.id}>
+              {before.get(i)?.map((sg) => (
+                <SuggestionLine key={`sg${sg.id}`} s={sg} />
+              ))}
+              <button
+                type="button"
+                onClick={() => toggle(s.id)}
+                aria-pressed={picked.has(s.id)}
+                className={`block w-full rounded-lg px-2.5 text-start leading-relaxed transition-colors hover:bg-white/[0.04] ${first ? "mt-2 pt-1.5 pb-1" : "py-1"} ${picked.has(s.id) ? "bg-emerald-500/[0.12] ring-1 ring-inset ring-emerald-400/30 hover:bg-emerald-500/[0.15]" : ""}`}
+              >
+                {first && (
+                  <span className="mb-0.5 flex items-baseline gap-2">
+                    <span className={`text-[11.5px] font-semibold ${colorOf(s.label)}`}>
+                      {speakerName(s.label)}
+                    </span>
+                    {onRole && (
+                      <SidePicker
+                        role={roles[s.label]}
+                        auto={!!autoRoles[s.label]}
+                        onChange={(r) => onRole(s.label, r)}
+                      />
+                    )}
+                    <span className="text-[10.5px] tabular-nums text-slate-500">{clock(s.at)}</span>
                   </span>
-                  {onRole && (
-                    <SidePicker
-                      role={roles[s.label]}
-                      auto={!!autoRoles[s.label]}
-                      onChange={(r) => onRole(s.label, r)}
-                    />
-                  )}
-                  <span className="text-[10.5px] tabular-nums text-slate-500">{clock(s.at)}</span>
-                </span>
-              )}
-              <span className="block break-words text-slate-200">{s.text}</span>
-            </button>
+                )}
+                <span className="block break-words text-slate-200">{s.text}</span>
+              </button>
+            </Fragment>
           );
         })}
+        {trailing.map((sg) => (
+          <SuggestionLine key={`sg${sg.id}`} s={sg} />
+        ))}
         {partial && (
           <p className="mt-2 px-2.5 py-1 leading-relaxed text-slate-500">
-            <span className={`mb-0.5 block text-[11.5px] font-semibold ${colorOf(partial.label)} opacity-70`}>
+            <span
+              className={`mb-0.5 block text-[11.5px] font-semibold ${colorOf(partial.label)} opacity-70`}
+            >
               {speakerName(partial.label)}
             </span>
             {partial.text}

@@ -269,13 +269,12 @@ test("decide: exactly one call, with the whole state, run decision carries laten
   assert.ok(client.calls[0].state.new_text.length);
 });
 
-test("decide: a failed decision still makes a card", async () => {
+test("decide: a failed decision makes no unprompted card, an explicit one still runs", async () => {
   const out = await d.decide({
     input: input(),
     client: one(Object.assign(new Error("x"), { code: "timeout" })),
   });
-  assert.equal(out.kind, "run");
-  assert.equal(out.trigger, "proactive");
+  assert.equal(out.kind, "wait");
   assert.match(out.reasons[0], /decision_unavailable:timeout/);
   assert.equal(d.fallbackDecision(true, "http").trigger, "explicit");
 });
@@ -289,8 +288,8 @@ test("decide: a failed decision keeps the rules that need no D1 answer", async (
     assert.equal(out.kind, "wait", `status ${status}`);
     assert.ok(out.reasons.includes("key_refused"));
   }
-  // a 5xx is transient: the moment still gets a card
-  assert.equal((await d.decide({ input: input(), client: fail(500) })).kind, "run");
+  // a 5xx is transient, but still no unjudged card
+  assert.equal((await d.decide({ input: input(), client: fail(500) })).kind, "wait");
   // an analysis running: only D1 can tell whether the words replace it, so no second card on top
   const running = await d.decide({
     input: input({ running: [{ id: "j1", topic: "GDP" }] }),
@@ -312,7 +311,7 @@ test("decide: a failed decision keeps the rules that need no D1 answer", async (
     }),
     client: fail(null),
   });
-  assert.equal(own.kind, "run");
+  assert.equal(own.kind, "wait"); // no unjudged card either way
   // an explicit request is never held
   assert.equal(d.fallbackDecision(true, "http", { running: [{}] }, 401).kind, "run");
 });
@@ -376,20 +375,26 @@ test("state is bounded: a long meeting is the last ~20 lines plus the summary", 
 });
 
 // ------------------------------------------------------------ screenshot
-test("screenshot check fails closed on sensitivity, irrelevance and bad answers", () => {
-  const ok = d.interpretScreenshotCheck({ image_relevant: N(0.9), image_sensitive: N(0.05) });
-  assert.equal(ok.attach, true);
-  assert.equal(
-    d.interpretScreenshotCheck({ image_relevant: N(0.9), image_sensitive: N(0.6) }).attach,
-    false
-  );
-  assert.equal(
-    d.interpretScreenshotCheck({ image_relevant: N(0.3), image_sensitive: N(0.0) }).attach,
-    false
-  );
-  assert.equal(d.interpretScreenshotCheck({}).attach, false);
-  const req = d.buildScreenshotCheck(input(), "data:image/jpeg;base64,AAA", CFG);
+test("screen judge fails closed on bad answers and maps sensitivity, relevance and pace", () => {
+  const ok = d.interpretScreenJudge({
+    relevant: N(0.9),
+    sensitive: N(0.05),
+    pace: { type: "choice", choice: "fast" },
+    help: N(0.2),
+  });
+  assert.deepEqual([ok.relevant, ok.sensitive, ok.pace, ok.help], [true, false, "fast", 0.2]);
+  assert.equal(d.interpretScreenJudge({ relevant: N(0.9), sensitive: N(0.6) }).sensitive, true);
+  assert.equal(d.interpretScreenJudge({ relevant: N(0.3), sensitive: N(0) }).relevant, false);
+  assert.equal(d.interpretScreenJudge({ relevant: N(0.9), sensitive: N(0) }).pace, "slow"); // no pace: slow
+  assert.equal(d.interpretScreenJudge({}), null);
+  const req = d.buildScreenJudge(input(), "data:image/jpeg;base64,AAA", CFG, "last look 10s ago");
   assert.deepEqual(req.images, ["data:image/jpeg;base64,AAA"]);
+  assert.equal(req.state.screen, "last look 10s ago");
+  assert.deepEqual(Object.keys(req.questions), ["relevant", "sensitive", "pace", "help"]);
+  const look = d.buildLookCheck(input(), CFG);
+  assert.deepEqual(Object.keys(look.questions), ["look"]);
+  assert.equal(d.interpretLookCheck({ look: N(0.7) }), 0.7);
+  assert.equal(d.interpretLookCheck({}), null);
 });
 
 // ------------------------------------------------------------ client
@@ -507,4 +512,14 @@ test("a real question is never dropped as 'not answerable'; a statement still is
     "gap_questions",
     "it is answered, not turned into questions back"
   );
+});
+
+test("naming the copilot makes what the USER says next an outright request, whatever the model scores", () => {
+  const c = ctx({ userInNew: true, addressed: true, signals: { endpoint: true, sinceLastCardMs: 500 } });
+  const out = run(answers({ act: 0.03, asked_of_assistant: N(0.2) }), c);
+  assert.equal(out.kind, "run");
+  assert.equal(out.trigger, "explicit");
+  // only the USER's own words count
+  const others = ctx({ userInNew: false, addressed: true, signals: { endpoint: true } });
+  assert.equal(run(answers({ act: 0.03, asked_of_assistant: N(0.2) }), others).kind, "wait");
 });

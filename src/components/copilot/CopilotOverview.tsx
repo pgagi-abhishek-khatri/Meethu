@@ -189,19 +189,15 @@ export default function CopilotOverview({
             <div
               className={cn(
                 "flex h-10 w-10 items-center justify-center rounded-xl",
-                s.enabled ? "bg-primary/10 text-primary" : "bg-foreground/5 text-muted-foreground"
+                "bg-primary/10 text-primary"
               )}
             >
               <Sparkles size={18} />
             </div>
             <div className="min-w-0 flex-1 basis-48">
-              <p className="text-sm text-foreground">
-                Meeting copilot is {s.enabled ? "on" : "off"}
-              </p>
+              <p className="text-sm text-foreground">Meeting copilot</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {s.enabled
-                  ? `${PACE[s.quiet]} pace · ${s.autoOpen ? "opens with each meeting" : "open it with the hotkey"}${s.hotkey ? ` (${s.hotkey})` : ""}`
-                  : "Turn it on to get help cards during recorded meetings."}
+                {`${PACE[s.quiet]} pace · ${s.autoOpen ? "opens with each meeting" : "open it with the hotkey"}${s.hotkey ? ` (${s.hotkey})` : ""}`}
               </p>
             </div>
             {windowOpen ? (
@@ -239,11 +235,6 @@ export default function CopilotOverview({
                 <Monitor size={13} className="me-1" /> Open window
               </Button>
             )}
-            <Toggle
-              checked={s.enabled}
-              onChange={(enabled) => update({ enabled })}
-              ariaLabel="Copilot on"
-            />
           </div>
 
           <Block title="Setup">

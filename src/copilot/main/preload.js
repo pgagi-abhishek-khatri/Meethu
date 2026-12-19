@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("copilot", {
     return () => ipcRenderer.removeListener("copilot:event", listener);
   },
   ask: (q) => call("ask", q),
+  help: (o) => call("help", o),
   transcribeAudio: (audioData, mimeType) => call("transcribe-audio", audioData, mimeType),
   pause: () => call("pause", true),
   resume: () => call("resume"),
@@ -25,6 +26,11 @@ contextBridge.exposeInMainWorld("copilot", {
   renameThread: (id, title) => call("thread-rename", id, title),
   closeThread: (id) => call("thread-close", id),
   feedback: (sessionId, jobId, value) => call("feedback", sessionId, jobId, value),
+  // Dev phase: while a suggestion is open the USER's live mic transcript goes to it (shown as "suggestion" events).
+  suggestion: {
+    start: () => call("suggestion-start"),
+    stop: () => call("suggestion-stop"),
+  },
   getSettings: () => call("settings-get"),
   updateSettings: (patch) => call("settings-update", patch),
   projects: {
@@ -50,6 +56,7 @@ contextBridge.exposeInMainWorld("copilot", {
   sessions: {
     list: () => call("sessions-list"),
     get: (id) => call("sessions-get", id),
+    byNote: (noteId) => call("sessions-by-note", noteId),
     remove: (id) => call("sessions-remove", id),
   },
   code: {
@@ -73,5 +80,5 @@ contextBridge.exposeInMainWorld("copilot", {
   openSettings: (section) => call("open-settings", section),
   stopMeeting: () => call("stop-meeting"),
   startMeeting: () => call("start-meeting"),
-  window: (action, value) => call("window", action, value), // expand | mode (orb|peek|full) | opacity | hide | close
+  window: (action, value) => call("window", action, value), // expand | mode (orb|peek|full) | hide | close
 });

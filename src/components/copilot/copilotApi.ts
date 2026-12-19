@@ -10,8 +10,13 @@ export interface CopilotSettings {
   mainModel: string;
   deepModel: string;
   summaryModel: string;
+  queryModel?: string; // writes the project-file search queries
   quiet: "quiet" | "normal" | "chatty";
+  mode?: "ondemand" | "guard" | "live"; // on demand: only when asked; guard: also when someone asks you; live: cards as it goes
+  userNames?: string; // names the others call you, for "asked of you"
+  helpModel?: string;
   web: boolean;
+  screenWatch: boolean;
   instructions: string;
   plan: string;
   startPrompt: string;
@@ -23,8 +28,6 @@ export interface CopilotSettings {
   maxParallel: number;
   hotkey: string;
   hotkeyError?: string;
-  opacity: number;
-  fadeWhenIdle: boolean;
   retentionDays: number;
   meetingMode: string; // id from config/meetingModes.json
   behavior: string; // learned, global guide on how the copilot behaves (editable)
@@ -301,6 +304,7 @@ export interface CopilotBridge {
   onEvent(cb: (e: CopilotEvent) => void): () => void;
   startMeeting?(): Promise<void>;
   stopMeeting?(): Promise<void>;
+  help(opts?: { cover?: boolean; focus?: string }): Promise<boolean>; // the Help button
   ask(q: {
     text: string;
     web?: boolean;
@@ -335,6 +339,10 @@ export interface CopilotBridge {
     jobId: string,
     value: "up" | "down" | "dismissed" | null
   ): Promise<void>;
+  suggestion?: {
+    start(): Promise<{ ok: boolean; id?: number; error?: string }>;
+    stop(): Promise<boolean>;
+  };
   getSettings(): Promise<CopilotSettings>;
   updateSettings(patch: Partial<CopilotSettings> & { apiKey?: string }): Promise<CopilotSettings>;
   deepModelAccess?(): Promise<{ model: string; apiKey: string; baseUrl: string } | null>; // control panel only
@@ -363,10 +371,17 @@ export interface CopilotBridge {
     get(): Promise<MeetingProject>;
     set(id: number | null, remember?: boolean): Promise<MeetingProject>; // remember = teach the calendar rule
   };
+  screenShare?: {
+    // control panel only: the one-time desktop permission to see the screen (Wayland)
+    status(): Promise<{ supported: boolean; ready: boolean }>;
+    setup(): Promise<{ ok: boolean; error?: string }>;
+    forget(): Promise<boolean>;
+  };
   sessions: {
     list(): Promise<PastSession[]>; // the newest 50
     count?(): Promise<number>; // control panel only: how many are saved in all
     get(id: string): Promise<PastSessionDetail | null>;
+    byNote(noteId: number): Promise<PastSessionDetail | null>; // the copilot meeting recorded in a note
     remove(id: string): Promise<void>;
   };
   code?: {
@@ -420,7 +435,6 @@ export interface CopilotBridge {
     action:
       | "expand"
       | "mode"
-      | "opacity"
       | "hide"
       | "close"
       | "open"

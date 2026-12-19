@@ -741,7 +741,7 @@ export default function ShareNoteDialog({
             {!sharingRestrictedByPolicy && (
               <Button
                 size="sm"
-                onClick={() => void handleSyncAndShare()}
+                onClick={() => handleSyncAndShare()}
                 disabled={syncing || !canBeginSharing}
                 className="h-8 px-3 text-xs gap-1.5 justify-self-start"
               >
@@ -795,7 +795,7 @@ export default function ShareNoteDialog({
                   />
                   <Button
                     size="sm"
-                    onClick={() => void handleShareInput()}
+                    onClick={() => handleShareInput()}
                     disabled={loading || submitting || !canInvite || !emailInput.trim()}
                     className="h-8 px-3 text-xs gap-1.5"
                   >
@@ -999,7 +999,7 @@ export default function ShareNoteDialog({
                   size="sm"
                   className="h-8 px-3 text-xs gap-1.5"
                   disabled={loading || !share || !canUseLink || savingVisibility || linkBusy}
-                  onClick={() => void handleLinkButton()}
+                  onClick={() => handleLinkButton()}
                 >
                   {linkBusy ? (
                     <>

@@ -31,8 +31,11 @@ const isSymbol = (w) =>
   /^[A-Za-z]+(?:-[A-Za-z0-9]+){1,}$/.test(w) ||
   /\.[a-z]{1,5}$/.test(w);
 
+// Transcript speaker labels ("OTHER-2 said:", "USER:") are not search words.
+const SPEAKER_LABEL = /\b(?:USER|OTHER(?:-\d+)?|NEARBY(?:-\d+)?)\b(?:\s+(?:already\s+)?said)?\s*:?/g;
+
 function rewriteQuery(raw) {
-  const text = String(raw ?? "");
+  const text = String(raw ?? "").replace(SPEAKER_LABEL, " ");
   const symbols = [];
   const terms = [];
   const seen = new Set();
@@ -50,7 +53,8 @@ function rewriteQuery(raw) {
   );
   const pool = [
     ...quoted,
-    ...(text.replace(/`[^`]*`|"[^"]*"/g, " ").match(/[A-Za-z0-9_./\\-]+/g) ?? []),
+    // A short quote is searched whole (above); a long one is ordinary words, never dropped.
+    ...(text.replace(/`[^`]{2,80}`|"[^"]{2,80}"/g, " ").match(/[A-Za-z0-9_./\\-]+/g) ?? []),
   ];
 
   for (const word of pool) {

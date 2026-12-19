@@ -228,7 +228,7 @@ export default function CalendarConnectionsStep() {
               <Button
                 type="button"
                 disabled={connecting !== null}
-                onClick={() => void connect(provider.id)}
+                onClick={() => connect(provider.id)}
                 className="h-8 shrink-0 gap-1.5 rounded-[38px] px-3 text-xs"
               >
                 {connecting === provider.id && (

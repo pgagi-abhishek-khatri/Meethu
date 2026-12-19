@@ -13,8 +13,13 @@ const {
   getDecisionEnv,
   DEFAULT_DECISION_CONFIG,
   DEFAULT_SETTINGS,
+  buildLookCheck,
+  interpretLookCheck,
+  buildScreenJudge,
+  interpretScreenJudge,
 } = require("../core/decision");
-const { speakerLabel, clip, oneLine } = require("../core/decision/buildState");
+const { createScreenScout } = require("./screenScout");
+const { speakerLabel, clip, oneLine, buildDecisionState } = require("../core/decision/buildState");
 const {
   isDuplicate,
   sameTopic,
@@ -31,6 +36,9 @@ const { createMainModel } = require("./mainCall");
 const { createAnswerRunner } = require("./answerRunner");
 const { validateUserInput } = require("../core/validation/inputValidation");
 const { toUtterances, realQuestion, questionish } = require("../core/transcript/utterances");
+const { isCandidate, mentionsName, questionLike } = require("../core/transcript/addressed");
+const { createLiveLedger } = require("../core/memory/liveLedger");
+const { buildGuardQuestions } = require("../core/decision/questions");
 const { looksUnfinished, isHoldingReply, isCorrection } = require("../core/transcript/turnShape");
 const { echoesCard, claimsToCheck } = require("../core/transcript/echo");
 const { createModeDetector } = require("../core/meetingType/detector");
@@ -100,6 +108,7 @@ function createEngine({
   rag = null, // project search: { hasIndex(), catalog(), prefetch(query), retrieve({query, deep, why, expand}) }
   localCode = null, // offline vectorless local code repos: { hasRepos(), catalog(), search(query) }
   okf = null, // OKF knowledge router: { registry, router }
+  screen = null, // the USER's screen: { enabled(), capture() -> { dataUrl, thumb, cursor }, config? } (main/screenScout.js decides when)
   memory = null, // past meetings: { recall({ query }) -> text }; added only to a question about earlier meetings (core/memory)
   decisionCfg = DEFAULT_DECISION_CONFIG,
   triggerCfg = DEFAULT_TRIGGER_CONFIG,
@@ -113,11 +122,13 @@ function createEngine({
   // a changed setting applies to the next meeting.
   let baseD1 = null;
   let summaryLlm = null;
+  let ledgerLlm = null; // the live notes list (COPILOT_LEDGER_MODEL / ledgerModel; default: the summary model)
   let writer = null;
   let planner = null; // frames the question and picks the files / commits / doc queries (rag/investigator.js)
   let model = null;
   let active = false;
   let deepModelId = null;
+  let helpModelId = null;
   const liveSettings = () => getSettings() ?? {};
   const hasIndex = () => {
     try {
@@ -133,8 +144,16 @@ function createEngine({
       return false;
     }
   };
+  const screenOn = () => {
+    try {
+      return !!screen?.enabled?.();
+    } catch {
+      return false;
+    }
+  };
   const decisionSettings = () => ({
     ...DEFAULT_SETTINGS,
+    screenshot: screenOn(), // D1 may say "something on the USER's screen is essential" only when a screen is being watched
     projectFiles: hasIndex(), // the decider asks "does it need the USER's project documents?" only when there are some
     quiet: liveSettings().quiet || env.COPILOT_QUIET || "normal",
   });
@@ -218,7 +237,14 @@ function createEngine({
               });
               return res;
             } catch (error) {
-              trace({ type: "d1_error", code: error.code, message: error.message, ms: now() - t0 });
+              trace({
+                type: "d1_error",
+                code: error.code,
+                cause: error.cause_code,
+                retried: error.retried,
+                message: error.message,
+                ms: now() - t0,
+              });
               throw error;
             }
           },
@@ -274,6 +300,7 @@ function createEngine({
             trace({
               type: "answer_error",
               code: error.code,
+              cause: error.cause_code,
               message: error.message,
               ms: now() - t0,
             });
@@ -380,6 +407,12 @@ function createEngine({
             model: st.summaryModel || env.COPILOT_SUMMARY_MODEL || DEFAULT_SUMMARY_MODEL,
           })
         : null);
+    const ledgerModel = st.ledgerModel || env.COPILOT_LEDGER_MODEL || "";
+    ledgerLlm =
+      llm ??
+      (dec.apiKey && ledgerModel
+        ? createOpenRouterLlm({ apiKey: dec.apiKey, model: ledgerModel })
+        : summaryLlm);
     writer = wrapWriter(
       queryWriter ??
         (dec.apiKey && env.COPILOT_QUERY_WRITER !== "0"
@@ -393,8 +426,10 @@ function createEngine({
       ...keyEnv,
       COPILOT_AI_MODEL: st.mainModel || env.COPILOT_AI_MODEL || "",
       COPILOT_DEEP_MODEL: st.deepModel || env.COPILOT_DEEP_MODEL || "",
+      COPILOT_HELP_MODEL: st.helpModel || env.COPILOT_HELP_MODEL || "",
     });
     deepModelId = ai.deepModel;
+    helpModelId = ai.helpModel;
     planner =
       investigator ??
       (!mainModel && ai.apiKey && env.COPILOT_PLANNER !== "0" // an injected (test) model never brings a real planner
@@ -622,12 +657,111 @@ function createEngine({
   // "thin": keep the card, but have it say what the files do not cover.
   const FACTUAL = new Set(["quick_answer", "explanation"]);
   function withSufficiency(result, spec, verdict) {
-    if (verdict === "none" && spec.project) return { ...result, caveat: THIN_CAVEAT };
+    // Help is mostly about the call itself: a "not in the files" line on every Help card is noise (r5 eval).
+    if (verdict === "none" && spec.project && spec.deliverable !== "help") return { ...result, caveat: THIN_CAVEAT };
     if (verdict === "thin" && result.passages && FACTUAL.has(spec.deliverable))
       return { ...result, caveat: THIN_CAVEAT };
     return result;
   }
   const threadOf = (s, id) => s.threads.get(id) ?? s.threads.get(MAIN);
+  // "on my screen", "this slide", "what do you see" ... a typed question that is about the screen.
+  const SCREEN_CUE =
+    /\b(screen|screen\s?shots?|slide|figma|design|mockup|page|tab|window|dashboard|chart|graph|ui|ux|button|menu|cursor|see|seeing|showing|shown|look(?:ing)? at|this one|over here)\b/i;
+  // A screenshot for the answer model, with what it needs to read it right: its age, whether the screen is still or
+  // moving, where the pointer is, and whether a newer picture is already on its way.
+  const secs = (ms) => `${Math.max(0, Math.round(ms / 1000))}s`;
+  function screenNote(s, frame, asked = false) {
+    // Asked about the screen but none could be taken (not a private one): say why, not "I can never see screens".
+    const problem = !frame?.dataUrl && asked ? screen?.problem?.() : null;
+    if (problem)
+      return {
+        text: `The user asked about their screen, but no screenshot is available right now: ${problem}. Say that plainly${/allowed/.test(problem) ? " and tell them to allow screen sharing in Copilot settings" : ""}; do not say you can never see screens.`,
+        image: null,
+      };
+    if (!frame?.dataUrl || !s.scout) return { text: "", image: null };
+    const snap = s.scout.snapshot();
+    const t = now();
+    const parts = [`Screenshot taken ${secs(t - frame.seenAt)} ago`];
+    if (snap.mode === "burst") parts.push("the screen is changing quickly, so it may already look different");
+    else if (t - frame.at > 10000) parts.push(`the screen has looked the same for ${secs(t - frame.at)}`);
+    let text = `${parts.join("; ")}.`;
+    if (frame.cursor)
+      text += ` Mouse pointer about ${Math.round(frame.cursor.fx * 100)}% from the left and ${Math.round(frame.cursor.fy * 100)}% from the top.`;
+    if (snap.seq > frame.seq) text += " The screen has changed since; a newer screenshot is still being checked.";
+    return { text, image: frame.dataUrl };
+  }
+  // The scout's D1 calls read the last few lines and what the scout last saw.
+  function scoutInput(s) {
+    const tail = s.transcript.slice(-8);
+    return {
+      meeting: { title: s.title },
+      summary: s.summary.text,
+      transcript: tail,
+      newFromId: tail.at(-3)?.id ?? tail[0]?.id,
+    };
+  }
+  function scoutLine(s) {
+    const snap = s.scout?.snapshot();
+    if (!snap || snap.lastLookAgoMs == null) return "not looked at yet";
+    return `${snap.mode === "idle" ? "not watching" : "watching"}; last look ${secs(snap.lastLookAgoMs)} ago`;
+  }
+  function createScout(s) {
+    return createScreenScout({
+      capture: () => screen.capture(),
+      askLook: async () => {
+        const call = await s.d1.systemOne(buildLookCheck(scoutInput(s), decisionCfg, scoutLine(s)));
+        s.d1Calls++;
+        s.tokens += call.inputTokens ?? 0;
+        return interpretLookCheck(call.answers);
+      },
+      judge: async (frame) => {
+        const call = await s.d1.systemOne(
+          buildScreenJudge(scoutInput(s), frame.dataUrl, decisionCfg, scoutLine(s))
+        );
+        s.d1Calls++;
+        s.tokens += call.inputTokens ?? 0;
+        return interpretScreenJudge(call.answers);
+      },
+      now,
+      setTimer,
+      clearTimer,
+      onEvent: (e) => session === s && emit(e),
+      onHelp: (frame) => offerScreenHelp(s, frame),
+      log: (r) => session === s && trace(r),
+      config: screen.config ?? {},
+    });
+  }
+  // Nobody is talking and the screen shows something the USER clearly needs help with (an error, a stuck form):
+  // one card, rarely. While people talk, cards come from the talk and see the screen there.
+  const HELP_QUIET_MS = 8000;
+  const HELP_GAP_MS = 60000;
+  function offerScreenHelp(s, frame) {
+    const t = now();
+    if (session !== s || s.paused || !s.model || !active) return;
+    if (t - (s.lastFinalAt ?? -Infinity) < HELP_QUIET_MS) return;
+    if (t - (s.lastRunAt ?? -Infinity) < 30000 || t - (s.lastHelpAt ?? -Infinity) < HELP_GAP_MS) return;
+    s.lastHelpAt = t;
+    s.lastRunAt = t;
+    const job = { id: nextJobId(), topic: "On your screen", status: "running", threadId: MAIN, real: true };
+    s.jobs.push(job);
+    s.cards = [
+      ...s.cards,
+      { kind: "explanation", gist: "Help with what is on the screen", shownAt: t, reaction: "none", jobId: job.id, proactive: true, source: "mic" },
+    ].slice(-MAX_CARD_MEMORY);
+    trace({ type: "screen_help", id: job.id, seq: frame.seq });
+    startAnswer(s, job, {
+      deliverable: "explanation",
+      tier: "fast",
+      web: false,
+      proactive: true,
+      gist: "On your screen",
+      focus:
+        "Nobody is speaking. The USER's screen (attached) shows something they likely need help with. Say what it is and what to do next: where to look or click, what to check, fix or search for.",
+      contextSeconds: 60,
+      screenFrame: frame,
+    });
+  }
+
   function startAnswer(s, job, spec) {
     const st = liveSettings();
     const thread = threadOf(s, job.threadId);
@@ -700,14 +834,41 @@ function createEngine({
       }
     };
 
+    // Screen: the newest relevant screenshot rides along while it is recent (the scout keeps it current, in parallel).
+    // A moment about the screen (D1's needs_screenshot, or a typed question pointing at it) asks for a fresh one,
+    // waited for a few seconds at most. Sync when nothing is awaited, so a plain card calls the model at once.
+    let getScreen;
+    if (s.scout) {
+      // A tapped card's focus can be a bare "Can you do that?": the screen word was a line or two earlier.
+      const recent = s.transcript.slice(-4).map((x) => x.text).join(" ");
+      const wantShot =
+        spec.screen || (!spec.proactive && SCREEN_CUE.test(`${spec.focus ?? ""} ${recent}`));
+      if (spec.screenFrame) {
+        const f = spec.screenFrame;
+        getScreen = () => screenNote(s, f);
+      } else if (wantShot) {
+        const p = s.scout.need();
+        // The capture starts now (beside the search) but is read just before the model call; one older than that
+        // grace is replaced by a new look, so the answer never rests on a stale picture.
+        getScreen = () =>
+          p
+            .then((f) => (f && now() - f.seenAt > 2500 ? s.scout.need({ maxAgeMs: 1500 }) : f))
+            .then((f) => screenNote(s, f, true), () => screenNote(s, null, true));
+      } else {
+        const f = s.scout.current();
+        getScreen = () => screenNote(s, f);
+      }
+    }
     const handle = s.runner.run({
       id: job.id,
       ...spec,
+      getScreen,
       attachmentName: spec.attachmentName || job.attachmentName,
       context: {
         meeting: { title: s.title },
         summary: s.summary.text,
         transcript: s.transcript.slice(-MODEL_TRANSCRIPT),
+        ledger: spec.deliverable === "help" ? (s.ledger?.text?.() ?? "") : "",
         contextSeconds: spec.contextSeconds,
         thread: thread.answers.filter((a) => a.id !== spec.of).slice(-3),
         instructions: st.instructions ?? "",
@@ -1200,7 +1361,7 @@ function createEngine({
     s.jobs = [job];
     startAnswer(s, job, {
       deliverable: "recap",
-      tier: "fast",
+      tier: "recap",
       web: false,
       proactive: false,
       label: "Meeting recap",
@@ -1300,6 +1461,247 @@ function createEngine({
     log({ type: "closing", by: byCue ? "cue" : "clock" });
   }
 
+
+  // ---- Help: the user pressed the button (orb click or hotkey). A good model, the newest question put to their
+  // side, and for HELP_FOLLOW_MS the card follows the conversation (updating in place, at most HELP_MAX_UPDATES times).
+  // "Cover me" (HELP_COVER_MS) makes a new card for each question put to the user instead.
+  const HELP_FOLLOW_MS = 60000;
+  const HELP_COVER_MS = 240000;
+  const HELP_LOOKBACK_MS = 90000;
+  const HELP_MAX_UPDATES = 3;
+  const HELP_DEBOUNCE_MS = 2500;
+  const LEDGER_FINISH_WAIT_MS = 2500;
+  const HELP_UPGRADE_MS = 3000; // a second press this soon turns the same card into "cover me"
+  const HELP_COVER_GAP_MS = 20000;
+  // ondemand: only Help | guard: Help + rare interrupts | live: a card for most topics. An engine started without
+  // the setting (tests, replays) keeps the old behaviour.
+  const modeOf = () => {
+    const m = liveSettings().mode;
+    return m === "ondemand" || m === "guard" ? m : "live";
+  };
+  const osFirstName = (() => {
+    try {
+      return require("os").userInfo().username.split(/[._-]/)[0];
+    } catch {
+      return "";
+    }
+  })();
+  const userNames = () => liveSettings().userNames || osFirstName;
+  const lineOf = (g) => `${speakerLabel(g)}: ${g.text}`;
+
+  // What the card is about: the newest question or request from another speaker within 90 s, else the last few lines.
+  // The USER's own words since then ride along, so the card agrees with what they already said.
+  function pickHelpFocus(s, override = "") {
+    if (override) return { focus: String(override).slice(0, 700), asked: true };
+    const t = now();
+    const recent = s.transcript.filter((g) => g.final !== false && !g.noise);
+    const others = recent.filter((g) => g.source !== "mic" && t - g.at <= HELP_LOOKBACK_MS);
+    const asked = [...others].reverse().find((g) => isCandidate(g.text, userNames()));
+    if (asked) {
+      const said = recent
+        .filter((g) => g.id > asked.id && g.source === "mic")
+        .slice(-3)
+        .map((g) => g.text);
+      return {
+        focus:
+          `${speakerLabel(asked)} said: "${asked.text}"` +
+          (said.length ? ` (The USER already said: "${said.join(" ")}")` : ""),
+        asked: true,
+      };
+    }
+    const last = recent.slice(-6);
+    return {
+      focus: last.length
+        ? `Nobody asked a clear question. Latest lines: ${last.map(lineOf).join(" | ")}`
+        : "The meeting has just started: give a short opening line.",
+      asked: false,
+    };
+  }
+
+  function endHelp(s, reason = "ended") {
+    const h = s.help;
+    if (!h) return;
+    clearTimer(h.timer);
+    clearTimer(h.endTimer);
+    s.help = null;
+    trace({ type: "help_end", reason });
+    emit({ type: "help", state: "off" });
+  }
+
+  // Starts (or, with `replaces`, updates in place) a Help card.
+  function launchHelp(s, { replaces = null, override = "", label = "Help" } = {}) {
+    const { focus } = pickHelpFocus(s, override);
+    if (replaces) {
+      const old = s.jobs.find((j) => j.id === replaces);
+      old?.handle?.cancel({ replacedBy: true });
+      s.jobs = s.jobs.filter((j) => j.id !== replaces);
+      s.cards = s.cards.filter((c) => c.jobId !== replaces);
+    }
+    const job = { id: nextJobId(), topic: clip(focus, 70), status: "running", real: true, threadId: MAIN };
+    s.asked.add(norm(focus));
+    capSet(s.asked, MAX_ASKED);
+    s.lastRunAt = now();
+    s.jobs.push(job);
+    s.cards = [
+      ...s.cards,
+      { kind: "quick_answer", gist: clip(focus, 90), shownAt: now(), reaction: "none", jobId: job.id, weak: false },
+    ].slice(-MAX_CARD_MEMORY);
+    trace({ type: "help_start", id: job.id, focus, replaces: replaces ?? undefined, cover: !!s.help?.cover });
+    if (s.help) {
+      s.help.jobId = job.id;
+      s.help.lastSeg = s.nextId;
+      s.help.newLines = 0;
+    }
+    // Not queued behind other cards: the user is waiting.
+    startAnswer(s, job, {
+      deliverable: "help",
+      tier: "help",
+      web: false,
+      project: true,
+      proactive: false,
+      auto: false,
+      focus,
+      label,
+      model: helpModelId || undefined,
+      contextSeconds: 180,
+      ...(replaces ? { replaces } : {}),
+    });
+    return job.id;
+  }
+
+  // A line arrived while Help follows the conversation.
+  function helpFollow(s, seg) {
+    const h = s.help;
+    if (!h) return;
+    if (now() >= h.until) return endHelp(s, "window_over");
+    if (seg.source === "mic") return; // the USER is talking: nothing to update
+    h.newLines++;
+    if (h.cover) {
+      if (!isCandidate(seg.text, userNames()) || now() - h.coverAt < HELP_COVER_GAP_MS) return;
+    } else if (!(realQuestion(seg.text) || h.newLines >= 3) || h.updates >= HELP_MAX_UPDATES) return;
+    clearTimer(h.timer);
+    h.timer = setTimer(() => fireHelp(s), HELP_DEBOUNCE_MS);
+  }
+  function fireHelp(s) {
+    const h = s.help;
+    if (!h || session !== s || now() >= h.until) return;
+    // the USER started answering meanwhile (a mic line of more than 6 words, or mid-speech): leave the card alone
+    const answered = s.transcript.some(
+      (g) => g.id > h.lastSeg && g.source === "mic" && g.text.split(/\s+/).length > 6
+    );
+    if (answered || s.userSpeaking) {
+      trace({ type: "help_update_skipped", why: "user_talking" });
+      return;
+    }
+    if (h.cover) {
+      h.coverAt = now();
+      launchHelp(s);
+    } else {
+      if (h.override) return; // the user asked about one thing: keep that card
+      h.updates++;
+      launchHelp(s, { replaces: h.jobId });
+    }
+  }
+
+
+  // ---- Guard mode: the only unprompted card is an interrupt, when someone puts a question to the USER and nobody has
+  // started answering it, or a high-severity conflict shows up on the notes list. Both inside a budget.
+  const guardCfg = () => ({ ...DEFAULT_DECISION_CONFIG.guard, ...(decisionCfg.guard ?? {}) });
+  function interruptAllowed(s) {
+    const g = guardCfg();
+    const t = now();
+    s.interrupts = (s.interrupts ?? []).filter((x) => t - x < 3600000);
+    const last = s.interrupts.at(-1);
+    return (
+      (last == null || t - last >= g.interruptGapMs) && s.interrupts.length < g.maxInterruptsPerHour
+    );
+  }
+  function interrupt(s, { focus, label = "Asked of you", kind = "help", ref = null }) {
+    s.interrupts = [...(s.interrupts ?? []), now()];
+    const id = launchHelp(s, { override: focus, label });
+    trace({ type: "interrupt", kind, id, ref, focus: clip(focus, 160) });
+    emit({ type: "interrupt", id, kind, ref });
+    return id;
+  }
+  async function runGuard(s, ctx) {
+    const fresh = s.transcript.filter((seg) => seg.id > s.lastDecidedId);
+    if (!fresh.length) return null;
+    s.lastDecidedId = s.transcript[s.transcript.length - 1].id;
+    // No line that could be put to the USER: no decider call at all.
+    const cand = [...fresh]
+      .reverse()
+      .find((g) => g.source !== "mic" && !g.noise && isCandidate(g.text, userNames()));
+    if (!cand) return null;
+    if (s.help) return null; // the USER already pressed Help
+    const g = guardCfg();
+    s.d1Calls++;
+    let answers;
+    try {
+      const res = await s.d1.systemOne({
+        state: buildDecisionState(
+          {
+            meeting: { title: s.title },
+            summary: s.summary.text,
+            transcript: s.transcript,
+            newFromId: cand.id,
+            partial: null,
+          },
+          decisionCfg
+        ),
+        questions: buildGuardQuestions(userNames()),
+      });
+      s.tokens += res.inputTokens ?? 0;
+      answers = res.answers ?? {};
+    } catch (error) {
+      trace({ type: "guard_error", code: error.code, cause: error.cause_code }); // a failed judgement: no card
+      return null;
+    }
+    if (session !== s || modeOf() !== "guard") return null; // the meeting ended or the mode changed meanwhile
+    const p = (k) => Number(answers[k]?.noul ?? answers[k]?.p ?? 0);
+    trace({ type: "guard", seg: cand.id, addressed: p("addressed"), answered: p("answered"), stuck: p("stuck") });
+    if (p("addressed") < g.addressedMin || p("answered") >= g.answeredMax) return null;
+    if (!interruptAllowed(s)) {
+      // Over budget: never dropped silently, it waits on the Notes list.
+      trace({ type: "interrupt_over_budget", seg: cand.id });
+      if (s.ledger?.add({ kind: "ask", text: clip(cand.text, 200), quote: cand.text }))
+        emit({ type: "ledger", items: s.ledger.items() });
+      emit({ type: "interrupt_held", seg: cand.id, text: clip(cand.text, 160) });
+      return null;
+    }
+    // Give the USER a moment to answer; only a question that is still hanging gets a card.
+    clearTimer(s.guardTimer);
+    s.guardTimer = setTimer(() => {
+      if (session !== s || s.help || modeOf() !== "guard") return;
+      const answered = s.transcript.some(
+        (x) => x.id > cand.id && x.source === "mic" && x.text.split(/\s+/).length > 4
+      );
+      if (answered || (s.userSpeaking && s.partials?.mic?.text?.split(/\s+/).length > 3)) {
+        trace({ type: "interrupt_dropped", seg: cand.id, why: "user_answered" });
+        return;
+      }
+      if (!interruptAllowed(s)) return;
+      interrupt(s, { focus: `${speakerLabel(cand)} said: "${cand.text}"`, ref: cand.id });
+    }, Math.max(0, g.waitMs - (now() - (cand.arrivedAt ?? now())))); // the wait counts from the question, not from D1's reply
+    return null;
+  }
+  // Guard: a new high-severity conflict on the Notes list interrupts once.
+  function guardConflicts(s) {
+    if (modeOf() !== "guard" || s.help || !s.runner) return;
+    s.conflictsSeen ??= new Set();
+    for (const c of s.ledger.open()) {
+      if (c.kind !== "conflict" || c.severity !== "high" || s.conflictsSeen.has(c.id)) continue;
+      s.conflictsSeen.add(c.id);
+      if (!interruptAllowed(s)) return;
+      interrupt(s, {
+        focus: `Possible conflict: ${c.text} ("${c.quote}")`,
+        label: "Check this",
+        kind: "conflict",
+        ref: c.id,
+      });
+      return;
+    }
+  }
+
   function startSession() {
     build();
     // Every meeting gets its own trace file, never a continuation of the last one.
@@ -1353,6 +1755,7 @@ function createEngine({
       }),
       modeDetector: createModeDetector({ client: baseD1, now }),
     };
+    s.ledger = createLiveLedger({ llm: ledgerLlm, now, label: speakerLabel });
     s.summary = createRollingSummary({
       llm: summaryLlm,
       label: speakerLabel,
@@ -1360,14 +1763,24 @@ function createEngine({
       now,
     });
     s.scheduler = createScheduler({
-      run: (ctx) => runDecision(s, ctx),
+      run: (ctx) => {
+        const mode = modeOf();
+        if (mode === "live") return runDecision(s, ctx);
+        if (mode === "guard") return runGuard(s, ctx);
+        s.lastDecidedId = s.transcript.at(-1)?.id ?? s.lastDecidedId; // on demand: nothing is judged
+        return null;
+      },
       cfg: triggerCfg,
       now,
       setTimer,
       clearTimer,
+      mustJudge: (seg) => seg.source !== "mic" && mentionsName(seg.text, userNames()), // a bare "Abhishek?" is short, not noise
     });
     s.d1 = d1;
+    // The screen scout: decides on its own, beside the card decider, when the screen is worth a look.
+    s.scout = screenOn() && active && modeOf() === "live" ? createScout(s) : null;
     session = s;
+    s.scout?.start();
     log({ type: "session_start", model: getDecisionEnv(env).model });
     emit({ type: "session", state: "start", active, canAnswer: !!runner });
     emit({ type: "meeting_mode", mode: s.modeDetector.mode, auto: liveSettings().meetingMode === "auto" });
@@ -1708,8 +2121,13 @@ function createEngine({
         const spec = {
           deliverable: decision.deliverable,
           tier: decision.tier,
-          web: webOn() && !["summary", "talking_points"].includes(decision.deliverable),
+          // A card about the screen never searches the web (slow, and the answer is on the screen, not online).
+          web:
+            webOn() &&
+            !decision.needs?.screenshot &&
+            !["summary", "talking_points"].includes(decision.deliverable),
           project: !!decision.needs?.project,
+          screen: !!decision.needs?.screenshot, // D1 says something on the USER's screen is essential: take a fresh screenshot
           pastMeetings: !!decision.needs?.pastMeetings, // D1 says earlier meetings matter (only when that setting is on)
           projectAuto: !decision.needs?.project, // the files are still looked at when something matches closely (no model call)
           proactive: decision.trigger !== "explicit",
@@ -1862,10 +2280,13 @@ function createEngine({
         speaker,
         text: clean,
         at: timestamp ?? now(),
+        arrivedAt: now(), // engine clock (timestamp may be on the audio clock)
         final: true,
       };
       s.transcript.push(seg);
       if (s.transcript.length > MAX_TRANSCRIPT) s.transcript.shift();
+      s.lastFinalAt = now();
+      s.scout?.onTalk(clean);
       s.partials[source] = null;
       if (source === "mic") s.userSpeaking = false;
       else s.systemPartial = null;
@@ -1910,9 +2331,24 @@ function createEngine({
         emit({ type: "summary", text: r.text, stats: s.summary.stats });
         pushStats(s);
       });
+      if (active && !s.paused && s.ledger)
+        s.ledger.noteFinal(s.transcript, {
+          question: source !== "mic" && questionLike(clean),
+          onChange: (list) => {
+            if (session !== s) return;
+            const items = s.ledger.items();
+            const sig = JSON.stringify(items.map((i) => [i.id, i.status]));
+            if (sig === s.ledgerSig) return; // a read that changed nothing sends nothing
+            s.ledgerSig = sig;
+            log({ type: "ledger", open: s.ledger.open().length, total: list.length });
+            emit({ type: "ledger", items });
+            guardConflicts(s);
+          },
+        });
       if (active && liveSettings().meetingMode === "auto") detectMode(s);
       if (active) detectRoles(s);
       if (active) maybeClose(s, clean);
+      helpFollow(s, seg);
       pushStats(s);
     },
     onPartial({ source, text }) {
@@ -2003,6 +2439,41 @@ function createEngine({
       });
       return job.id;
     },
+    // The user pressed Help. Returns false with no key; a second press while "cover me" runs ends it.
+    help({ cover = false, focus = "" } = {}) {
+      const s = session; // Help is about a meeting: with none on, there is nothing to help with
+      if (!s?.runner) return false;
+      if (cover && s.help?.cover) {
+        endHelp(s, "cover_off");
+        return true;
+      }
+      const prev = s.help;
+      if (prev) {
+        clearTimer(prev.timer);
+        clearTimer(prev.endTimer);
+      }
+      // A double press (Help, then "cover me" right after) keeps the card the first press started.
+      const upgrade =
+        cover && prev && !prev.cover && prev.jobId && now() - prev.startedAt < HELP_UPGRADE_MS;
+      const ms = cover ? HELP_COVER_MS : HELP_FOLLOW_MS;
+      s.help = {
+        jobId: upgrade ? prev.jobId : null,
+        startedAt: now(),
+        until: now() + ms,
+        cover: !!cover,
+        override: focus || "", // a card about one chosen thing (a Notes item) is not replaced by follow-ups
+        lastSeg: s.nextId,
+        newLines: 0,
+        updates: 0,
+        coverAt: upgrade ? now() : 0, // the first question after "cover me" is covered at once
+        timer: null,
+        endTimer: setTimer(() => endHelp(s, "window_over"), ms),
+      };
+      emit({ type: "help", state: "on", until: s.help.until, cover: !!cover });
+      // "Cover me" with nothing asked yet only arms itself: the first question after it makes the card.
+      if (!upgrade && (!cover || pickHelpFocus(s, focus).asked)) launchHelp(s, { override: focus });
+      return true;
+    },
     // "Rerun with high effort": ask the same thing again on the deep model (web search and any other tool), as a new card below.
     rerun(id) {
       const s = session;
@@ -2083,6 +2554,7 @@ function createEngine({
     pause() {
       const s = session ?? startSession();
       s.paused = true;
+      s.scout?.pause(true);
       s.partials = {};
       s.systemPartial = null;
       s.userSpeaking = false;
@@ -2095,6 +2567,7 @@ function createEngine({
     resume() {
       const s = session ?? startSession();
       s.paused = false;
+      s.scout?.pause(false);
       trace({ type: "pause", paused: false });
       emit({ type: "pause", paused: false });
       return true;
@@ -2111,7 +2584,14 @@ function createEngine({
       const s = session;
       for (const j of [...s.jobs, ...s.side]) j.handle?.cancel();
       s.queue = [];
+      if (s.help) {
+        clearTimer(s.help.timer);
+        clearTimer(s.help.endTimer);
+        s.help = null;
+      }
+      clearTimer(s.guardTimer);
       session = null;
+      s.scout?.stop();
       endedAt = now();
       clearTimer(partialTimer);
       partialTimer = null;
@@ -2119,9 +2599,29 @@ function createEngine({
       s.scheduler.stop();
       log({ type: "session_end", stats: stats(s) });
       emit({ type: "session", state: "end", stats: stats(s), summary: s.summary.text });
+      s.ledger?.stop();
       const st = liveSettings();
-      if (s.runner && st.endRecap !== false && s.transcript.length >= 6)
-        startRecap(s, st.endPrompt?.trim() || DEFAULT_END);
+      const recap = () => {
+        const open = s.ledger?.open() ?? [];
+        const notes = open.length
+          ? `\n\nBefore you hang up, still open:\n${s.ledger.text()}`
+          : "";
+        if (s.runner && st.endRecap !== false && s.transcript.length >= 6)
+          startRecap(s, (st.endPrompt?.trim() || DEFAULT_END) + notes);
+      };
+      // The recap waits briefly for a last read of the notes, never long: the window may close soon after.
+      if (s.ledger?.items().length && ledgerLlm) {
+        let done = false;
+        const go = () => {
+          if (done) return;
+          done = true;
+          clearTimer(wait);
+          if (session == null) emit({ type: "ledger", items: s.ledger.items() }); // not into a newer meeting
+          recap();
+        };
+        const wait = setTimer(go, LEDGER_FINISH_WAIT_MS);
+        s.ledger.finish(s.transcript).then(go, go);
+      } else recap();
     },
   };
   panel?.onAsk?.((q) => api.ask(q));

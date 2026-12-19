@@ -159,18 +159,24 @@ test("a deferral keeps the text pending and retries without spending a call or l
   assert.equal(scheduler.stats.deferrals, 1);
 });
 
-test("a speaker still talking (partials) is let finish before D1 is asked", async () => {
+test("listening and thinking run in parallel: a finished line is judged while the speaker goes on", async () => {
   const { clock, runs, scheduler } = make();
   scheduler.noteFinal(sys(LONG));
-  // the same voice keeps going: every partial pushes the call back (Soniox sends ~3 partials a second while
-  // someone talks; measured 36 in 11 s)
-  for (let i = 0; i < 20; i++) {
+  // the same voice keeps going (partials ~3 a second): the finished line is not held for them to stop
+  for (let i = 0; i < 4; i++) {
     await clock.advance(300);
     scheduler.notePartial("system");
   }
+  assert.equal(runs.length, 1);
+  assert.equal(scheduler.stats.turnWaits, 0);
+});
+
+test("a line that trails off still waits briefly for the speaker to go on", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("so the changes I expected from the"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.debounceMs + 100);
   assert.equal(runs.length, 0);
-  assert.ok(scheduler.stats.turnWaits > 0);
-  await clock.advance(DEFAULT_TRIGGER_CONFIG.turnGapMs + 100);
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.unfinishedTurnGapMs);
   assert.equal(runs.length, 1);
 });
 
@@ -197,7 +203,7 @@ test("a long monologue is still looked at after maxTurnWaitMs", async () => {
 test("a question is judged within questionTurnGapMs when the speaker stops", async () => {
   const { clock, runs, scheduler } = make();
   scheduler.noteFinal(sys("What is the price for the premium plan?"));
-  await clock.advance(DEFAULT_TRIGGER_CONFIG.questionTurnGapMs);
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.questionDebounceMs + 50);
   assert.equal(runs.length, 1);
   assert.ok(DEFAULT_TRIGGER_CONFIG.questionTurnGapMs <= 200, "a question is asked within 200 ms");
 });

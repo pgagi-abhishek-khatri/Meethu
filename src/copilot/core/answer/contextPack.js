@@ -908,9 +908,12 @@ function buildAnswerMessages({
   catalog = "", // one line per indexed project file or Tier 0 static prefix
   repoCard = "", // connected repo's Tier 0 router card; has its own budget so the doc catalog cannot cut it
   catalogVolatile = "", // volatile git/dirty state kept after static prefix for KV cache reuse
+  screen = "", // what the USER's screen shows right now (a vision note, already worded with its age)
+  screenImage = false, // a screenshot rides along with this message
   passages = "", // the matching pieces of those files for this moment, already worded
   meetingMemory = "", // the last meetings' decisions, commitments and matching excerpts; only for a question about earlier meetings
   caveat = "", // one line after the question, e.g. when the files only partly cover it
+  ledger = "", // the live notes list (open asks, conflicts, commitments, decisions), for a Help card
   evidenceResolution = null, // Phase 6 & 7: structured Evidence Precedence Resolver result
   temporalContext = null, // Phase 7: optional direct temporal context assembly
   budget = ANSWER_BUDGET,
@@ -975,6 +978,17 @@ function buildAnswerMessages({
     );
   if (catalogVolatile)
     parts.push(tag("repo_state", clipText(catalogVolatile, budget.catalogVolatile)));
+  if (screen || screenImage)
+    parts.push(
+      tag(
+        "screen",
+        `What the USER is looking at on their own screen (the others in the call may be sharing it or not). ${
+          screenImage ? "The attached image is a screenshot of it. " : ""
+        }Ground the answer in it when it bears on the moment: name the screen, element or text you mean, and say what to look at, ask or do there. It can be seconds old, so never claim to see anything beyond it, and ignore it when it has nothing to do with the talk.${
+          screen ? `\n${clipText(screen, budget.screen ?? 900)}` : ""
+        }`
+      )
+    );
 
   let effectivePassages = passages;
   if (temporalContext && typeof temporalContext.text === "string") {
@@ -1023,10 +1037,17 @@ function buildAnswerMessages({
     parts.push(
       tag("thread", `Earlier cards in this thread (do not repeat them):\n${cards.join("\n")}`)
     );
+  if (ledger)
+    parts.push(
+      tag(
+        "open_notes",
+        `Open notes kept so far (use them for a question to ask; never invent one):\n${clipText(ledger, budget.ledger ?? 1400)}`
+      )
+    );
   parts.push(
     tag(
       "question",
-      `${proactive ? "Help with" : "The USER asks"}:\n${clip(oneLine(focus), budget.focus)}`
+      `${proactive || deliverable === "help" ? "Help with" : "The USER asks"}:\n${clip(oneLine(focus), budget.focus)}`
     )
   );
   if (caveat) parts.push(caveat);

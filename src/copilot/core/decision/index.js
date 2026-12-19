@@ -4,7 +4,7 @@ const { buildQuestions, KINDS } = require("./questions");
 const { interpret, fallbackDecision } = require("./interpret");
 const { createLiquidClient } = require("./liquidClient");
 const { decide, checkProjectNeed, DEFAULT_SETTINGS } = require("./decide");
-const { buildScreenshotCheck, interpretScreenshotCheck } = require("./screenshotCheck");
+const screen = require("./screenshotCheck");
 
 module.exports = {
   DEFAULT_DECISION_CONFIG,
@@ -18,6 +18,8 @@ module.exports = {
   createLiquidClient,
   decide,
   checkProjectNeed,
-  buildScreenshotCheck,
-  interpretScreenshotCheck,
+  buildLookCheck: screen.buildLookCheck,
+  interpretLookCheck: screen.interpretLookCheck,
+  buildScreenJudge: screen.buildScreenJudge,
+  interpretScreenJudge: screen.interpretScreenJudge,
 };

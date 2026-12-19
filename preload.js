@@ -102,10 +102,16 @@ contextBridge.exposeInMainWorld("copilot", {
     get: () => copilotCall("session-project-get"),
     set: (id, remember) => copilotCall("session-project", id, remember),
   },
+  screenShare: {
+    status: () => copilotCall("screen-share-status"),
+    setup: () => copilotCall("screen-share-setup"),
+    forget: () => copilotCall("screen-share-forget"),
+  },
   sessions: {
     list: () => copilotCall("sessions-list"),
     count: () => copilotCall("sessions-count"),
     get: (id) => copilotCall("sessions-get", id),
+    byNote: (noteId) => copilotCall("sessions-by-note", noteId),
     remove: (id) => copilotCall("sessions-remove", id),
   },
   code: {
@@ -905,7 +911,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     (callback) => (_event, data) => callback(data)
   ),
 
-
   // Assembly AI Streaming
   assemblyAiStreamingWarmup: (options) =>
     ipcRenderer.invoke("assemblyai-streaming-warmup", options),
@@ -1033,6 +1038,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   meetingTranscriptionCancel: () => ipcRenderer.invoke("meeting-transcription-cancel"),
   onMeetingTranscriptionSegment: registerListener(
     "meeting-transcription-segment",
+    (callback) => (_event, data) => callback(data)
+  ),
+  // Dev phase: the copilot's live "record suggestion" (shown in the live note).
+  getCopilotSuggestions: (noteId) => ipcRenderer.invoke("get-copilot-suggestions-for-note", noteId),
+  onCopilotSuggestion: registerListener(
+    "copilot-suggestion",
     (callback) => (_event, data) => callback(data)
   ),
   onMeetingSpeakerIdentified: registerListener(

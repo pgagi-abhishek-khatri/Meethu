@@ -1990,8 +1990,8 @@
         "title": "麦克风"
       },
       "soundEffects": {
-        "dictationSounds": "听写音效",
-        "dictationSoundsDescription": "在录音开始和停止时播放提示音",
+        "dictationSounds": "会议提示音",
+        "dictationSoundsDescription": "会议即将开始、开始和结束时播放轻柔的鸟鸣声。在录制前后立即播放，不会进入转录文本",
         "pauseMedia": "暂停媒体",
         "pauseMediaDescription": "开始听写时自动暂停音乐",
         "title": "音效"
@@ -2158,7 +2158,8 @@
         "restarting": "正在重启...",
         "title": "更新",
         "versionPlaceholder": "—",
-        "whatsNew": "v{{version}} 更新内容"
+        "whatsNew": "v{{version}} 更新内容",
+        "easterEgg": "Meethu 向你问好 🦜"
       },
       "translationHotkey": {
         "title": "翻译快捷键",
@@ -2959,7 +2960,7 @@
       "aiSummary": "AI 摘要",
       "saving": "保存中",
       "transcriptEmptyTitle": "暂无转录",
-      "transcriptEmptyDescription": "开始录音后，所说的一切都会显示在这里。",
+      "transcriptEmptyDescription": "开始录音，Meethu 会捕捉每一个字。",
       "startRecording": "开始录制",
       "startWriting": "开始书写...",
       "staleIndicator": "内容在增强后已更改",
@@ -2997,7 +2998,8 @@
         "taskList": "清单",
         "blockquote": "引用",
         "table": "插入表格"
-      }
+      },
+      "cards": "卡片"
     },
     "participants": {
       "attendee": "位参会者",

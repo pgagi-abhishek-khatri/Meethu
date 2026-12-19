@@ -15,6 +15,15 @@ const DEFAULT_DECISION_CONFIG = {
   recheckAfterMs: 800,
   recheckBarFactor: 0.6, // an unfinished sentence is rechecked if it already scores this share of the bar
   cooldownMs: 2000, // min gap between proactive cards (a question from the others skips it: engine.runDecision)
+  // Guard mode (docs/copilot/FOCUS_PLAN.md Phase 5): an interrupt needs a question put to the USER that nobody
+  // has started answering, and stays inside a budget.
+  guard: {
+    addressedMin: 0.8, // D1: the newest line is for the USER personally
+    answeredMax: 0.4, // D1: the USER (or a teammate) has already started answering
+    waitMs: 6000, // after the question, give the USER this long to answer before a card appears
+    interruptGapMs: 240000, // at least this long between interrupts
+    maxInterruptsPerHour: 6,
+  },
   holdWhileUserSpeaking: true,
   holdMaxMs: 2000, // never hold others' words longer than this while the user speaks (they would starve)
   weakCardBelow: 0.7, // proactive card with less confidence than this ...
@@ -31,7 +40,7 @@ const DEFAULT_DECISION_CONFIG = {
   // the card alone; when a card runs, a second D1 call asks whether the files are needed while the query writer
   // already writes its queries (if not needed, the queries go to the answer model as they are).
   ragTrigger: "single",
-  needThreshold: { web: 0.4, project: 0.5, pastMeetings: 0.5, screenshot: 0.95 },
+  needThreshold: { web: 0.4, project: 0.5, pastMeetings: 0.5, screenshot: 0.6 },
   proactiveRichMin: 0.9, // diagram/document may be produced unasked only above this
   offerMin: 0.5, // between offerMin and proactiveRichMin: show an "offer" button instead
   // Transcript the main model should read per tier / deliverable (0 = whole meeting; summary covers it).

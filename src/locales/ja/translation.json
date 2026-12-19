@@ -1990,8 +1990,8 @@
         "title": "マイク"
       },
       "soundEffects": {
-        "dictationSounds": "ディクテーション音",
-        "dictationSoundsDescription": "録音の開始・停止時に効果音を再生",
+        "dictationSounds": "会議の音",
+        "dictationSoundsDescription": "会議の開始前、開始時、終了時にやさしいさえずりを鳴らします。録音の直前と直後に鳴るので、文字起こしには入りません",
         "pauseMedia": "メディアを一時停止",
         "pauseMediaDescription": "ディクテーション開始時に音楽を自動的に一時停止",
         "title": "サウンドエフェクト"
@@ -2158,7 +2158,8 @@
         "restarting": "再起動中...",
         "title": "アップデート",
         "versionPlaceholder": "—",
-        "whatsNew": "v{{version}} の新機能"
+        "whatsNew": "v{{version}} の新機能",
+        "easterEgg": "Meethuがあいさつしています 🦜"
       },
       "translationHotkey": {
         "title": "翻訳ホットキー",
@@ -2934,7 +2935,7 @@
       "aiSummary": "AI要約",
       "saving": "保存中",
       "transcriptEmptyTitle": "文字起こしはまだありません",
-      "transcriptEmptyDescription": "録音を始めると、話した内容がここに表示されます。",
+      "transcriptEmptyDescription": "録音を始めると、Meethuがすべての言葉を聞き取ります。",
       "startRecording": "録音を開始",
       "startWriting": "書き始める...",
       "table": {
@@ -2964,7 +2965,8 @@
         "taskList": "チェックリスト",
         "blockquote": "引用",
         "table": "表を挿入"
-      }
+      },
+      "cards": "カード"
     },
     "participants": {
       "attendee": "名の参加者",

@@ -4,12 +4,18 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { createEngine } = require("./engine");
+const {
+  captureActiveDisplay,
+  isWaylandSession,
+  requestAccess: requestScreenAccess,
+} = require("../../helpers/screenContextCapture");
+const { createPortalScreenCast } = require("./portalScreenCast");
 const { createSettings } = require("./settings");
 const { openStore } = require("./store");
 const { createCopilotWindow } = require("./window");
 const { readReference } = require("./reference");
 const { startMemProbe } = require("./memProbe");
-const { matchProject, rulesFromEvent } = require("./projectMatch");
+const { matchProject, rulesFromEvent, matchFromTranscript } = require("./projectMatch");
 const { createEmbedClient } = require("../rag/embedClient");
 const { createAnalyzer } = require("../rag/analyzeClient");
 const { createMedia } = require("../rag/media");
@@ -36,6 +42,7 @@ const { getCopilotAiConfig } = require("../config/aiDefaults");
 const { PROJECT_LIMITS, MB, classify: classifyFile, checkSize } = require("../rag/config");
 
 const NOT_REPLAYED = new Set([
+  "screen",
   "partial",
   "stats",
   "defer",
@@ -67,8 +74,10 @@ function createCopilot({
   transcribeAudio = null, // optional host STT callback: (buffer, mimeType) => Promise<{ ok, text, error }>
   onStartMeeting = null, // optional host callback: start a meeting note (the app's manual meeting)
   onStopMeeting = null, // optional host callback: end the live meeting note
+  onSuggestionEvent = null, // optional host callback: a dev-phase suggestion changed (for the note view)
   onMeetingNoteContext = null, // optional host callback: ({ projectName, title }) => files and names the live note
   getMeetingNoteTitle = null, // optional host callback: () => the live meeting note's current title
+  getMeetingNoteId = null, // optional host callback: () => the live meeting note's id, saved on the session
   onOpenReference = null, // optional host callback: ({ fileId, projectId, name, page, snippet }) => void
   onOpenSettings = null, // optional host callback: (section?: string) => void
   engineOptions = {}, // tests
@@ -107,6 +116,7 @@ function createCopilot({
   let calendarEvent = null; // the event this meeting is linked to
   let meetingLive = false; // a window opened after the meeting ended starts blank, not on its cards
   let history = []; // the current meeting's events, replayed when the window (re)loads
+  let lastScreenEvent = null; // only the newest screen state is replayed (one per look would crowd the history)
   let lastStats = null;
   const jobs = new Map(); // job id -> the card as started (its session, thread, focus ...)
   const finishedCards = new Map(); // the last finished cards, so an update can mark the one it replaced
@@ -139,7 +149,7 @@ function createCopilot({
       const s = settings.view();
       // Opens without a key too: the window then shows the transcript and says the key is missing,
       // instead of the meeting going by with no sign of the copilot at all.
-      if (!(s.enabled && s.autoOpen)) return;
+      if (!s.autoOpen) return;
       // A window that fails to open must never break the meeting itself.
       try {
         // Focus moves to the popup: the meeting just started, so the next keystroke or click belongs to it,
@@ -152,7 +162,11 @@ function createCopilot({
     send(e) {
       const started = e.type === "session" && e.state === "start";
       if (e.type === "session") meetingLive = started;
-      if (started) history = [];
+      if (started) {
+        history = [];
+        lastScreenEvent = null;
+      }
+      if (e.type === "screen") lastScreenEvent = e;
       try {
         persist(e);
       } catch (error) {
@@ -161,6 +175,11 @@ function createCopilot({
       if (started) e = { ...e, sessionId };
       if (e.type === "stats") lastStats = e;
       if (!NOT_REPLAYED.has(e.type)) {
+        // The notes list is a whole snapshot each time: a reloaded window needs only the newest one.
+        if (e.type === "ledger") {
+          const i = history.findLastIndex((x) => x.type === "ledger");
+          if (i >= 0) history.splice(i, 1);
+        }
         history.push(e);
         if (history.length > MAX_HISTORY) history.splice(0, history.length - MAX_HISTORY);
       }
@@ -213,8 +232,23 @@ function createCopilot({
   }
   // The meeting carries the same name as its note in the Notes section, never a generic "Live meeting".
   let adoptedTitle = null;
+  // The note is made with the recording; if it was not known at the start, it is picked up with its title.
+  let noteLinked = false;
+  function linkNote() {
+    noteLinked = false;
+    if (!sessionId || typeof getMeetingNoteId !== "function") return;
+    try {
+      const noteId = getMeetingNoteId();
+      if (noteId == null) return;
+      store.setSessionNote(sessionId, noteId);
+      noteLinked = true;
+    } catch (error) {
+      logError("Could not link the meeting to its note", error);
+    }
+  }
   function adoptNoteTitle(given) {
     if (!sessionId) return;
+    if (!noteLinked) linkNote();
     let title = given;
     if (title == null && typeof getMeetingNoteTitle === "function") {
       try {
@@ -244,6 +278,26 @@ function createCopilot({
     if (settings.view().autoProject && calendarEvent && projectId == null)
       projectId = matchProject(calendarEvent, store.projects.rules());
     if (sessionId) store.setSessionProject(sessionId, projectId);
+  }
+  // No project after 90 s and 20 lines: guess one from the talk and offer it (never used until confirmed).
+  let transcriptLines = [];
+  let suggestedProject = false;
+  function maybeSuggestProject() {
+    if (projectId != null || suggestedProject || !sessionId) return;
+    const lines = transcriptLines;
+    if (lines.length < 20) return;
+    const first = lines[0]?.at ?? 0;
+    if (Date.now() - first < 90000) return;
+    suggestedProject = true;
+    const projects = store.projects
+      .list()
+      .map((p) => ({ id: p.id, name: p.name, files: store.projects.files(p.id) }));
+    const hit = matchFromTranscript(lines, projects);
+    if (hit) {
+      const v = { type: "project_suggest", projectId: hit.id, name: hit.name };
+      history.push(v);
+      push(v);
+    }
   }
   // After the window has been told the meeting started (its state resets on that event).
   function announceMeeting() {
@@ -384,20 +438,30 @@ function createCopilot({
     if (first != null) projectId = first;
   }
 
+  let lastHelpPress = 0;
+  let persistSuggestionsFile = () => {};
+  let finishSuggestion = () => {};
+  let lastMicPartial = ""; // the USER's in-flight words, so a suggestion can start on a clean line
+  let suggestion = null; // dev-phase suggestion being recorded (see "record suggestion" below)
   function persist(e) {
     switch (e.type) {
       case "session":
         if (e.state === "start") {
           sessionId = crypto.randomUUID();
           store.startSession(sessionId, "Meeting");
+          linkNote();
           adoptedTitle = null;
           noteTopics = [];
           // The project picked before the meeting (Context tab or the window's dropdown) carries into it.
           projectId = store.projects.activeIds()[0] ?? null;
+          transcriptLines = [];
+          suggestedProject = false;
           calendarEvent = null;
           pickProject();
         } else if (sessionId) {
+          if (suggestion) finishSuggestion(); // the meeting ended mid-suggestion: keep what was said
           store.endSession(sessionId, e.summary);
+          if (store.listSuggestions(sessionId).length) persistSuggestionsFile(sessionId);
           const ended = sessionId;
           meetingMemory
             .record(ended)
@@ -406,6 +470,8 @@ function createCopilot({
         }
         break;
       case "segment":
+        transcriptLines.push({ text: e.text, at: e.at });
+        maybeSuggestProject();
         if (sessionId)
           store.addSegment(sessionId, {
             id: e.id,
@@ -471,6 +537,8 @@ function createCopilot({
         store.saveCard(card.sessionId, {
           ...card,
           ...(e.type === "card_done" ? e : {}),
+          // a failed card keeps why, so the Meetings page can show it
+          ...(e.type === "card_error" ? { timing: { error: e.code, message: e.message } } : {}),
           status,
           createdAt: card.createdAt,
         });
@@ -599,18 +667,9 @@ function createCopilot({
       }
     }
   };
-  // Scope local code repos to the meeting's project (or active projects), falling back to global repos
-  // when no meeting project is pinned so standalone Code tab repos still assist unpinned meetings.
-  const localCodeRepos = () => {
-    const scoped = store.codeRepos.listForProjects(projectIds());
-    // A meeting with a project (pinned or ticked) never borrows unrelated global repos: they fed the planner and the
-    // answer code for another product (an OYaara pricing call got a fund-backend repo card, a code plan and "NEED: deep(F04)").
-    if (projectId != null || projectIds().length) return scoped;
-    const globalRepos = store.codeRepos.list(null);
-    if (!globalRepos.length) return scoped;
-    const seen = new Set(scoped.map((r) => path.resolve(r.path)));
-    return [...scoped, ...globalRepos.filter((r) => !seen.has(path.resolve(r.path)))];
-  };
+  // Code repos are scoped to the meeting's project (or the ticked ones). With no project, none: a meeting never
+  // borrows another product's repo (an OYaara call got "this is an investment fund app" from the only global repo).
+  const localCodeRepos = () => store.codeRepos.listForProjects(projectIds());
   const enrichRepo = (r) => {
     const abs = path.resolve(r.path);
     const activeBranch = fs.existsSync(abs) ? gitLocalAdapter.getCurrentBranch({ cwd: abs }) : null;
@@ -637,12 +696,104 @@ function createCopilot({
   // Meetings recorded before memory existed get their ledger in the background, once.
   meetingMemory.backfill().catch((error) => logError("Could not backfill meeting memory", error));
 
+  // ---- screen: the engine's scout (main/screenScout.js) decides when to look; this only takes the pictures.
+  // Wayland: Electron's capturer cannot see the screen from XWayland, so frames come from the desktop's ScreenCast
+  // portal (asks once, then the saved grant reopens it silently: main/portalScreenCast.js). No fallback: when it is
+  // declined or unavailable, the copilot goes without screen vision.
+  const wayland = isWaylandSession();
+  const screenCast = wayland
+    ? createPortalScreenCast({
+        loadDbus: () => require("@homebridge/dbus-native"),
+        fs,
+        spawn: require("child_process").spawn,
+        tokenFile: path.join(dir, "copilot-screencast.json"),
+        tmpDir: require("os").tmpdir(),
+        onError: (what, error) => logError(`Screen share: ${what}`, error),
+      })
+    : null;
+  // A 64x36 grey copy, so the scout can tell a changed screen from the same one without a model call.
+  const thumbOf = (img) => {
+    const bgra = img.resize({ width: 64, height: 36, quality: "good" }).toBitmap();
+    const grey = new Uint8Array(bgra.length >> 2);
+    for (let i = 0; i < grey.length; i++)
+      grey[i] = (bgra[i * 4] * 29 + bgra[i * 4 + 1] * 150 + bgra[i * 4 + 2] * 77) >> 8;
+    return grey;
+  };
+  let screenProblem = null; // why the last capture failed, for the card's honest "no screenshot" note
+  const captureViaPortal = async () => {
+    let file;
+    try {
+      file = await screenCast.frameFile();
+      screenProblem = null;
+    } catch (error) {
+      screenProblem =
+        error.code === "not_setup" || error.code === "denied"
+          ? "screen sharing is not allowed yet"
+          : "the capture failed";
+      throw error;
+    }
+    try {
+      const img = electron.nativeImage.createFromPath(file);
+      if (img.isEmpty()) return null;
+      const { width, height } = img.getSize();
+      const scale = Math.min(1, 1568 / Math.max(width, height));
+      const small =
+        scale < 1 ? img.resize({ width: Math.round(width * scale), quality: "good" }) : img;
+      return {
+        dataUrl: `data:image/jpeg;base64,${small.toJPEG(70).toString("base64")}`,
+        thumb: thumbOf(small),
+        cursor: null,
+      };
+    } finally {
+      fs.rm(file, { force: true }, () => {});
+    }
+  };
+  let accessAsked = false;
+  const captureScreen = async () => {
+    if (wayland) return captureViaPortal();
+    if (!accessAsked) {
+      accessAsked = true;
+      requestScreenAccess().catch((error) => logError("Screen access request failed", error));
+    }
+    const shot = await captureActiveDisplay();
+    if (!shot) return null;
+    const p = screen.getCursorScreenPoint?.();
+    const b = p ? screen.getDisplayNearestPoint(p)?.bounds : null;
+    const cursor =
+      b && b.width && b.height
+        ? {
+            fx: Math.min(1, Math.max(0, (p.x - b.x) / b.width)),
+            fy: Math.min(1, Math.max(0, (p.y - b.y) / b.height)),
+          }
+        : null;
+    const img = electron.nativeImage.createFromBuffer(Buffer.from(shot.data, "base64"));
+    return {
+      dataUrl: `data:${shot.mediaType};base64,${shot.data}`,
+      thumb: img.isEmpty() ? null : thumbOf(img),
+      cursor,
+    };
+  };
+  const screenApi = {
+    enabled: () => {
+      const st = settings.engine();
+      return (
+        st.screenWatch !== false &&
+        !!st.apiKey &&
+        env.COPILOT_SCREEN !== "0" &&
+        !screenCast?.declined()
+      );
+    },
+    capture: captureScreen,
+    problem: () => screenProblem,
+  };
+
   let localCodeApi = null; // the engine's code lane, also read by query-intelligence
   const engine = createEngine({
     env,
     logDir,
     panel: sink,
     getSettings: () => engineSettings(),
+    screen: screenApi,
     memory: {
       // The meeting on now is left out: it is the one being asked about.
       recall: async ({ query }) =>
@@ -856,10 +1007,13 @@ function createCopilot({
   const handle = (name, fn) => ipcMain.handle(`copilot:${name}`, (_e, ...args) => fn(...args));
   ipcMain.on("copilot:ready", () => {
     if (!meetingLive) {
+      // A window opened between meetings starts blank, with nothing left over from the last one.
       history = [];
       calendarEvent = null;
+      lastStats = null;
     }
     push({ type: "replay", active: true });
+    if (lastScreenEvent) push(lastScreenEvent);
     for (const e of history) push(e);
     // Before any meeting the window still shows (and can change) the project picked for the next one.
     if (!history.some((h) => h.type === "project")) push(projectView());
@@ -867,6 +1021,8 @@ function createCopilot({
     push({ type: "mode", mode: win.mode() });
     push({ type: "replay", active: false });
   });
+  // The Help button (orb click / hotkey): { cover?: boolean, focus?: string }
+  handle("help", (o = {}) => engine.help({ cover: !!o.cover, focus: str(o.focus, 700) }));
   handle("ask", (q = {}) =>
     engine.ask({
       text: str(q.text),
@@ -892,7 +1048,9 @@ function createCopilot({
     return res;
   });
   handle("resume", () => engine.resume());
-  handle("speaker-role", (label, role) => engine.setRole(str(label, 20), role == null ? null : str(role, 10)));
+  handle("speaker-role", (label, role) =>
+    engine.setRole(str(label, 20), role == null ? null : str(role, 10))
+  );
   handle("pause-toggle", () => {
     const next = !engine.isPaused();
     const res = engine.setPaused(next);
@@ -1062,6 +1220,105 @@ function createCopilot({
     engine.noteFeedback(str(jobId, 40), v);
     return store.setFeedback(str(sid, 80), str(jobId, 40), v);
   });
+  // ---- Dev phase: live "record suggestion" ----
+  // Press = a row with the time; while it is open the USER's mic transcript is diverted here (ipcHandlers asks
+  // `routeMicFinal` / `micPartial` first), so those words reach neither the copilot nor the
+  // note transcript. The engine is paused meanwhile. Stop keeps taking finals for a short grace, since the
+  // last words arrive ~1-2 s late. The file merges transcript, cards and suggestions by time.
+  const SUGGESTION_GRACE_MS = 2500;
+  const SUGGESTION_MAX_MS = 3 * 60 * 1000; // the mic is never diverted forever if the window dies
+  // suggestion: { id, sessionId, at, parts, partial, state: "recording" | "saving", wasPaused, timer }
+  const suggestionText = () =>
+    [...suggestion.parts, suggestion.partial].filter(Boolean).join(" ").trim();
+  const emitSuggestion = (state, text) => {
+    const e = { type: "suggestion", id: suggestion.id, at: suggestion.at, state, text };
+    const i = history.findIndex((h) => h.type === "suggestion" && h.id === e.id);
+    if (i >= 0) history[i] = e;
+    else history.push(e);
+    push(e);
+    if (typeof onSuggestionEvent === "function") {
+      try {
+        onSuggestionEvent(e);
+      } catch (error) {
+        logError("Copilot suggestion event failed", error);
+      }
+    }
+  };
+  const writeSuggestionsFile = (sid) => {
+    try {
+      const data = store.getSession(sid);
+      if (!data) return;
+      const items = [
+        ...data.segments.map((x) => ({
+          at: x.at,
+          line: `${x.speaker ?? x.source ?? "?"}: ${x.text}`,
+        })),
+        ...data.cards.map((c) => ({
+          at: c.createdAt,
+          line: `CARD [${c.label ?? ""}] ${c.title ?? ""}: ${String(c.body ?? "").replace(/\n/g, " / ")}${c.feedback ? ` (feedback: ${c.feedback})` : ""}`,
+        })),
+        ...store
+          .listSuggestions(sid)
+          .map((x) => ({ at: x.at, line: `>>> SUGGESTION: ${x.text || "(no text)"}` })),
+      ]
+        .filter((x) => x.at)
+        .sort((x, y) => x.at - y.at);
+      const dirOut = path.join(dir, "copilot-suggestions");
+      fs.mkdirSync(dirOut, { recursive: true });
+      const out = items.map((x) => `[${new Date(x.at).toLocaleTimeString()}] ${x.line}`);
+      fs.writeFileSync(path.join(dirOut, `${sid}.txt`), `Session ${sid}\n\n${out.join("\n")}\n`);
+    } catch (error) {
+      logError("Copilot suggestions file failed", error);
+    }
+  };
+  persistSuggestionsFile = writeSuggestionsFile;
+  finishSuggestion = () => {
+    if (!suggestion) return;
+    clearTimeout(suggestion.timer);
+    suggestion.partial = "";
+    const text = suggestionText();
+    const sid = suggestion.sessionId;
+    store.setSuggestionText(suggestion.id, text);
+    emitSuggestion("saved", text);
+    if (!suggestion.wasPaused) {
+      engine.setPaused(false);
+      push({ type: "pause", paused: false });
+    }
+    suggestion = null;
+    writeSuggestionsFile(sid);
+  };
+  const stopSuggestion = () => {
+    if (!suggestion || suggestion.state !== "recording") return false;
+    suggestion.state = "saving";
+    clearTimeout(suggestion.timer);
+    suggestion.timer = setTimeout(finishSuggestion, SUGGESTION_GRACE_MS);
+    emitSuggestion("saving", suggestionText());
+    return true;
+  };
+  handle("suggestion-start", () => {
+    if (!sessionId) return { ok: false, error: "No meeting is live." };
+    if (suggestion) return { ok: true, id: suggestion.id };
+    const wasPaused = engine.isPaused();
+    suggestion = {
+      id: store.addSuggestion(sessionId),
+      sessionId,
+      at: Date.now(),
+      parts: [],
+      partial: "",
+      carry: lastMicPartial,
+      state: "recording",
+      wasPaused,
+      timer: setTimeout(stopSuggestion, SUGGESTION_MAX_MS),
+    };
+    if (!wasPaused) {
+      engine.setPaused(true);
+      push({ type: "pause", paused: true });
+      push({ type: "level", v: 0 });
+    }
+    emitSuggestion("recording", "");
+    return { ok: true, id: suggestion.id };
+  });
+  handle("suggestion-stop", () => stopSuggestion());
   handle("settings-get", () => withError(settings.view()));
   // The "high effort" model and the copilot's OpenRouter key, for the Notes folder chat that answers across
   // meetings with the same model as "Rerun with high effort". -> { model, apiKey, baseUrl } or null without a key.
@@ -1390,7 +1647,23 @@ function createCopilot({
   });
   handle("sessions-list", () => store.listSessions());
   handle("sessions-count", () => store.countSessions());
+  // Dashboard: give the one-time screen-share permission before any meeting (Wayland only).
+  handle("screen-share-status", () => ({
+    supported: !!screenCast,
+    ready: !!screenCast?.hasGrant(),
+  }));
+  handle("screen-share-setup", () =>
+    screenCast ? screenCast.setup() : { ok: false, error: "Not needed on this system." }
+  );
+  handle("screen-share-forget", () => {
+    screenCast?.forget();
+    return true;
+  });
   handle("sessions-get", (id) => store.getSession(str(id, 80)));
+  handle("sessions-by-note", (noteId) => {
+    const id = Number.isInteger(noteId) ? store.sessionIdForNote(noteId) : null;
+    return id ? store.getSession(id) : null;
+  });
   handle("sessions-remove", (id) => store.deleteSession(str(id, 80)));
 
   handle("code-repos-list", (projectId = null) => {
@@ -1619,7 +1892,6 @@ function createCopilot({
   handle("window", (action, value) => {
     if (action === "expand") win.expand(!!value);
     else if (action === "mode") win.setMode(String(value));
-    else if (action === "opacity") win.setOpacity(value);
     else if (action === "hide") win.hide();
     else if (action === "close") win.close();
     else if (action === "open") win.open({ focus: true, startMode: "full" });
@@ -1672,6 +1944,14 @@ function createCopilot({
     }
     return files.length;
   };
+  // Pre-build the window hidden once the app has settled, so opening it later is instant.
+  setTimeout(() => {
+    try {
+      win.preload?.();
+    } catch (error) {
+      logError("Copilot window preload failed", error);
+    }
+  }, 5000).unref?.();
   setTimeout(() => {
     try {
       resumeIndexing();
@@ -1682,22 +1962,95 @@ function createCopilot({
 
   return {
     // hooks for the meeting pipeline (same shape as the engine)
-    onFinal: (x) => settings.view().enabled && !engine.isPaused() && engine.onFinal(x),
-    onPartial: (x) => settings.view().enabled && !engine.isPaused() && engine.onPartial(x),
+    onFinal: (x) => !engine.isPaused() && engine.onFinal(x),
+    onPartial: (x) => !engine.isPaused() && engine.onPartial(x),
     begin() {
-      if (!settings.view().enabled) return;
       try {
+        screenCast?.reset();
+        screenCast?.prepare();
         engine.begin();
       } catch (error) {
         logError("Copilot failed to begin", error);
       }
     },
     onLevel,
+    // The meeting pipeline offers every mic (the USER's) partial and final here first. Words already in flight
+    // when Suggest was pressed (`carry`) stay in the meeting; only what is said after goes to the suggestion.
+    micPartial(text) {
+      const t = String(text ?? "").trim();
+      if (!suggestion || suggestion.state !== "recording") {
+        lastMicPartial = suggestion ? lastMicPartial : t;
+        return !!suggestion;
+      }
+      if (suggestion.carry) {
+        if (t.startsWith(suggestion.carry))
+          suggestion.partial = t.slice(suggestion.carry.length).trim();
+        else if (suggestion.carry.startsWith(t)) suggestion.partial = "";
+        else {
+          suggestion.carry = "";
+          suggestion.partial = t;
+        }
+      } else suggestion.partial = t;
+      emitSuggestion("recording", suggestionText());
+      return true;
+    },
+    // null = the whole final is meeting text; else { meetingText } is what still belongs to the meeting ("" = none).
+    routeMicFinal(text) {
+      lastMicPartial = "";
+      if (!suggestion) return null;
+      const t = String(text ?? "").trim();
+      let meetingText = "";
+      let mine = t;
+      if (suggestion.carry) {
+        if (t.startsWith(suggestion.carry)) {
+          meetingText = suggestion.carry;
+          mine = t.slice(suggestion.carry.length).trim();
+          suggestion.carry = "";
+        } else if (suggestion.carry.startsWith(t)) {
+          meetingText = t;
+          suggestion.carry = suggestion.carry.slice(t.length).trim();
+          mine = "";
+        } else suggestion.carry = "";
+      }
+      if (mine) {
+        suggestion.parts.push(mine);
+        suggestion.partial = "";
+        emitSuggestion(suggestion.state, suggestionText());
+      }
+      return { meetingText };
+    },
+    suggestionsForNote(noteId) {
+      const sid = Number.isInteger(noteId) ? store.sessionIdForNote(noteId) : null;
+      return sid ? store.listSuggestions(sid).filter((x) => x.text) : [];
+    },
     // The host tells us when the user renames the live meeting's note.
     onNoteTitle: (title) => adoptNoteTitle(title),
-    endSession: () => engine.endSession(),
+    endSession: () => {
+      screenCast?.close();
+      return engine.endSession();
+    },
     // for the hotkey / menus
     toggleWindow: () => win.toggle(),
+    // The hotkey during a meeting is the Help button; two presses within 600 ms are "cover me". Outside a meeting
+    // it shows / hides the window as before. Returns what it did.
+    pressHelp() {
+      if (!meetingLive) {
+        win.toggle();
+        return "toggle";
+      }
+      const t = Date.now();
+      const cover = t - lastHelpPress < 600;
+      lastHelpPress = t;
+      if (!engine.help({ cover })) {
+        win.toggle();
+        return "toggle";
+      }
+      if (win.isOpen()) win.setMode("peek");
+      else win.open({ focus: false, startMode: "peek" });
+      return cover ? "cover" : "help";
+    },
+    // A meeting start was requested: show the window now, not after the audio pipeline is up (begin()).
+    openForMeeting: () => sink.open(),
     setHotkeyRegistrar(fn) {
       registrar = fn;
       void bindHotkey(settings.view().hotkey);
@@ -1711,6 +2064,7 @@ function createCopilot({
     close() {
       probe.stop();
       engine.endSession();
+      screenCast?.close();
       store.close();
     },
   };

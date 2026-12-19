@@ -38,7 +38,7 @@ function fakeMain() {
   return fn;
 }
 
-function setup({ events = [], env = { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" } } = {}) {
+function setup({ events = [], env = { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" } } = {}) {
   const handlers = new Map();
   const listeners = new Map();
   const sent = [];
@@ -223,6 +223,7 @@ test("picking a project by hand is remembered as a calendar rule", sqlite, async
   };
   const { copilot, invoke } = setup({ events: [event] });
   const pid = await invoke("project-create", "Board");
+  await invoke("project-active", pid, false); // not ticked, so nothing carries it into the meeting
   copilot.begin();
   assert.equal((await invoke("session-project-get")).projectId, null);
   const v = await invoke("session-project", pid, true);
@@ -232,6 +233,27 @@ test("picking a project by hand is remembered as a calendar rule", sqlite, async
     ["Board call"]
   );
   assert.equal((await invoke("session-project", null, false)).projectId, null);
+});
+
+test("a suggestion starts on a clean line: words said before Suggest stay in the meeting", sqlite, async () => {
+  const { copilot, invoke } = setup();
+  copilot.begin();
+  copilot.micPartial("we should talk about pricing"); // in flight when Suggest is pressed
+  const started = await invoke("suggestion-start");
+  assert.equal(started.ok, true);
+  assert.equal(copilot.micPartial("we should talk about pricing the card should show"), true);
+  assert.deepEqual(copilot.routeMicFinal("we should talk about pricing the card should show"), {
+    meetingText: "we should talk about pricing",
+  });
+  await invoke("suggestion-stop");
+  await new Promise((r) => setTimeout(r, 2700));
+  assert.deepEqual(
+    copilot.suggestionsForNote(1),
+    [] // no note linked in this fake: the saved row is read through the store instead
+  );
+  const sid = copilot.store.listSessions()[0].id;
+  assert.equal(copilot.store.listSuggestions(sid)[0].text, "the card should show");
+  assert.equal(copilot.routeMicFinal("next meeting line"), null); // closed: everything is the meeting's again
 });
 
 test("window mode requests reach the window", sqlite, async () => {

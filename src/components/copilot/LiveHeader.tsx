@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Pause, Play, Plus, X } from "../icons";
+import MeethuMark from "../ui/MeethuMark";
+import { SuggestionButton } from "./SuggestionButton";
 import type { CopilotState, Skipped } from "./copilotState";
 
 // The AI account refuses every call: say so plainly and point at the fix.
@@ -51,6 +53,8 @@ export function LiveStrip({
   onEnd?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // The echo rings once each time a card finishes.
+  const doneCards = state.cards.filter((c) => c.status === "done").length;
   if (state.phase !== "live") return null;
   const last = state.partial ?? state.segments.at(-1);
   const who = last?.text ? `${speakerName(last.label)}: ` : "";
@@ -65,22 +69,13 @@ export function LiveStrip({
           disabled={!state.summary}
           className="flex min-w-0 flex-1 items-center gap-2 text-start disabled:cursor-default"
         >
-          {isPaused ? (
-            <Pause className="h-3 w-3 shrink-0 text-slate-400" />
-          ) : (
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span
-                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-50 ${
-                  state.busy ? "bg-sky-400" : "bg-emerald-400"
-                }`}
-              />
-              <span
-                className={`relative inline-flex h-2 w-2 rounded-full ${
-                  state.busy ? "bg-sky-400" : "bg-emerald-400"
-                }`}
-              />
-            </span>
-          )}
+          <MeethuMark
+            size={15}
+            enter
+            pulse={doneCards}
+            state={isPaused ? "paused" : state.busy ? "think" : "listen"}
+            className={`shrink-0 ${isPaused ? "text-slate-400" : state.busy ? "text-sky-300/90" : "text-emerald-300/90"}`}
+          />
           <span
             className={`shrink-0 font-medium ${isPaused ? "text-slate-300" : "text-slate-200"}`}
           >
@@ -121,6 +116,7 @@ export function LiveStrip({
               )}
             </button>
           )}
+          <SuggestionButton suggestions={state.suggestions} />
           {onEnd && (
             <button
               type="button"
@@ -143,6 +139,27 @@ export function LiveStrip({
           )}
         </div>
       </div>
+      {state.screen.status !== "off" && (
+        <p
+          className="truncate px-3 pb-1 text-[10px] leading-snug text-slate-500"
+          title="The copilot looks at your screen only when the meeting points at it"
+        >
+          <span
+            className={`font-medium ${state.screen.status === "unavailable" ? "text-amber-300/80" : "text-slate-400"}`}
+          >
+            Screen
+          </span>{" "}
+          {state.screen.status === "unavailable"
+            ? "capture unavailable (allow screenshots for this app in your system prompt or privacy settings)"
+            : state.screen.sensitive
+              ? "private content, not used"
+              : state.screen.mode === "burst"
+                ? "following along"
+                : state.screen.mode === "watch"
+                  ? "watching what is shown"
+                  : "looks when the talk points at it"}
+        </p>
+      )}
       {typeLabel && (
         <p
           className="px-3 pb-1 text-[10px] leading-none text-slate-600"
@@ -191,7 +208,9 @@ export function SkippedBox({
             {items.length}
           </span>
           Skipped for now{" "}
-          <span className="font-medium normal-case tracking-normal text-amber-200/50">· tap to ask</span>
+          <span className="font-medium normal-case tracking-normal text-amber-200/50">
+            · tap to ask
+          </span>
         </span>
         <div className="flex items-center gap-2">
           {onDismissAll && items.length > 0 && (
@@ -216,7 +235,9 @@ export function SkippedBox({
           )}
         </div>
       </div>
-      <ul className={`overflow-y-auto pb-1 ${open ? "max-h-56 divide-y divide-amber-200/[0.07]" : "max-h-40"}`}>
+      <ul
+        className={`overflow-y-auto pb-1 ${open ? "max-h-56 divide-y divide-amber-200/[0.07]" : "max-h-40"}`}
+      >
         {shown.map((i) => (
           <li
             key={i.id}

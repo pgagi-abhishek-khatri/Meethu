@@ -1,5 +1,5 @@
-// Thin client for a D1 System One endpoint (OpenRouter or Liquid direct). No retries: a late decision is
-// worth less than none, and the caller fails quiet. The key never leaves main.
+// Thin client for a D1 System One endpoint (OpenRouter or Liquid direct). One quick retry on a network drop only
+// (a late decision is worth less than none), and the caller fails quiet. The key never leaves main.
 const ERROR = {
   NO_KEY: "no_key",
   TIMEOUT: "timeout",
@@ -8,11 +8,41 @@ const ERROR = {
   BAD_BODY: "bad_body",
 };
 
+// The low-level reason behind "fetch failed" (ETIMEDOUT, UND_ERR_CONNECT_TIMEOUT, ECONNRESET...). An
+// AggregateError cause (dual-stack connect) lists the code of every address tried.
+function causeOf(error) {
+  const c = error?.cause;
+  if (!c) return undefined;
+  const codes = Array.isArray(c.errors) ? c.errors.map((e) => e?.code).filter(Boolean) : [];
+  return codes.length ? `${c.code ?? c.name}[${codes.join(",")}]` : (c.code ?? c.name);
+}
+
+// One quick retry on a network failure when enough of the time budget is left (a dropped first connect).
+const RETRY_AFTER_MS = 150;
+const RETRY_MIN_LEFT_MS = 600;
+
 function createLiquidClient({ apiKey, url, model, timeoutMs, fetchImpl = fetch }) {
-  async function systemOne({ state, questions, images, signal }) {
+  async function systemOne(req) {
+    const started = performance.now();
+    try {
+      return await attempt(req, timeoutMs);
+    } catch (error) {
+      if (error.code !== ERROR.NETWORK || req.signal?.aborted) throw error;
+      const left = timeoutMs - (performance.now() - started) - RETRY_AFTER_MS;
+      if (left < RETRY_MIN_LEFT_MS) throw error;
+      await new Promise((r) => setTimeout(r, RETRY_AFTER_MS));
+      try {
+        return await attempt(req, left);
+      } catch (second) {
+        second.retried = true;
+        throw second;
+      }
+    }
+  }
+  async function attempt({ state, questions, images, signal }, budgetMs) {
     if (!apiKey) throw Object.assign(new Error("No decision API key"), { code: ERROR.NO_KEY });
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), budgetMs);
     signal?.addEventListener("abort", () => controller.abort(), { once: true });
     const started = performance.now();
     try {
@@ -49,6 +79,7 @@ function createLiquidClient({ apiKey, url, model, timeoutMs, fetchImpl = fetch }
       if (error.code) throw error;
       throw Object.assign(error, {
         code: controller.signal.aborted ? ERROR.TIMEOUT : ERROR.NETWORK,
+        cause_code: causeOf(error),
       });
     } finally {
       clearTimeout(timer);
@@ -57,4 +88,4 @@ function createLiquidClient({ apiKey, url, model, timeoutMs, fetchImpl = fetch }
   return { systemOne };
 }
 
-module.exports = { createLiquidClient, ERROR };
+module.exports = { createLiquidClient, causeOf, ERROR };

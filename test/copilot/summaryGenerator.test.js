@@ -405,7 +405,8 @@ export function processRefund(chargeId: string, amount: number) {
 
   try {
     const invoke = (n, ...a) => handlers.get(`copilot:${n}`)({}, ...a);
-    assert.equal((await invoke("code-repo-pick")).ok, true);
+    const pid = await invoke("project-create", "Payments"); // repos belong to a project
+    assert.equal((await invoke("code-repo-pick", pid)).ok, true);
 
     const bundleRes = await invoke("code-summary-bundle", repo);
     assert.equal(bundleRes.ok, true);
@@ -421,12 +422,15 @@ export function processRefund(chargeId: string, amount: number) {
     const jobId = await invoke("ask", { text: "what are the refund rules in payments?" });
     assert.ok(jobId);
     await new Promise((r) => setTimeout(r, 100));
-    assert.match(calls[0], /## Vocabulary/);
-    assert.match(calls[0], /ERR_INVALID_REFUND_AMOUNT/);
+    // one ask may make several model calls (a lookup plan, then the answer): check them all
+    const fast = calls.splice(0).join("\n");
+    assert.match(fast, /## Vocabulary/);
+    assert.match(fast, /ERR_INVALID_REFUND_AMOUNT/);
 
     await invoke("rerun", jobId);
     await new Promise((r) => setTimeout(r, 100));
-    assert.match(calls[1], /Deep Bounded File Slices/);
+    // the high-effort rerun reads the code again (the old "Deep Bounded File Slices" section is gone since 2dd2c9fdd)
+    assert.match(calls.splice(0).join("\n"), /ERR_INVALID_REFUND_AMOUNT/);
   } finally {
     copilot.close();
   }

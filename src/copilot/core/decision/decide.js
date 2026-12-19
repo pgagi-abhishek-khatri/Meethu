@@ -23,14 +23,24 @@ async function decide({ input: given, client, cfg = DEFAULT_DECISION_CONFIG }) {
     ? { ...given, projectFiles: [], settings: { ...given.settings, projectFiles: false } }
     : given;
   const settings = { ...DEFAULT_SETTINGS, ...input.settings };
+  const lines = input.transcript ?? [];
+  // The USER names the copilot ("To you, Copilot, …") in the new words or the two lines before: what they say
+  // now is addressed to it, however the decision model scores it.
+  const userInNew = lines.some((s) => s.id >= input.newFromId && s.source === "mic");
+  const addressed =
+    userInNew &&
+    lines.some(
+      (s) => s.source === "mic" && s.id >= input.newFromId - 2 && /\bco-?pilot\b/i.test(s.text ?? "")
+    );
   const ctx = {
+    addressed,
     settings,
     running: input.running ?? [],
     updatable: input.updatable ?? [], // cards shown a moment ago that a continuation may redo
     // running analyses that may be redone (a cut-off question or a correction); absent = every running one
     replaceable: input.replaceable ?? null,
     signals: input.signals ?? {},
-    userInNew: (input.transcript ?? []).some((s) => s.id >= input.newFromId && s.source === "mic"),
+    userInNew,
     hasCards: !!input.recentCards?.length || !!input.updatable?.length,
     // A real question or a spoken suggestion ("testing should be considered") in the new words ("what is a good plan to build that?"): never dropped as "not answerable"
     // because no short fact answers it; the lookup and the answer give it the depth it needs.

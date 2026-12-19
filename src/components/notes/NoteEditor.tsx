@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ShieldCheck,
   Users,
+  Trash2,
 } from "../icons";
 import ShareNoteDialog, { type NoteExportOption } from "./ShareNoteDialog";
 import { reconcileLocalShareState } from "./shareNoteRules";
@@ -43,6 +44,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { RichTextEditor } from "../ui/RichTextEditor";
 import type { Editor } from "@tiptap/react";
 import { MeetingTranscriptChat, SelectionBar } from "./MeetingTranscriptChat";
+import { SessionBody } from "../copilot/CopilotMeetings";
+import type { PastSessionDetail } from "../copilot/copilotApi";
 import {
   useMeetingRecordingStore,
   type TranscriptSegment,
@@ -61,7 +64,6 @@ import {
   SPLIT_BUTTON_GROUP_CLASS,
   SPLIT_BUTTON_SEGMENT_CLASS,
 } from "../ui/splitButton";
-import type { CalendarEvent } from "../../types/calendar";
 import type { NoteItem, FolderItem, ActionItem, ActionKind } from "../../types/electron";
 import type { ActionProcessingState } from "../../hooks/useActionProcessing";
 import type { NoteActionProgress } from "../../stores/actionProcessingStore";
@@ -74,10 +76,7 @@ import transcriptsEmptyDark from "../../assets/empty-states/notes-transcripts-da
 import { Button } from "../ui/button";
 import EmbeddedChat, { type EmbeddedChatMode } from "./EmbeddedChat";
 import { useEmbeddedChat } from "../../hooks/useEmbeddedChat";
-import ActionChips from "./ActionChips";
-import ActionPicker from "./ActionPicker";
 import { getActionIcon } from "./actionIcons";
-import TemplatePicker from "./TemplatePicker";
 import {
   getActionCta,
   getActionDescription,
@@ -88,7 +87,7 @@ import {
 } from "../../stores/actionStore";
 import { compileChatActionPrompt } from "../../helpers/templatePrompts";
 import type { SlashCommand } from "../chat/slashCommands";
-import { formatNoteDate, formatRelativeTime, formatShortDate } from "../../utils/dateFormatting";
+import { formatRelativeTime } from "../../utils/dateFormatting";
 import { collectKnownPeople, type MeetingIdentity } from "../../utils/llmTranscript";
 import { noteChatTranscript } from "../../utils/transcriptEvidence";
 import { parseTranscriptSegments } from "../../utils/parseTranscriptSegments";
@@ -97,7 +96,6 @@ import {
   lockTranscriptSpeaker,
   serializeTranscriptSegments,
 } from "../../utils/transcriptSpeakerState";
-import NoteParticipants from "./NoteParticipants";
 import { parseNoteParticipants } from "../../utils/noteAttendees";
 import { observeFloatingChatLayout } from "./floatingChatLayout";
 import {
@@ -131,7 +129,7 @@ export interface Enhancement {
   onChange: (sourceNoteId: number, content: string) => void;
 }
 
-type MeetingViewMode = "raw" | "transcript" | "enhanced";
+type MeetingViewMode = "raw" | "transcript" | "enhanced" | "cards";
 
 type SpeakerProfileOption = { id?: number; display_name: string; email: string | null };
 
@@ -214,6 +212,7 @@ interface NoteEditorProps {
   onStartRecording: () => void;
   onStopRecording: () => void;
   onExportNote?: (format: "md" | "txt") => void;
+  onDelete?: () => void;
   onExportTranscript?: (format: "txt" | "srt" | "json" | "md") => void;
   enhancement?: Enhancement;
   /** Runs a template, or an action that edits the summary, on this note. */
@@ -231,8 +230,6 @@ interface NoteEditorProps {
   onSetSessionDiarizationEnabled?: (enabled: boolean) => void;
   onSetSessionExpectedCount?: (count: number) => void;
   folderName?: string | null;
-  /** The linked event's stored row; undefined while it is being looked up. */
-  linkedEvent?: CalendarEvent | null;
   folders?: FolderItem[];
   onMoveToFolder?: (noteId: number, folderId: number) => void;
   onCreateFolderAndMove?: (noteId: number, folderName: string) => void;
@@ -253,6 +250,7 @@ export default function NoteEditor({
   onStartRecording,
   onStopRecording,
   onExportNote,
+  onDelete,
   onExportTranscript,
   enhancement,
   onRunNoteAction,
@@ -269,7 +267,6 @@ export default function NoteEditor({
   onSetSessionDiarizationEnabled,
   onSetSessionExpectedCount,
   folderName,
-  linkedEvent,
   folders,
   onMoveToFolder,
   onCreateFolderAndMove,
@@ -290,8 +287,25 @@ export default function NoteEditor({
   const [selectedViewMode, setSelectedViewMode] = useState<MeetingViewMode>(defaultViewMode);
   // Stored as chosen, clamped on read: AI Summary is the only tab that can stop
   // rendering, and a tab that no longer renders can never be the current one.
+  // The Live Meeting Copilot's cards and transcript for this note, when it listened to the meeting.
+  const [copilotSession, setCopilotSession] = useState<PastSessionDetail | null>(null);
+  useEffect(() => {
+    if (isRecording) return;
+    let current = true;
+    setCopilotSession(null);
+    window.copilot?.sessions.byNote?.(note.id).then(
+      (r) => current && setCopilotSession(r && r.cards.length + r.segments.length ? r : null),
+      () => {}
+    );
+    return () => {
+      current = false;
+    };
+  }, [note.id, isRecording]);
   const viewMode: MeetingViewMode =
-    selectedViewMode === "enhanced" && !enhancement ? "raw" : selectedViewMode;
+    (selectedViewMode === "enhanced" && !enhancement) ||
+    (selectedViewMode === "cards" && !copilotSession)
+      ? "raw"
+      : selectedViewMode;
   const [chatMode, setChatMode] = useState<EmbeddedChatMode>("hidden");
   const [chatDraft, setChatDraft] = useState("");
   const closeChat = useCallback(() => {
@@ -927,34 +941,13 @@ export default function NoteEditor({
     },
     [chatMode, closeChat, handleChatAction, onRunNoteAction]
   );
-  const offersActions =
-    !isRecording &&
-    canEditNote &&
-    !(viewMode === "transcript" && !hasMeetingTranscript && !hasChatSegments);
+  // Meethu has no user-facing templates or actions: the summary uses the default template.
+  const offersActions = false;
   // A summary action waits for a run already writing the summary; a chat action
   // for the reply the chat is still writing.
   const canRunAction = (action: ActionItem) =>
     hasNoteMaterial &&
     (action.output === "summary" ? !isActionRunning : embeddedChat.agentState === "idle");
-  const actionCommands: SlashCommand[] | undefined = offersActions
-    ? noteActions.map((action) => ({
-        id: action.client_id,
-        label: getActionName(action, t),
-        icon: getActionIcon(action),
-        hint: t(
-          action.output === "summary" ? "notes.actions.output.summary" : "notes.actions.output.chat"
-        ),
-        description: getActionDescription(action, t),
-        disabled: !canRunAction(action),
-        run: () => runAction(action),
-      }))
-    : undefined;
-  const chipProps = {
-    actions: noteActions,
-    canRun: canRunAction,
-    onRunAction: runAction,
-    onManageActions: () => onManageActions?.("action"),
-  };
 
   const handleChatInputFocus = useCallback(() => {
     if (chatMode === "hidden") {
@@ -1008,9 +1001,6 @@ export default function NoteEditor({
     }
   }, [conflict, note.id, note.client_note_id, onFlushPendingSaves]);
 
-  const noteDate = formatNoteDate(note.created_at, locale);
-  const shortDate = formatShortDate(note.created_at, locale);
-
   const openShare = useCallback((intent: "open" | "copy-link") => {
     setShareIntent(intent);
     setShareDialogOpen(true);
@@ -1050,17 +1040,6 @@ export default function NoteEditor({
             aria-label={t("notes.editor.noteTitle")}
           />
           <div className="mt-3 flex flex-wrap items-center gap-2 [&>*]:max-w-full">
-            <NoteParticipants
-              noteId={note.id}
-              participants={parsedParticipants}
-              dateLabel={shortDate || undefined}
-              dateTitle={noteDate}
-              noteCreatedAt={note.created_at}
-              linkedEventId={note.calendar_event_id || null}
-              linkedEvent={linkedEvent}
-              canEdit={canEditNote}
-              ownedByUser={ownedByUser}
-            />
             {isTeamNote && space && (
               <>
                 <button
@@ -1263,6 +1242,22 @@ export default function NoteEditor({
                   <AlignLeft size={12} />
                   {t("notes.editor.notes")}
                 </button>
+                {copilotSession && (
+                  <button
+                    data-segment-button
+                    data-segment-value="cards"
+                    onClick={() => setSelectedViewMode("cards")}
+                    className={cn(
+                      SEGMENT_BUTTON_CLASS,
+                      viewMode === "cards"
+                        ? "text-foreground"
+                        : "text-foreground/60 hover:text-foreground/80"
+                    )}
+                  >
+                    <Sparkles size={12} />
+                    {t("notes.editor.cards")}
+                  </button>
+                )}
                 {enhancement && (
                   <div
                     ref={summaryTabRef}
@@ -1288,29 +1283,22 @@ export default function NoteEditor({
                         />
                       )}
                     </button>
-                    {canRunTemplate && noteTemplate && (
-                      <TemplatePicker
-                        templates={templates}
-                        current={noteTemplate}
-                        onRun={(template) => onRunNoteAction?.(template)}
-                        onManage={() => onManageActions?.("template")}
-                        disabled={isActionRunning}
-                        alignTo={summaryTabRef}
-                      >
-                        <button
-                          type="button"
-                          aria-label={t("notes.templates.select")}
-                          className={cn(SEGMENT_BUTTON_CLASS, "ps-1 pe-2")}
-                        >
-                          <ChevronDown size={12} />
-                        </button>
-                      </TemplatePicker>
-                    )}
                   </div>
                 )}
               </div>
             </div>
             <div className="flex w-full shrink-0 flex-wrap items-center gap-2 @[650px]/note-editor:w-auto">
+              {onDelete && canEditNote && !isRecording && (
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  title="Delete meeting"
+                  aria-label="Delete meeting"
+                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-foreground/50 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/40"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
               {canEditNote && (
                 <NoteRecordControl
                   isRecording={isRecording}
@@ -1387,6 +1375,7 @@ export default function NoteEditor({
             {viewMode === "transcript" && (hasChatSegments || isRecording) ? (
               isRecording ? (
                 <LiveMeetingTranscriptChat
+                  noteId={note.id}
                   contentClassName={PAGE_CONTENT_WIDTH_CLASS}
                   speakerMappings={speakerMappings}
                   speakerProfiles={speakerProfiles}
@@ -1404,6 +1393,7 @@ export default function NoteEditor({
                 />
               ) : (
                 <MeetingTranscriptChat
+                  noteId={note.id}
                   contentClassName={PAGE_CONTENT_WIDTH_CLASS}
                   segments={displaySegments}
                   speakerMappings={speakerMappings}
@@ -1455,6 +1445,10 @@ export default function NoteEditor({
                     {t("notes.editor.startRecording")}
                   </Button>
                 )}
+              </div>
+            ) : viewMode === "cards" && copilotSession ? (
+              <div className={cn(PAGE_CONTENT_WIDTH_CLASS, "px-4 pb-24 pt-4")}>
+                <SessionBody d={copilotSession} tab="cards" />
               </div>
             ) : viewMode === "enhanced" && enhancement ? (
               <RichTextEditor
@@ -1513,19 +1507,6 @@ export default function NoteEditor({
             onClickOutside={closeChat}
             chatOpen={chatMode === "floating"}
             floatingPanelRef={floatingChatPanelRef}
-            actionPicker={
-              offersActions &&
-              noteActions.length > 0 && (
-                <ActionPicker
-                  actions={noteActions}
-                  canRun={canRunAction}
-                  onRunAction={runAction}
-                  onManageActions={() => onManageActions?.("action")}
-                />
-              )
-            }
-            actionChips={offersActions && <ActionChips {...chipProps} />}
-            slashCommands={actionCommands}
             footnote={
               viewMode === "transcript" &&
               (hasChatSegments || isRecording) && (
@@ -1552,8 +1533,6 @@ export default function NoteEditor({
           activeConversationId={embeddedChat.activeConversationId}
           onSwitchConversation={embeddedChat.switchConversation}
           onNewChat={embeddedChat.startNewChat}
-          actionChips={offersActions && <ActionChips {...chipProps} docked />}
-          slashCommands={actionCommands}
         />
       )}
       <ShareNoteDialog

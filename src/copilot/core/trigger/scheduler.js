@@ -20,10 +20,11 @@ const DEFAULT_TRIGGER_CONFIG = {
   maxBatchWaitMs: 2000, // never hold the first pending segment longer than this
   minGapMs: 2500, // between the START of two calls
   questionMinGapMs: 800, // the same, when a question is waiting
-  // Turn taking: D1 is asked when a speaker has finished, not while they are still talking.
-  turnGapMs: 600, // quiet time (no partial or final from that voice) that ends a turn
-  questionTurnGapMs: 150, // a question mark means they handed over: a shorter wait
-  maxTurnWaitMs: 8000, // a long monologue is still looked at this often
+  // Listening never stops and thinking runs beside it: a finished line (a FINAL) is judged at once, even while
+  // the speaker goes on. Only a line that trails off mid-thought waits (unfinishedTurnGapMs below).
+  turnGapMs: 0, // quiet time (no partial or final from that voice) that ends a turn
+  questionTurnGapMs: 0,
+  maxTurnWaitMs: 2500, // a trailing line is never held longer than this
   // A line that trails off ("…the changes I expected from the.") is a pause mid-thought, not the end of a turn:
   // wait this long for the speaker to go on before D1 is asked. Words arriving meanwhile restart the wait.
   unfinishedTurnGapMs: 1800,
@@ -39,6 +40,7 @@ function createScheduler({
   now = Date.now,
   setTimer = setTimeout,
   clearTimer = clearTimeout,
+  mustJudge = () => false, // a line that always reaches D1, however short (someone calling the USER by name)
 }) {
   const stats = {
     fired: 0,
@@ -66,6 +68,7 @@ function createScheduler({
   // "context" = keep it for the transcript but do not call D1 for it.
   function classify(seg) {
     const n = words(seg.text);
+    if (mustJudge(seg)) return { trigger: true };
     if (FILLER.test(seg.text.trim())) return { trigger: false, reason: "filler" };
     // "Okay, I'm checking." answers nothing and asks nothing: it never asks D1 (so it can never redo a card either).
     if (isHoldingReply(seg.text)) return { trigger: false, reason: "holding" };

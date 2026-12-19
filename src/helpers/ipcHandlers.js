@@ -710,6 +710,10 @@ class IPCHandlers {
           },
           onStopMeeting: () => this.windowManager?.meetingDetectionEngine?.stopMeeting?.(),
           onStartMeeting: () => this.windowManager?.startManualMeeting?.({ activate: false }),
+          onSuggestionEvent: (e) => {
+            const w = this.windowManager?.controlPanelWindow;
+            if (w && !w.isDestroyed()) w.webContents.send("copilot-suggestion", e);
+          },
           // The copilot names the live meeting note after its project and topics and files it in the project's
           // folder. A title the user changed is kept: only the placeholder (or our own last title) is replaced.
           onMeetingNoteContext: ({ projectName, title } = {}) => {
@@ -741,6 +745,8 @@ class IPCHandlers {
             const noteId = this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId;
             return noteId == null ? null : (this.databaseManager?.getNote(noteId)?.title ?? null);
           },
+          getMeetingNoteId: () =>
+            this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId ?? null,
           onOpenSettings: (section = "copilot") => this.windowManager?.openSettings?.(section),
           onOpenReference: (ref) => {
             this.windowManager?.showControlPanel?.();
@@ -3510,8 +3516,6 @@ class IPCHandlers {
       return this.clipboardManager.writeClipboard(text, event.sender);
     });
 
-    
-    
     ipcMain.handle("check-paste-tools", async () => {
       return this.clipboardManager.checkPasteTools();
     });
@@ -7421,6 +7425,15 @@ class IPCHandlers {
       includeInLocalTranscript = false,
       providerSpeaker = null,
     }) => {
+      // A dev-phase copilot suggestion may be open: what the USER says after pressing Suggest goes to it, not to
+      // the note or the copilot; words said before stay here.
+      if (source === "mic") {
+        const routed = this.copilot?.routeMicFinal?.(text);
+        if (routed) {
+          if (!routed.meetingText) return;
+          text = routed.meetingText;
+        }
+      }
       if (includeInLocalTranscript) {
         appendMeetingLocalTranscript(text);
       }
@@ -7601,6 +7614,10 @@ class IPCHandlers {
           return;
         }
 
+        if (source === "mic" && this.copilot?.micPartial?.(text)) {
+          send("meeting-transcription-segment", { text: "", source, type: "partial" });
+          return;
+        }
         this.copilot?.onPartial({ source, text });
         send("meeting-transcription-segment", { text, source, type: "partial" });
       };
@@ -9306,6 +9323,12 @@ class IPCHandlers {
       return meetingTranscriptionPreparePromise;
     });
 
+    // Dev phase: the copilot's saved suggestions for a note (shown in its transcript by wall-clock time).
+    ipcMain.handle(
+      "get-copilot-suggestions-for-note",
+      (_event, noteId) => this.copilot?.suggestionsForNote?.(noteId) ?? []
+    );
+
     ipcMain.handle("meeting-transcription-cancel", async () => {
       if (isMeetingStreamingConnected() || meetingLocalTimer) {
         return { success: false, reason: "recording-active" };
@@ -9317,6 +9340,10 @@ class IPCHandlers {
     });
 
     const startMeetingTranscription = async (event, options = {}) => {
+      // Show the copilot window right away; its session itself starts once the audio is up (onStarted).
+      try {
+        this.copilot?.openForMeeting?.();
+      } catch {}
       // Wait for any in-flight prepare to finish before starting
       if (meetingTranscriptionPreparePromise) {
         debugLogger.debug("Meeting transcription start: waiting for in-flight prepare");
@@ -9777,7 +9804,11 @@ class IPCHandlers {
         flushPendingMeetingMicChunks(true);
         await stopMeetingAec();
 
-        const liveSpeakerState = await stopLiveSpeakerIdentification().catch(() => null);
+        // Speaker labels are a nicety: a backed-up identifier never holds the stop (and the next meeting).
+        const liveSpeakerState = await Promise.race([
+          stopLiveSpeakerIdentification().catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+        ]);
 
         const diarizationSessionId = `diar-${Date.now()}`;
         const diarizationWin = meetingLocalWin || this.windowManager.controlPanelWindow;
@@ -9873,6 +9904,23 @@ class IPCHandlers {
       // an unreachable service) must not leave its window showing "Listening" on nothing.
       onStarted: () => this.copilot?.begin(),
       stop: (sessionId) => stopMeetingTranscription(sessionId),
+      // A start or stop that never settled would hold the queue (and every later meeting) for good.
+      // Release what it held so the next start works.
+      onTimeout: async (kind, sessionId) => {
+        debugLogger.warn(
+          "Meeting transcription operation timed out",
+          { kind, sessionId },
+          "meeting"
+        );
+        meetingTranscriptionStartInProgress = false;
+        meetingTranscriptionPrepareInProgress = false;
+        meetingTranscriptionPreparePromise = null;
+        if (kind === "start") await rollbackMeetingTranscriptionStart().catch(() => {});
+        else resetMeetingStreamingState();
+        this.meetingDetectionEngine?.endRecordingSession(sessionId);
+        this.meetingDetectionEngine?.setUserRecording(false);
+        this.copilot?.endSession();
+      },
       onError: (error, sessionId) => {
         debugLogger.error(
           "Meeting transcription owner-loss teardown failed",
@@ -11095,9 +11143,6 @@ class IPCHandlers {
       }
     );
 
-    
-    
-    
     ipcMain.handle("get-model-cache-root", () => {
       const { getCacheRoot } = require("./modelDirUtils");
       return getCacheRoot();
@@ -12710,8 +12755,6 @@ class IPCHandlers {
       }
     });
 
-    
-    
     ipcMain.handle("get-speaker-mappings", async (_event, noteId) => {
       return this.databaseManager.getSpeakerMappings(noteId);
     });

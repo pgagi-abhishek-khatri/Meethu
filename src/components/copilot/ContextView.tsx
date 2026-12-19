@@ -21,7 +21,9 @@ export function SummaryBlock({ summary }: { summary: string }) {
         Meeting summary
       </h3>
       {summary ? (
-        <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-slate-300">{summary}</p>
+        <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-slate-300">
+          {summary}
+        </p>
       ) : (
         <div className="space-y-2">
           <div className="space-y-1.5" aria-hidden="true">
@@ -101,7 +103,10 @@ export default function ContextView({ summary, settings, onSettings, phase, dete
             None
           </li>
           {projects.map((p) => (
-            <li key={p.id} className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
+            <li
+              key={p.id}
+              className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2"
+            >
               <div className="flex items-center gap-2">
                 <input
                   type="radio"
@@ -135,19 +140,19 @@ export default function ContextView({ summary, settings, onSettings, phase, dete
                     {p.files.length} {p.files.length === 1 ? "file" : "files"}
                   </summary>
                   <ul className="mt-1 space-y-0.5">
-                  {p.files.map((f) => (
-                    <li key={f.id} className="flex items-center gap-1" title={f.path}>
-                      <span className="flex-1 truncate">– {f.name}</span>
-                      <button
-                        type="button"
-                        title="Remove file"
-                        onClick={() => setConfirmTarget({ type: "file", file: f })}
-                        className="text-slate-600 hover:text-rose-300"
-                      >
-                        <X size={12} />
-                      </button>
-                    </li>
-                  ))}
+                    {p.files.map((f) => (
+                      <li key={f.id} className="flex items-center gap-1" title={f.path}>
+                        <span className="flex-1 truncate">– {f.name}</span>
+                        <button
+                          type="button"
+                          title="Remove file"
+                          onClick={() => setConfirmTarget({ type: "file", file: f })}
+                          className="text-slate-600 hover:text-rose-300"
+                        >
+                          <X size={12} />
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 </details>
               )}

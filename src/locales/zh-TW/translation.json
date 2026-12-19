@@ -1990,8 +1990,8 @@
         "title": "麥克風"
       },
       "soundEffects": {
-        "dictationSounds": "語音輸入音效",
-        "dictationSoundsDescription": "錄音開始和結束時播放提示音",
+        "dictationSounds": "會議提示音",
+        "dictationSoundsDescription": "會議即將開始、開始和結束時播放輕柔的鳥鳴聲。在錄製前後立即播放，不會進入逐字稿",
         "pauseMedia": "暫停媒體",
         "pauseMediaDescription": "開始聽寫時自動暫停音樂",
         "title": "音效"
@@ -2158,7 +2158,8 @@
         "restarting": "重新啟動中...",
         "title": "更新",
         "versionPlaceholder": "—",
-        "whatsNew": "v{{version}} 的新功能"
+        "whatsNew": "v{{version}} 的新功能",
+        "easterEgg": "Meethu 向你問好 🦜"
       },
       "translationHotkey": {
         "title": "翻譯快捷鍵",
@@ -2959,7 +2960,7 @@
       "aiSummary": "AI 摘要",
       "saving": "儲存中",
       "transcriptEmptyTitle": "尚無轉錄",
-      "transcriptEmptyDescription": "開始錄音後，所說的一切都會顯示在這裡。",
+      "transcriptEmptyDescription": "開始錄音，Meethu 會捕捉每一個字。",
       "startRecording": "開始錄製",
       "startWriting": "開始撰寫...",
       "staleIndicator": "內容在增強後已變更",
@@ -2997,7 +2998,8 @@
         "taskList": "核取清單",
         "blockquote": "引用",
         "table": "插入表格"
-      }
+      },
+      "cards": "卡片"
     },
     "participants": {
       "attendee": "位與會者",

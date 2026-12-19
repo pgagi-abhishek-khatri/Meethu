@@ -5,17 +5,20 @@ const path = require("path");
 const { isMode, DEFAULT_MODE } = require("../prompts/meetingModes");
 
 const DEFAULTS = {
-  enabled: true, // the copilot listens to meetings and may show cards (needs a key)
+  enabled: true, // legacy: the copilot is always on (it needs a key to answer); nothing reads or shows this
   autoOpen: true, // open the window when a meeting recording starts
   idleMode: "full", // how it opens: "full" (the whole panel/card) or "orb" (a small button that peeks when something is ready)
   peekSeconds: 8, // how long a new card stays up beside the orb
   onEnd: "keep", // when the meeting stops: "keep" it open as a card, shrink to "orb", or "close"
   mainModel: "", // "" = built-in default
   deepModel: "", // the "Rerun with high effort" model ("" = built-in)
+  helpModel: "", // the Help button's model ("" = built-in, a Sonnet-class model without web search)
   summaryModel: "",
   queryModel: "", // writes the project-file search queries ("" = google/gemma-4-31b-it:nitro)
   web: false, // search the web in the quick answers (slower); "Go deeper" always does
-  quiet: "normal", // quiet | normal | chatty: how readily the copilot speaks up unasked
+  mode: "guard", // ondemand: only on Help | guard: Help + rare interrupts when you are put on the spot | live: a card for most topics (the old behaviour)
+  userNames: "", // how the others address you (comma separated); "" = the OS user's first name. Guard mode watches for them.
+  quiet: "normal", // live mode only: quiet | normal | chatty: how readily the copilot speaks up unasked
   meetingMode: DEFAULT_MODE, // the kind of meeting (pitch, defence, attack ...): picks the guide cards follow
   behavior: "", // learned, global: what to make cards about and how (rewritten rarely from the user's feedback; editable)
   instructions: "", // standing instructions: how to analyse meetings, tone, language ...
@@ -31,15 +34,15 @@ const DEFAULTS = {
   analysisModel: "", // "" = google/gemini-3.8-flash (reads PDFs, images, audio, video; writes the file summaries)
   mediaEmbedMinutes: 5, // per audio/video file: how long it is embedded as sound/picture (costly); after that, from its transcript
   maxParallel: 2,
+  screenWatch: true, // the copilot may look at the screen when the meeting points at it (the decision model judges each shot; private ones are dropped)
   hotkey: "CommandOrControl+Alt+C", // shows / hides the window ("" = none)
-  opacity: 0.5,
-  fadeWhenIdle: false, // the full panel is translucent until the mouse is over it or a card arrives
   retentionDays: 90, // 0 = keep forever
   window: { expanded: false, compact: null, expandedBounds: null, orb: null },
 };
 
 const LIMITS = {
   quiet: ["quiet", "normal", "chatty"],
+  mode: ["ondemand", "guard", "live"],
   idleMode: ["orb", "full"],
   onEnd: ["close", "orb", "keep"],
 };
@@ -52,6 +55,7 @@ function sanitize(patch, current) {
     const d = DEFAULTS[key];
     if (typeof d === "boolean") out[key] = !!v;
     else if (key === "quiet") out[key] = LIMITS.quiet.includes(v) ? v : current.quiet;
+    else if (key === "mode") out[key] = LIMITS.mode.includes(v) ? v : current.mode;
     else if (key === "meetingMode") out[key] = isMode(v) ? v : current.meetingMode;
     else if (key === "idleMode" || key === "onEnd")
       out[key] = LIMITS[key].includes(v) ? v : current[key];
@@ -60,8 +64,6 @@ function sanitize(patch, current) {
     else if (key === "mediaEmbedMinutes")
       out[key] = Math.min(240, Math.max(0, Math.round(Number(v)) || 0));
     else if (key === "maxParallel") out[key] = Math.min(6, Math.max(1, Math.round(Number(v)) || d));
-    else if (key === "opacity")
-      out[key] = Math.min(1, Math.max(0.3, Number.isFinite(Number(v)) ? Number(v) : 0.5));
     else if (key === "retentionDays") out[key] = Math.max(0, Math.round(Number(v)) || 0);
     else if (key === "window")
       out[key] = { ...current.window, ...(v && typeof v === "object" ? v : {}) };
@@ -81,7 +83,12 @@ function createSettings({ dir, safeStorage = null, env = process.env }) {
   const keyFile = path.join(dir, "copilot-key.bin");
   const read = () => {
     try {
-      return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file, "utf8")) };
+      const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+      // only keys that still exist: a setting that was removed (opacity, fadeWhenIdle) must not linger in the view
+      const kept = Object.fromEntries(Object.entries(saved).filter(([k]) => k in DEFAULTS));
+      // Settings saved before modes existed: "chatty" people keep the old behaviour, everyone else gets Guard.
+      if (!("mode" in saved)) kept.mode = saved.quiet === "chatty" ? "live" : "guard";
+      return { ...DEFAULTS, ...kept };
     } catch {
       return { ...DEFAULTS };
     }

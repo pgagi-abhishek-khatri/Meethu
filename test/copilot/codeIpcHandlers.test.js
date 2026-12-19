@@ -59,7 +59,7 @@ function setup({ picked, savePath }) {
   };
   createCopilot({
     dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-ipc-")),
-    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" },
     electron,
     loadRenderer: () => Promise.resolve(),
     setupAlwaysOnTop: () => {},
@@ -252,7 +252,7 @@ test(
     };
     const copilot = createCopilot({
       dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-e2e-")),
-      env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+      env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" },
       electron,
       loadRenderer: () => Promise.resolve(),
       setupAlwaysOnTop: () => {},
@@ -275,8 +275,11 @@ test(
     try {
       const invoke = (name, ...a) => handlers.get(`copilot:${name}`)({}, ...a);
 
-      const picked = await invoke("code-repo-pick");
+      // a repo is only used by a meeting whose project owns it (no project: no repo, never another product's)
+      const pid = await invoke("project-create", "Pay");
+      const picked = await invoke("code-repo-pick", pid);
       assert.equal(picked.ok, true);
+      await invoke("project-active", pid, true);
 
       const ctx = await invoke("code-context", r);
       assert.equal(ctx.ok, true);
@@ -359,7 +362,7 @@ test(
     };
     const copilot = createCopilot({
       dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-proj-")),
-      env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+      env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" },
       electron,
       loadRenderer: () => Promise.resolve(),
       setupAlwaysOnTop: () => {},
@@ -487,7 +490,7 @@ test("localCode scopes live ask() prompts to active or pinned project repos", sq
   };
   const copilot = createCopilot({
     dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-scope-")),
-    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" },
     electron,
     loadRenderer: () => Promise.resolve(),
     setupAlwaysOnTop: () => {},
@@ -517,12 +520,15 @@ test("localCode scopes live ask() prompts to active or pinned project repos", sq
     await invoke("code-repo-pick", p1);
     nextPick = rB;
     await invoke("code-repo-pick", p2);
+    await invoke("project-active", p1, true); // one project per meeting: tick P1 (unticking P2 cleared every tick)
 
     // Only P1 is active: ask() sees Repo A (src/pay.js), not Repo B (src/ledger.js).
+    // One ask may make several model calls (a lookup plan, then the answer): check them all.
     await invoke("ask", { text: "where is chargeCard or settleLedger implemented?" });
     await new Promise((resolve) => setTimeout(resolve, 100));
-    assert.match(promptCalls[0], /src\/pay\.js/);
-    assert.doesNotMatch(promptCalls[0], /src\/ledger\.js/);
+    const first = promptCalls.splice(0).join("\n");
+    assert.match(first, /src\/pay\.js/);
+    assert.doesNotMatch(first, /src\/ledger\.js/);
 
     // Pin meeting to P2 while P1 is also active: ask() sees ONLY Repo B (src/ledger.js).
     await invoke("project-active", p2, true);
@@ -530,8 +536,9 @@ test("localCode scopes live ask() prompts to active or pinned project repos", sq
     await invoke("session-project", p2, false);
     await invoke("ask", { text: "where is chargeCard or settleLedger implemented?" });
     await new Promise((resolve) => setTimeout(resolve, 100));
-    assert.match(promptCalls[1], /src\/ledger\.js/);
-    assert.doesNotMatch(promptCalls[1], /src\/pay\.js/);
+    const second = promptCalls.splice(0).join("\n");
+    assert.match(second, /src\/ledger\.js/);
+    assert.doesNotMatch(second, /src\/pay\.js/);
   } finally {
     copilot.close();
   }

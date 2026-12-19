@@ -13,6 +13,7 @@ const BULLET_WORDS = {
   diagram: 14,
   document: 14,
   deep: 14,
+  help: 14,
 };
 
 const TAG_RULE = `
@@ -32,13 +33,15 @@ const SHAPES = {
   ask: {
     when: "the other side said something vague, or left out a number, owner, date or reason, and nobody asked the USER anything. Never use it to answer a question put to the USER: that gets SAY or ANSWER",
     body: (n) => `> <a question the USER can ask as is, at most ${n} words, ending with ?>`,
-    rules: "1 to 3 questions, each its own '> ' line with an empty line between. Open and specific, never leading.",
+    rules:
+      "1 to 3 questions, each its own '> ' line with an empty line between. Open and specific, never leading.",
   },
   answer: {
     when: "a question with a direct answer, or a fact or number to state or check",
     body: (n) =>
       `**<the answer in 1 to 5 words: Yes / No / the number or name>.** <one sentence: the reason or condition, at most ${n} words>\n- <only when needed: one more reason, limit or condition, at most ${n} words>`,
-    rules: "The first line alone must answer. Then 0 to 3 bullets, only for a reason, limit or caveat that changes what the USER says.",
+    rules:
+      "The first line alone must answer. Then 0 to 3 bullets, only for a reason, limit or caveat that changes what the USER says.",
   },
   explain: {
     when: "a term, feature, process or idea someone is describing or asking about",
@@ -50,7 +53,8 @@ const SHAPES = {
     when: "the talk weighs two or three options, plans, prices, tools or vendors against each other",
     body: (n) =>
       `| | <option A> | <option B> |\n|---|---|---|\n| <aspect> | <1 to 4 words> | <1 to 4 words> |\n\n<one sentence: which fits better here and why, at most ${n} words>`,
-    rules: "2 or 3 option columns, 2 to 5 aspect rows, cells of 1 to 4 words; then one sentence with the takeaway.",
+    rules:
+      "2 or 3 option columns, 2 to 5 aspect rows, cells of 1 to 4 words; then one sentence with the takeaway.",
   },
   correct: {
     when: "a fact, number, date or claim just said is wrong according to the project files or well-known facts",
@@ -70,12 +74,31 @@ const SHAPES = {
     rules: "Bullets only, each starting with a bold label.",
   },
 };
-const SHAPE_NAMES = { say: "SAY", ask: "ASK", answer: "ANSWER", explain: "EXPLAIN", compare: "COMPARE", correct: "CORRECT", steps: "STEPS", points: "POINTS" };
+// The Help card: one shape of its own, a few lines to say now, then at most one short caveat or one question to ask.
+SHAPES.help = {
+  when: "the USER pressed Help and needs words to say right now",
+  body: (n) =>
+    `> **<keyword>**: <what the USER can say now, at most ${n} words>\n\n> **<keyword>**: <optional second line, same rules>\n\n- **Careful:** <only when the files or transcript contradict what the USER or the other side said, at most ${n} words>\n\n> <optional: one question worth asking them, ending with ?>`,
+  rules:
+    "1 or 2 '> ' lines the USER can say as is (3 only when the question has 3 parts), each its own line with an empty line between. The '- **Careful:**' line only for a real contradiction between what was said and the files or the transcript; never for a missing fact. The last '> ' line is a question to ask them, only when it would really help (a missing number, owner, date or decision from the notes list); never invent one.",
+};
+const SHAPE_NAMES = {
+  help: "HELP",
+  say: "SAY",
+  ask: "ASK",
+  answer: "ANSWER",
+  explain: "EXPLAIN",
+  compare: "COMPARE",
+  correct: "CORRECT",
+  steps: "STEPS",
+  points: "POINTS",
+};
 
 // The shape a deliverable starts from, and the others it may switch to when the moment clearly fits one better.
 const DEFAULT_SHAPE = {
   quick_answer: "answer",
   explanation: "explain",
+  help: "help",
   talking_points: "say",
   closing: "say",
   verify: "correct",
@@ -103,7 +126,13 @@ const GLANCE_RULES = `- Follow the chosen shape exactly. Never a heading, never 
 // The recap is read after the call and its job is to restate the meeting, so the glance rules above would defeat it.
 const RECAP_RULES = `- Each bullet is one or two plain sentences within the word limit: what happened, then why it matters. Bold (**...**) only the label and at most one key word. Keep required names, numbers, dates and caveats; never invent any.`;
 
-function lockedFormat({ deliverable, bulletWords, cited = false, needDeep = false, recap = false }) {
+function lockedFormat({
+  deliverable,
+  bulletWords,
+  cited = false,
+  needDeep = false,
+  recap = false,
+}) {
   const need = cited || needDeep;
   const shapes = shapesFor(deliverable, bulletWords);
   return `Reply in exactly this form, always starting with the TITLE line (the only exception is SKIP, described below):
@@ -146,9 +175,10 @@ const BY_DELIVERABLE = {
     'The USER just said the lines in \'Help with\' out loud to the others (usually repeating or explaining a card). Check ONLY the facts that differ from the card on screen or that the card does not state (the numbers listed). Compare them with the project passages and the code. If they are correct, or cannot be checked from what you were given, reply exactly "SKIP: correct" and nothing else. Only when a claim is WRONG, write the CORRECT shape: the first line corrects it ("**10 seconds**, not two minutes."), the second, only if needed, gives the exact figure or name from the project. Never repeat anything the card already says, never add background or other facts.',
   plan: `Give a short, concrete plan the USER can talk through: first one sentence on whether it is doable and what in the project it builds on (from the code and documents read); then 4 to 7 numbered steps in order, each starting with a verb, naming the part of the system it touches (a module, table, service or document is fine here); end with the main risk or open question. Each line at most ${BULLET_WORDS.plan} words. Ground it in what the passages show exists today; where something is missing, say it has to be built.`,
   talking_points: `Write what the USER can say next: two to four short keyword lines the USER can say (SAY shape), each at most ${BULLET_WORDS.talking_points} words, the key words in bold. When the better move is to ask back, give the question to ask (ASK shape). Base them only on what the transcript shows the USER knows or has said, plus sound general reasoning; never invent facts, names, documents or commitments for the USER. For these lines CONFIDENCE rates whether they are sound and safe to say, not whether the USER already agrees. Never write a line about what you do not know. If a point would need facts about the USER's own team, product, screens or plans that the transcript does not give, or the USER has already answered it, SKIP instead.`,
+  help: `The USER pressed Help in a live meeting and is waiting for words right now. Answer the newest thing put to the USER's side (the 'Help with' block names it). If it is an open invitation ("any questions?", "does that make sense?") or nothing was asked, give 1 or 2 sharp questions the USER can ask about a gap in what was just explained (who, when, how many, what happens if), never a summary of it. The whole card is at most 4 lines: a long card is not read in a live call. Rules: (1) Agree with what the USER already said unless the project files or transcript contradict it; then say so in one line starting "Careful:". (2) Never explain back what the other side just explained (no "So you mean…", no recap of their points), and never add "common practice" or web knowledge unless the question is about the outside world. Name exact items (documents, fields, numbers) rather than general words. (3) When the question needs a fact only the USER's side can know and nothing given has it, prefer a concrete proposal built on the talk ("Not on this screen yet; we can add it after they pick categories"); a plain "I will confirm and come back today" only when no proposal fits. At most one such line per card, and none when the card already answers. Mention the files only when someone asks what the plan or documents say. (5) Help the USER move forward: build on the USER's own direction (if the USER is proposing something, give words that propose it well), never warn them off it. (6) Never invent the USER's side's own facts: what is built, what a system already does, dates, schedules, owners, or which tool, vendor or technology they use. State such a fact only when the transcript, open notes or project files say it; otherwise the line is an honest commitment ("I will confirm the exact date and send it right after this call"). Never suggest a specific product, vendor or file format nobody in the meeting or files named. (7) Answer the question actually asked first (a "when" gets a time, or one honest line when nobody has it), then anything else. (4) Use the open notes (asks, conflicts, commitments) for the question line; never invent one. Every line is something the USER can say, in simple words, with exact numbers and names from the files.`,
   closing: `The meeting is ending. Write 2 or 3 short keyword lines (SAY shape) the USER can say out loud to close it: thank them, what was agreed, who does what next (only what the transcript shows), and ask if anything is missing. Each line at most ${BULLET_WORDS.closing} words, warm and plain.`,
   summary: `Summarize the meeting so far as at most 6 bullets of at most ${BULLET_WORDS.summary} words: decisions, open questions, next steps. Start a bullet with the bold label **Decision:**, **Open:** or **Next:**.`,
-  recap: `Recap the meeting for someone who missed it: 5 to 8 bullets of at most ${BULLET_WORDS.recap} words. Start a bullet with the bold label **Decision:**, **Open:** or **Next:**. Say what was decided or left open and why it matters; give each person's name only when the transcript shows who owns a next step. Cover every topic the meeting spent real time on, not only the last one.`,
+  recap: `Recap the meeting for someone who missed it. Start the body with one line in exactly this form: **Worth repeating:** “<one sentence a speaker really said in this meeting, copied word for word, the one most worth remembering>” — <speaker name, only if the transcript shows it>. When no sentence stands out, leave that line out entirely (never write it with "Not applicable" or similar); never invent or reword a quote. Then 5 to 8 bullets of at most ${BULLET_WORDS.recap} words. Start a bullet with the bold label **Decision:**, **Open:** or **Next:**. Say what was decided or left open and why it matters; give each person's name only when the transcript shows who owns a next step. Cover every topic the meeting spent real time on, not only the last one.`,
   diagram:
     "Draw it as a Mermaid diagram in one fenced ```mermaid block, then at most one bullet of explanation.",
   document: "Write the document in markdown, as short and complete as the request needs.",
@@ -190,7 +220,9 @@ function buildSystemPrompt({
     web ? webOn(deep) : WEB_OFF,
     proactive
       ? "Nobody asked you: help only with the moment in 'Help with', and stay on that. The rest of the transcript is background."
-      : "The USER asked you directly: answer only what they asked. The transcript is background.",
+      : deliverable === "help"
+        ? "The USER pressed the Help button: answer for them, only about the moment in 'Help with'. The transcript is background."
+        : "The USER asked you directly: answer only what they asked. The transcript is background.",
     proactive ? SKIP_RULE : null,
     format,
   ]

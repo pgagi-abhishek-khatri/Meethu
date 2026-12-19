@@ -2284,8 +2284,8 @@
         "title": "Mikrofon"
       },
       "soundEffects": {
-        "dictationSounds": "Diktat-Signaltöne",
-        "dictationSoundsDescription": "Ton abspielen, wenn die Aufnahme startet und stoppt",
+        "dictationSounds": "Meeting-Töne",
+        "dictationSoundsDescription": "Ein leises Zwitschern vor einem Meeting, beim Start und beim Ende. Direkt vor und nach der Aufnahme, daher nicht im Transkript",
         "pauseMedia": "Medien pausieren",
         "pauseMediaDescription": "Musik beim Starten der Diktat automatisch pausieren",
         "title": "Soundeffekte"
@@ -2452,7 +2452,8 @@
         "restarting": "Wird neu gestartet...",
         "title": "Updates",
         "versionPlaceholder": "—",
-        "whatsNew": "Neu in v{{version}}"
+        "whatsNew": "Neu in v{{version}}",
+        "easterEgg": "Meethu sagt Hallo 🦜"
       },
       "translationHotkey": {
         "title": "Übersetzungs-Hotkey",
@@ -3184,7 +3185,7 @@
       "aiSummary": "KI-Zusammenfassung",
       "saving": "Wird gespeichert",
       "transcriptEmptyTitle": "Noch kein Transkript",
-      "transcriptEmptyDescription": "Starte eine Aufnahme, und alles Gesagte erscheint hier.",
+      "transcriptEmptyDescription": "Starte eine Aufnahme und Meethu fängt jedes Wort auf.",
       "startRecording": "Aufnahme starten",
       "startWriting": "Schreibe los...",
       "staleIndicator": "Der Inhalt hat sich seit der Verbesserung geändert",
@@ -3222,7 +3223,8 @@
         "taskList": "Checkliste",
         "blockquote": "Zitat",
         "table": "Tabelle einfügen"
-      }
+      },
+      "cards": "Karten"
     },
     "participants": {
       "attendee": "Teilnehmer",

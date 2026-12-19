@@ -1994,8 +1994,8 @@
         "title": "Микрофон"
       },
       "soundEffects": {
-        "dictationSounds": "Звуки диктовки",
-        "dictationSoundsDescription": "Воспроизводить звуковой сигнал при начале и окончании записи",
+        "dictationSounds": "Звуки встречи",
+        "dictationSoundsDescription": "Тихое щебетание перед встречей, при её начале и конце. Звучит сразу до и после записи, поэтому не попадает в расшифровку",
         "pauseMedia": "Пауза медиа",
         "pauseMediaDescription": "Автоматически приостанавливать музыку при начале диктовки",
         "title": "Звуковые эффекты"
@@ -2162,7 +2162,8 @@
         "restarting": "Перезапуск...",
         "title": "Обновления",
         "versionPlaceholder": "—",
-        "whatsNew": "Что нового в v{{version}}"
+        "whatsNew": "Что нового в v{{version}}",
+        "easterEgg": "Meethu передаёт привет 🦜"
       },
       "translationHotkey": {
         "title": "Горячая клавиша перевода",
@@ -2979,7 +2980,7 @@
       "aiSummary": "ИИ-сводка",
       "saving": "Сохранение",
       "transcriptEmptyTitle": "Транскрипции пока нет",
-      "transcriptEmptyDescription": "Начните запись, и всё сказанное появится здесь.",
+      "transcriptEmptyDescription": "Начните запись, и Meethu уловит каждое слово.",
       "startRecording": "Начать запись",
       "startWriting": "Начните писать...",
       "staleIndicator": "Содержимое изменилось после улучшения",
@@ -3017,7 +3018,8 @@
         "taskList": "Список задач",
         "blockquote": "Цитата",
         "table": "Вставить таблицу"
-      }
+      },
+      "cards": "Карточки"
     },
     "participants": {
       "attendee": "участник",

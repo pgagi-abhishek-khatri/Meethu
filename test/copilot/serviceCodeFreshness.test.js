@@ -56,7 +56,7 @@ function setup(pickedDir) {
   };
   createCopilot({
     dir: fs.mkdtempSync(path.join(os.tmpdir(), "copilot-fresh-")),
-    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" },
+    env: { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" },
     electron,
     loadRenderer: () => Promise.resolve(),
     setupAlwaysOnTop: () => {},

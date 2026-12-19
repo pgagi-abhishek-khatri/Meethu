@@ -182,7 +182,7 @@ export default function AcceptInvitationModal({ token, onClose, onAccepted }: Pr
               {t("common.cancel")}
             </Button>
             {wrongAccount && (
-              <Button variant="outline" onClick={() => void handleSwitchAccount()}>
+              <Button variant="outline" onClick={() => handleSwitchAccount()}>
                 {t("workspaces.accept.switchAccount")}
               </Button>
             )}

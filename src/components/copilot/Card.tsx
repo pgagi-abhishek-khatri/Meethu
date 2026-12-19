@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, Copy, FileText, Loader2, Sparkles, Undo2, X } from "../icons";
 import MarkdownRenderer from "../ui/MarkdownRenderer";
+import MeethuMark from "../ui/MeethuMark";
 import type { Card as CardData } from "./copilotState";
 
 // Down-vote glyph (the shared icon set has none); X stays reserved for "hide this card".
 const ThumbsDown = ({ size = 12 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M17 14V2" />
     <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
   </svg>
@@ -224,6 +235,8 @@ export default function Card({ card, onAsk, onDeeper, onFeedback, onDismissCard 
   const working = !refreshing && (card.status === "queued" || card.status === "searching");
   // The recap comes after the meeting: there is nobody left to ask, so no gap questions or "look closer".
   const isRecap = card.label === "Meeting recap";
+  // The recap opens with one line worth repeating: `**Worth repeating:** “words” — Speaker`. Shown as a quiet quote.
+  const worth = isRecap ? parseWorthRepeating(shownBody) : null;
 
   const docRefs: {
     name: string;
@@ -285,15 +298,9 @@ export default function Card({ card, onAsk, onDeeper, onFeedback, onDismissCard 
 
   // Lines to say or to ask ('> ' lines) get a tag, so what kind of help this is shows at a glance.
   const quoted = (shownBody ?? "").split("\n").filter((l) => l.trim().startsWith(">"));
-  const shape = !quoted.length
-    ? null
-    : quoted.every((l) => /\?\s*$/.test(l))
-      ? "ask"
-      : "say";
+  const shape = !quoted.length ? null : quoted.every((l) => /\?\s*$/.test(l)) ? "ask" : "say";
   const done = card.status === "done";
-  const plain = (card.body ?? "")
-    .replace(/\*\*/g, "")
-    .replace(/^>\s?/gm, ""); // lines to say are copied as the words alone
+  const plain = (card.body ?? "").replace(/\*\*/g, "").replace(/^>\s?/gm, ""); // lines to say are copied as the words alone
   const notHelpful = card.feedback === "down";
   const hasEvidence = !!card.grounding || docRefs.length > 0 || !!card.sources?.length;
   return (
@@ -347,7 +354,9 @@ export default function Card({ card, onAsk, onDeeper, onFeedback, onDismissCard 
           {card.status === "queued" ? "Waiting…" : "Working on it…"}
         </p>
       )}
-      {card.status === "error" && <p className="mt-1.5 text-[12.5px] text-rose-300">{card.error}</p>}
+      {card.status === "error" && (
+        <p className="mt-1.5 text-[12.5px] text-rose-300">{card.error}</p>
+      )}
       {shownBody && shape && (
         <div
           className={`mt-1.5 text-[10px] font-semibold uppercase tracking-wider ${shape === "ask" ? "text-sky-300/80" : "text-emerald-300/80"}`}
@@ -355,9 +364,24 @@ export default function Card({ card, onAsk, onDeeper, onFeedback, onDismissCard 
           {shape === "ask" ? "Ask this" : "Say this"}
         </div>
       )}
+      {worth && (
+        <figure className="mm-quote-in mt-2 flex gap-2 rounded-lg border-s-2 border-emerald-400/40 bg-white/[0.03] px-2.5 py-2">
+          <MeethuMark size={14} enter className="mt-0.5 shrink-0 text-emerald-300/80" />
+          <div className="min-w-0">
+            <blockquote className="text-[12.5px] italic leading-snug text-slate-200">
+              {worth.quote}
+            </blockquote>
+            {worth.who && (
+              <figcaption className="mt-0.5 text-[10.5px] text-slate-500">{worth.who}</figcaption>
+            )}
+          </div>
+        </figure>
+      )}
       {shownBody && (
-        <div className={`copilot-md ${shape ? "mt-1" : "mt-1.5"} ${shape === "ask" ? "copilot-ask" : ""}`}>
-          <MarkdownRenderer content={shownBody} />
+        <div
+          className={`copilot-md ${shape ? "mt-1" : "mt-1.5"} ${shape === "ask" ? "copilot-ask" : ""}`}
+        >
+          <MarkdownRenderer content={worth ? worth.rest : shownBody} />
           {card.status === "streaming" && !refreshing && (
             <span className="ms-0.5 inline-block h-3.5 w-[2px] animate-pulse rounded-full bg-emerald-300/80 align-middle" />
           )}
@@ -454,4 +478,15 @@ function CardAction({
       {children}
     </button>
   );
+}
+
+// Splits the recap's opening quote line off its body; null when the model left it out.
+function parseWorthRepeating(body?: string | null) {
+  const m = body?.match(/^\s*\*\*Worth repeating:?\*\*:?\s*(.+?)(?:\n+|$)/);
+  if (!m) return null;
+  const line = m[1].trim();
+  const q = line.match(/^["“'‘]?(.+?)["”'’]?(?:\s+[—–-]+\s+(.+))?$/);
+  const quote = (q?.[1] ?? line).trim();
+  if (!quote) return null;
+  return { quote, who: q?.[2]?.trim() ?? "", rest: body!.slice(m[0].length) };
 }

@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS copilot_cards (
   timing_json TEXT, created_at INTEGER, feedback TEXT,
   PRIMARY KEY (session_id, job_id)
 );
+CREATE TABLE IF NOT EXISTS copilot_suggestions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, at INTEGER NOT NULL, text TEXT
+);
 CREATE TABLE IF NOT EXISTS copilot_projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 0, created_at INTEGER
 );
@@ -62,6 +65,7 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   };
   addColumn("copilot_sessions", "project_id", "INTEGER");
+  addColumn("copilot_sessions", "note_id", "INTEGER"); // the Notes-section note this meeting was recorded in
   addColumn("copilot_projects", "instructions", "TEXT");
   addColumn("copilot_projects", "plan", "TEXT");
   const repoCols = db.prepare("PRAGMA table_info(copilot_code_repos)").all();
@@ -114,6 +118,10 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     ),
     setSessionProject: db.prepare("UPDATE copilot_sessions SET project_id = ? WHERE id = ?"),
     setSessionTitle: db.prepare("UPDATE copilot_sessions SET title = ? WHERE id = ?"),
+    setSessionNote: db.prepare("UPDATE copilot_sessions SET note_id = ? WHERE id = ?"),
+    sessionIdForNote: db.prepare(
+      "SELECT id FROM copilot_sessions WHERE note_id = ? ORDER BY started_at DESC LIMIT 1"
+    ),
     projectRow: db.prepare(
       "SELECT id, name, instructions, plan FROM copilot_projects WHERE id = ?"
     ),
@@ -137,6 +145,13 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
        FROM copilot_sessions s ORDER BY s.started_at DESC LIMIT ?`
     ),
     session: db.prepare("SELECT * FROM copilot_sessions WHERE id = ?"),
+    addSuggestion: db.prepare(
+      "INSERT INTO copilot_suggestions (session_id, at, text) VALUES (?, ?, '')"
+    ),
+    setSuggestionText: db.prepare("UPDATE copilot_suggestions SET text = ? WHERE id = ?"),
+    suggestions: db.prepare(
+      "SELECT id, at, text FROM copilot_suggestions WHERE session_id = ? ORDER BY at, id"
+    ),
     sessionCount: db.prepare("SELECT COUNT(*) AS n FROM copilot_sessions"),
     segments: db.prepare(
       "SELECT seq, source, speaker, text, at FROM copilot_segments WHERE session_id = ? ORDER BY seq"
@@ -151,6 +166,7 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
       "DELETE FROM copilot_cards WHERE session_id = ?",
       "DELETE FROM copilot_threads WHERE session_id = ?",
       "DELETE FROM copilot_segments WHERE session_id = ?",
+      "DELETE FROM copilot_suggestions WHERE session_id = ?",
       "DELETE FROM copilot_sessions WHERE id = ?",
     ].map((sql) => db.prepare(sql)),
     projects: db.prepare(
@@ -368,6 +384,8 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     startSession: (id, title) => q.startSession.run(id, now(), title ?? null),
     endSession: (id, summary) => q.endSession.run(now(), summary ?? null, id),
     setSummary: (id, summary) => q.setSummary.run(summary, id),
+    setSessionNote: (id, noteId) => q.setSessionNote.run(noteId ?? null, id),
+    sessionIdForNote: (noteId) => q.sessionIdForNote.get(noteId)?.id ?? null,
     setSessionProject: (id, projectId) => q.setSessionProject.run(projectId ?? null, id),
     setSessionTitle: (id, title) => q.setSessionTitle.run(String(title).slice(0, 120), id),
     addSegment: (sessionId, seg) =>
@@ -399,6 +417,12 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
         timing_json: c.timing ? JSON.stringify(c.timing) : null,
         created_at: c.createdAt ?? now(),
       }),
+    // Dev-phase "record suggestion": the row is made (time only) when the button is pressed, its text is
+    // filled in once the speech is transcribed. Analysis joins it to segments and cards by time.
+    addSuggestion: (sessionId) => Number(q.addSuggestion.run(sessionId, now()).lastInsertRowid),
+    setSuggestionText: (id, text) => q.setSuggestionText.run(String(text ?? ""), id),
+    listSuggestions: (sessionId) =>
+      q.suggestions.all(sessionId),
     setFeedback: (sessionId, jobId, feedback) => q.feedback.run(feedback ?? null, sessionId, jobId),
     listSessions: (limit = 50) => q.sessions.all(limit),
     countSessions: () => q.sessionCount.get().n, // the list stops at its limit; the page shows the real total
@@ -423,6 +447,7 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
           status: c.status,
           timing: parse(c.timing_json, null),
           feedback: c.feedback,
+          createdAt: c.created_at,
         })),
       };
     },
@@ -431,9 +456,16 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
         memory.forget(id);
         q.deleteSession.forEach((st) => st.run(id));
       })(),
-    // Meetings that never ended (the app closed mid-meeting) are closed at start-up.
+    // Meetings that never ended (the app closed mid-meeting) are closed at start-up, at their last line, so the
+    // meeting list shows a real length and memory backfill (ended meetings only) picks them up.
     closeOpenSessions: () =>
-      db.prepare("UPDATE copilot_sessions SET ended_at = started_at WHERE ended_at IS NULL").run(),
+      db
+        .prepare(
+          `UPDATE copilot_sessions SET ended_at = COALESCE(
+             (SELECT MAX(at) FROM copilot_segments g WHERE g.session_id = copilot_sessions.id), started_at)
+           WHERE ended_at IS NULL`
+        )
+        .run(),
     // Retention: forget meetings older than `days` (0 = keep forever).
     prune(days) {
       if (!days) return 0;

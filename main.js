@@ -29,6 +29,15 @@ const http = require("http");
 const tls = require("tls");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
+// Node's dual-stack connect gives each address 500 ms. Under call load (video, screen share) the first
+// attempt misses that and fetch fails with "fetch failed" in ~500 ms (copilot lost 37% of its decisions).
+// Give each attempt 2 s and try IPv4 first, like sonioxStreaming does.
+{
+  const nodeNet = require("node:net");
+  nodeNet.setDefaultAutoSelectFamilyAttemptTimeout?.(2000);
+  require("node:dns").setDefaultResultOrder?.("ipv4first");
+}
+
 // Extend Node's TLS trust with the OS store so ws and https.get see corporate
 // CAs that Chromium already trusts.
 try {
@@ -1382,7 +1391,7 @@ async function startApp() {
       const result = await hotkeyManager.registerSlot(
         "copilot",
         hotkey,
-        () => copilotHotkeyCallback() && ipcHandlers.copilot.toggleWindow(),
+        () => copilotHotkeyCallback() && ipcHandlers.copilot.pressHelp(),
         { atomic: true }
       );
       windowManager.reconcileNativeKeyListeners();
@@ -2152,6 +2161,12 @@ if (gotSingleInstanceLock) {
       return;
     }
     event.preventDefault();
+    // A meeting still running when the app quits is ended properly: summary, saved memory, recap.
+    try {
+      ipcHandlers?.copilot?.endSession?.();
+    } catch (error) {
+      debugLogger?.warn("Copilot endSession on quit failed", { error: error.message }, "copilot");
+    }
     performSyncTeardown();
     Promise.allSettled([
       sidecarRegistry.shutdownAll(),

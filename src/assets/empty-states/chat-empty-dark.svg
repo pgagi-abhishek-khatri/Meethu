@@ -65,4 +65,5 @@
 <rect x="21" y="56" width="107" height="38" rx="10" fill="white"/>
 </clipPath>
 </defs>
+<g transform="translate(97.28 46.38) scale(0.12)"><defs><path id="q" d="M74 40A34 34 0 1 0 38 74C39 85 31 92 14 95C52 91 74 68 74 40Z"/><mask id="c" maskUnits="userSpaceOnUse" x="-100" y="-100" width="400" height="400"><rect x="-100" y="-100" width="400" height="400" fill="#fff"/><use href="#q" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/></mask></defs><g mask="url(#c)"><use href="#q" fill="#FF7A59" transform="translate(50.9 15.3) scale(.85)"/></g><use href="#q" fill="#3DB5A8"/></g>
 </svg>

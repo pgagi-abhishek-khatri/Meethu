@@ -2077,7 +2077,7 @@
       "aiSummary": "ملخص بالذكاء الاصطناعي",
       "saving": "جاري الحفظ",
       "transcriptEmptyTitle": "لا يوجد نص مفرَّغ بعد",
-      "transcriptEmptyDescription": "ابدأ التسجيل وسيظهر هنا كل ما يُقال.",
+      "transcriptEmptyDescription": "ابدأ التسجيل وسيلتقط Meethu كل كلمة.",
       "startRecording": "بدء التسجيل",
       "startWriting": "ابدأ الكتابة...",
       "staleIndicator": "تم تغيير المحتوى منذ التحسين",
@@ -2115,7 +2115,8 @@
         "taskList": "قائمة مهام",
         "blockquote": "اقتباس",
         "table": "إدراج جدول"
-      }
+      },
+      "cards": "البطاقات"
     },
     "participants": {
       "attendee": "حاضر",
@@ -3595,8 +3596,8 @@
         "title": "الميكروفون"
       },
       "soundEffects": {
-        "dictationSounds": "أصوات الإملاء",
-        "dictationSoundsDescription": "تشغيل نغمة عند بدء التسجيل وإيقافه",
+        "dictationSounds": "أصوات الاجتماع",
+        "dictationSoundsDescription": "زقزقة هادئة قبل بدء الاجتماع وعند بدايته وعند نهايته. تُشغَّل قبل التسجيل وبعده مباشرة، فلا تظهر في النص",
         "pauseMedia": "إيقاف مؤقت للوسائط",
         "pauseMediaDescription": "إيقاف الموسيقى مؤقتًا تلقائيًا عند بدء الإملاء",
         "title": "المؤثرات الصوتية"
@@ -3763,7 +3764,8 @@
         "restarting": "جاري إعادة التشغيل...",
         "title": "التحديثات",
         "versionPlaceholder": "—",
-        "whatsNew": "ما الجديد في v{{version}}"
+        "whatsNew": "ما الجديد في v{{version}}",
+        "easterEgg": "ميثو يلقي التحية 🦜"
       },
       "translationHotkey": {
         "title": "مفتاح اختصار الترجمة",

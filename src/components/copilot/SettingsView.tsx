@@ -65,42 +65,6 @@ function Text({
   );
 }
 
-function OpacitySlider({
-  opacity,
-  onChange,
-}: {
-  opacity: number;
-  onChange: (patch: { opacity: number }) => void;
-}) {
-  const [val, setVal] = useState(opacity);
-  useEffect(() => {
-    setVal(opacity);
-  }, [opacity]);
-
-  const update = (next: number) => {
-    const clamped = Math.min(1, Math.max(0.3, Math.round(next * 100) / 100));
-    setVal(clamped);
-    onChange({ opacity: clamped });
-  };
-
-  return (
-    <label className="block">
-      <span className="mb-0.5 block text-[12px] text-slate-400">
-        Opacity: {Math.round(val * 100)}%
-      </span>
-      <input
-        type="range"
-        min={30}
-        max={100}
-        value={Math.round(val * 100)}
-        onInput={(e) => update(Number((e.target as HTMLInputElement).value) / 100)}
-        onChange={(e) => update(Number(e.target.value) / 100)}
-        className="w-full accent-emerald-400 cursor-pointer"
-      />
-    </label>
-  );
-}
-
 function Toggle({
   label,
   checked,
@@ -165,11 +129,6 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
 
       <Section title="Behaviour">
         <Toggle
-          label="Copilot on"
-          checked={s.enabled}
-          onChange={(enabled) => onSettings({ enabled })}
-        />
-        <Toggle
           label="Open the window when a meeting starts"
           checked={s.autoOpen}
           onChange={(autoOpen) => onSettings({ autoOpen })}
@@ -204,7 +163,7 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
       <Section title="Window">
         <label className="block">
           <span className="mb-0.5 block text-[12px] text-slate-400">
-            Show / hide hotkey (click, press the keys; Backspace clears)
+            Help hotkey: press for help, twice for cover me (click, press the keys; Backspace clears)
           </span>
           <input
             readOnly
@@ -219,12 +178,6 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
             <span className="text-[11px] text-rose-300">{hotkeyError || s.hotkeyError}</span>
           )}
         </label>
-        <OpacitySlider opacity={s.opacity} onChange={onSettings} />
-        <Toggle
-          label="Solid only on hover or when a card arrives"
-          checked={s.fadeWhenIdle}
-          onChange={(fadeWhenIdle) => onSettings({ fadeWhenIdle, opacity: fadeWhenIdle ? 0.5 : 1 })}
-        />
       </Section>
 
       <Section

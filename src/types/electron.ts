@@ -3281,6 +3281,15 @@ declare global {
           timestamp?: number;
         }) => void
       ) => () => void;
+      getCopilotSuggestions?: (noteId: number) => Promise<Array<{ id: number; at: number; text: string }>>;
+      onCopilotSuggestion?: (
+        callback: (data: {
+          id: number;
+          at: number;
+          state: "recording" | "saving" | "saved";
+          text: string;
+        }) => void
+      ) => () => void;
       onMeetingSpeakerIdentified?: (
         callback: (data: {
           speakerId: string;

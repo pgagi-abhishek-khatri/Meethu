@@ -112,3 +112,11 @@ test("deep path waits for the model, but no longer than the cap", async () => {
   assert.ok(ms < RAG.queryWaitMs.deep + 800, `took ${ms}ms`);
   assert.equal(typeof out.text, "string");
 });
+
+test("speaker labels are not search words, and a long quoted line is kept as words", () => {
+  const r = rewriteQuery(
+    'OTHER-2 said: "We are doing it at the time of when they are coming to redeem the points, right, Abhishek?" (The USER already said: "no")'
+  );
+  assert.ok(!r.terms.some((t) => /other|user/.test(t)), r.terms.join(" "));
+  assert.ok(r.terms.includes("redeem") && r.terms.includes("points"));
+});

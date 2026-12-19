@@ -278,7 +278,7 @@ export default function SpaceGroupsSection({ space, onChanged }: SpaceGroupsSect
                 </Select>
                 <Button
                   size="sm"
-                  onClick={() => void handleAssignTeam()}
+                  onClick={() => handleAssignTeam()}
                   disabled={!pendingTeamId || isAssigning}
                   className="h-8 shrink-0"
                 >

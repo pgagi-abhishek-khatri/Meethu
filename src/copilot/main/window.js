@@ -277,7 +277,7 @@ function createCopilotWindow({
       Promise.race([
         Promise.resolve()
           .then(() => wc.executeJavaScript(code, true))
-          .catch(() => {}),
+          .catch((error) => console.warn("[copilot window] page script failed:", error?.message)),
         delay(ms),
       ]);
     if (win.isVisible()) await run(BLANK_JS, 120);
@@ -310,11 +310,12 @@ function createCopilotWindow({
     // straight away, before the page is blanked.
     win.setResizable(next === "full");
     if (prev === "full") win.setMinimumSize(0, 0);
+    // A window closed mid-resize must not leave an unhandled rejection in the main process.
     return resizeBlanked(bounds, () => {
       if (!alive() || mode !== next) return;
       if (next === "full") win.setMinimumSize(340, 360);
       send("copilot:event", { type: "mode", mode: next });
-    });
+    }).catch((error) => console.warn("[copilot window] resize failed:", error?.message));
   }
   const pickSize = (t) => ({ width: t.width, height: t.height });
 
@@ -348,6 +349,12 @@ function createCopilotWindow({
       }
       return win;
     },
+    // Build the window hidden ahead of time, so the first open is a show() instead of a cold renderer load.
+    preload() {
+      if (alive()) return;
+      pendingShow = false;
+      create({ focus: false });
+    },
     // The hotkey: show it without stealing focus, or hide it ("presenting mode": events keep flowing, it is only hidden).
     toggle() {
       if (alive() && (win.isVisible() || pendingShow)) this.hide();
@@ -359,10 +366,9 @@ function createCopilotWindow({
       if (alive()) win.hide();
       notifyVisibility(false);
     },
+    // Hidden, not destroyed: the next meeting shows it at once instead of loading the renderer again.
     close() {
-      pendingShow = false;
-      if (alive()) win.close();
-      notifyVisibility(false);
+      this.hide();
     },
     send,
     webContents: () => (alive() ? win.webContents : null),
@@ -382,9 +388,6 @@ function createCopilotWindow({
         fit({ x: target.x ?? b.x, y: target.y ?? b.y, width: target.width, height: target.height })
       );
     },
-    setOpacity: (v) =>
-      alive() &&
-      win.setOpacity(Math.min(1, Math.max(0.3, Number.isFinite(Number(v)) ? Number(v) : 0.5))),
   };
 }
 

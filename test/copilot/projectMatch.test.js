@@ -42,3 +42,35 @@ test("remembering a manual pick uses the link, else the title", () => {
   ]);
   assert.deepEqual(rulesFromEvent(null), []);
 });
+
+const { matchFromTranscript } = require("../../src/copilot/main/projectMatch");
+const lines = [
+  "Why are we asking for MHID then, can the Emirates ID be skipped",
+  "the supplier inventory catalogue and trade licence check before bidding",
+  "contractors redeem reward points after the supplier upload",
+].map((text) => ({ text }));
+const oyaara = {
+  id: 1,
+  name: "OYaara",
+  files: [
+    {
+      name: "supplier-flow.md",
+      summary:
+        "Supplier onboarding: Emirates ID, trade licence, inventory catalogue, reward points redeem",
+    },
+  ],
+};
+const simat = {
+  id: 2,
+  name: "SIMAT",
+  files: [{ name: "sharia.pdf", summary: "Sharia compliance screening for equities portfolio" }],
+};
+
+test("a project is guessed from the talk only when it clearly leads", () => {
+  const hit = matchFromTranscript(lines, [simat, oyaara]);
+  assert.equal(hit.id, 1);
+  assert.ok(hit.score >= 5);
+  assert.equal(matchFromTranscript(lines, [simat]), null); // nothing shared
+  assert.equal(matchFromTranscript([{ text: "hello how are you" }], [oyaara, simat]), null);
+  assert.equal(matchFromTranscript(lines, []), null);
+});

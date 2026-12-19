@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import MeethuMark from "../ui/MeethuMark";
 import type { OnboardingProgressState } from "./flow";
 import { ArrowLeft, Copy, Minus, Square, X } from "../icons";
 import { Button } from "../ui/button";
@@ -364,7 +365,7 @@ export function CompactOnboardingFrame({
             "shadow-(--shadow-brand-tile)"
           )}
         >
-          <BrandMark className="size-13" />
+          <BrandMark enter className="size-13" />
         </div>
       )}
 
@@ -403,19 +404,12 @@ export function CompactOnboardingFrame({
   );
 }
 
-export function BrandMark({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 1024 1024"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <circle cx="512" cy="512" r="314" stroke="currentColor" strokeWidth="74" />
-      <path d="M512 383V641" stroke="currentColor" strokeWidth="74" strokeLinecap="round" />
-      <path d="M627 457V568" stroke="currentColor" strokeWidth="74" strokeLinecap="round" />
-      <path d="M397 457V568" stroke="currentColor" strokeWidth="74" strokeLinecap="round" />
-    </svg>
-  );
+export function BrandMark({
+  className = "",
+  enter = false,
+}: {
+  className?: string;
+  enter?: boolean;
+}) {
+  return <MeethuMark variant="glyph" enter={enter} className={className} />;
 }

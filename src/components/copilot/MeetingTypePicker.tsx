@@ -40,7 +40,11 @@ export default function MeetingTypePicker({
         {current.id === "auto" && (
           <>
             {" "}
-            Now: <span className="font-medium text-slate-300">{MODES.modes.find((m) => m.id === detected)?.label ?? "Update"}</span>. It only tilts the cards a little.
+            Now:{" "}
+            <span className="font-medium text-slate-300">
+              {MODES.modes.find((m) => m.id === detected)?.label ?? "Update"}
+            </span>
+            . It only tilts the cards a little.
           </>
         )}
       </p>

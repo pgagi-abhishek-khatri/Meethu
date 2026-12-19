@@ -375,7 +375,10 @@ test("a redone card keeps its old text as `prev` until the new answer is done", 
     { type: "card_start", id: "b", threadId: "main", focus: "x", replaces: "a" },
     { type: "card_update", id: "b", title: "New", body: "partial" },
   ]);
-  assert.deepEqual(s.cards.map((c) => c.id), ["b"]);
+  assert.deepEqual(
+    s.cards.map((c) => c.id),
+    ["b"]
+  );
   assert.deepEqual(s.cards[0].prev, { title: "Old", body: "old body" });
   s = run([{ type: "card_done", id: "b", threadId: "main", title: "New", body: "new body" }], s);
   assert.equal(s.cards[0].prev, undefined);
@@ -402,4 +405,65 @@ test("a side the copilot read is marked auto until the user picks one", () => {
   s = run([{ type: "speaker_role", label: "OTHER-1", role: "team", auto: false }], s);
   assert.deepEqual(s.roles, { "OTHER-1": "team" });
   assert.deepEqual(s.autoRoles, {});
+});
+
+test("screen events carry the scout's mode, whether the last look was useful or private, and capture status", () => {
+  let s = initialState();
+  assert.equal(s.screen.status, "off");
+  s = reduce(s, { type: "screen", mode: "idle", status: "idle", at: 0 });
+  assert.equal(s.screen.status, "idle");
+  s = reduce(s, { type: "screen", mode: "watch", status: "ok", at: 5, relevant: true });
+  assert.deepEqual(s.screen, {
+    mode: "watch",
+    status: "ok",
+    at: 5,
+    relevant: true,
+    sensitive: false,
+  });
+  s = reduce(s, { type: "screen", mode: "watch", status: "ok", at: 9, sensitive: true });
+  assert.equal(s.screen.sensitive, true);
+  assert.equal(s.screen.relevant, false);
+  s = reduce(s, { type: "screen", mode: "nonsense", status: "unavailable", at: 9 });
+  assert.equal(s.screen.mode, "idle");
+  assert.equal(s.screen.status, "unavailable");
+});
+
+test("help events set and clear the follow window; a session end or start clears it", () => {
+  let s = run([{ type: "session", state: "start", sessionId: "a", active: true, canAnswer: true }]);
+  assert.deepEqual(s.help, { on: false, until: 0, cover: false });
+  s = run([{ type: "help", state: "on", until: 5000, cover: true }], s);
+  assert.deepEqual(s.help, { on: true, until: 5000, cover: true });
+  s = run([{ type: "help", state: "off" }], s);
+  assert.equal(s.help.on, false);
+  s = run(
+    [
+      { type: "help", state: "on", until: 9, cover: false },
+      { type: "session", state: "end" },
+    ],
+    s
+  );
+  assert.equal(s.help.on, false);
+});
+
+test("a guessed project is offered until a project is set, and is never taken without a click", () => {
+  let s = run([{ type: "project_suggest", projectId: 3, name: "OYaara" }]);
+  assert.deepEqual(s.suggestedProject, { projectId: 3, name: "OYaara" });
+  assert.equal(s.project.projectId, null);
+  s = run([{ type: "project", projectId: 3, name: "OYaara", event: null }], s);
+  assert.equal(s.suggestedProject, null);
+  assert.equal(
+    run([{ type: "project_suggest", projectId: 4, name: "X" }], s).suggestedProject,
+    null
+  );
+});
+
+test("ledger and interrupt events fill state; a new session clears them", async () => {
+  const { reduce, initialState } = await import("../../src/components/copilot/copilotState.ts");
+  let s = reduce(initialState(), { type: "session", state: "start", sessionId: 1 });
+  s = reduce(s, { type: "ledger", items: [{ id: "L1", kind: "ask", text: "x", quote: "y", severity: "high", status: "open" }] });
+  s = reduce(s, { type: "interrupt", id: "j7" });
+  assert.equal(s.ledger.length, 1);
+  assert.equal(s.interrupt, "j7");
+  s = reduce(s, { type: "session", state: "start", sessionId: 2 });
+  assert.deepEqual([s.ledger, s.interrupt], [[], null]);
 });

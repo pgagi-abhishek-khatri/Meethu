@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Toggle } from "../ui/toggle";
@@ -19,7 +19,7 @@ function Pick({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-44">
+      <SelectTrigger className="w-60">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -33,177 +33,250 @@ function Pick({
   );
 }
 
+// Wayland: the desktop asks once for permission to share the screen; after that meetings reuse it silently.
+function ScreenShareRow() {
+  const [st, setSt] = useState<{ supported: boolean; ready: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = () => void window.copilot?.screenShare?.status().then(setSt);
+  useEffect(load, []);
+  if (!st?.supported) return null;
+  const run = async (fn: "setup" | "forget") => {
+    setBusy(true);
+    setError("");
+    const r = await window.copilot?.screenShare?.[fn]();
+    if (r && typeof r === "object" && !r.ok) setError(r.error || "Could not set up.");
+    setBusy(false);
+    load();
+  };
+  return (
+    <SettingsRow
+      label={
+        error ||
+        (st.ready
+          ? "Screen sharing is allowed: meetings will not ask again"
+          : "Allow screen sharing once, so the copilot can see your screen in meetings")
+      }
+    >
+      <div className="flex gap-2">
+        <Button size="sm" disabled={busy} onClick={() => void run("setup")}>
+          {busy ? "Waiting…" : st.ready ? "Re-allow" : "Allow"}
+        </Button>
+        {st.ready && (
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void run("forget")}>
+            Forget
+          </Button>
+        )}
+      </div>
+    </SettingsRow>
+  );
+}
+
 const num = (v: string, min: number) => Math.max(min, Math.round(Number(v)) || min);
 
 // `embedded`: shown inside the Copilot page, whose Audio & keys section has the key and the mic rows.
-export default function CopilotSettingsTab({ embedded = false }: { embedded?: boolean }) {
+export type CopilotTabPart = "models" | "behavior" | "window" | "files" | "data";
+
+// `show`: render only these blocks (the Settings modal splits them over sub-tabs).
+export default function CopilotSettingsTab({
+  embedded = false,
+  show,
+}: {
+  embedded?: boolean;
+  show?: CopilotTabPart[];
+}) {
   const { settings: s, update } = useCopilotSettings();
   if (!s) return null;
+  const has = (part: CopilotTabPart) => !show || show.includes(part);
 
   return (
     <div className="space-y-6">
-      {!embedded && <OpenRouterKeySection />}
+      {!embedded && !show && <OpenRouterKeySection />}
 
-      <SettingsSection title="Models">
-        <SettingsGroup>
-          <BlurField
-            label="Main model"
-            value={s.mainModel}
-            placeholder="anthropic/claude-haiku-5.5:nitro"
-            onSave={(mainModel) => update({ mainModel })}
-          />
-          <BlurField
-            label="High-effort model"
-            value={s.deepModel}
-            placeholder="anthropic/claude-sonnet-5.5"
-            onSave={(deepModel) => update({ deepModel })}
-          />
-          <BlurField
-            label="Summary model"
-            value={s.summaryModel}
-            placeholder="deepseek/deepseek-v4.1-flash:nitro"
-            onSave={(summaryModel) => update({ summaryModel })}
-          />
-        </SettingsGroup>
-      </SettingsSection>
-
-      <SettingsSection title="Behavior">
-        <SettingsGroup>
-          <SettingsRow label="Enabled">
-            <Toggle checked={s.enabled} onChange={(enabled) => update({ enabled })} />
-          </SettingsRow>
-          <SettingsRow label="Pace">
-            <Pick
-              value={s.quiet}
-              options={[
-                ["quiet", "Quiet"],
-                ["normal", "Normal"],
-                ["chatty", "Chatty"],
-              ]}
-              onChange={(quiet) => update({ quiet: quiet as typeof s.quiet })}
+      {has("models") && (
+        <SettingsSection
+          title="Models"
+          description="OpenRouter model ids. Leave a field empty to use its default."
+        >
+          <SettingsGroup>
+            <BlurField
+              label="Main model"
+              value={s.mainModel}
+              placeholder="anthropic/claude-haiku-5.5:nitro"
+              onSave={(mainModel) => update({ mainModel })}
             />
-          </SettingsRow>
-          <SettingsRow label="Web search in quick answers">
-            <Toggle checked={s.web} onChange={(web) => update({ web })} />
-          </SettingsRow>
-          <SettingsRow label="Parallel answers">
-            <div className="w-20">
-              <BlurField
-                type="number"
-                value={String(s.maxParallel)}
-                onSave={(v) => update({ maxParallel: num(v, 1) })}
+            <BlurField
+              label="High-effort model"
+              value={s.deepModel}
+              placeholder="anthropic/claude-sonnet-5.5"
+              onSave={(deepModel) => update({ deepModel })}
+            />
+            <BlurField
+              label="Help model"
+              value={s.helpModel ?? ""}
+              placeholder="anthropic/claude-sonnet-5.5"
+              onSave={(helpModel) => update({ helpModel })}
+            />
+            <BlurField
+              label="Summary model"
+              value={s.summaryModel}
+              placeholder="deepseek/deepseek-v4.1-flash:nitro"
+              onSave={(summaryModel) => update({ summaryModel })}
+            />
+            <BlurField
+              label="Query-writer model"
+              value={s.queryModel ?? ""}
+              placeholder="google/gemma-4-31b-it:nitro"
+              onSave={(queryModel) => update({ queryModel })}
+            />
+          </SettingsGroup>
+        </SettingsSection>
+      )}
+
+      {has("behavior") && (
+        <SettingsSection title="Behavior">
+          <SettingsGroup>
+            <SettingsRow label="When it speaks up">
+              <Pick
+                value={s.mode ?? "guard"}
+                options={[
+                  ["ondemand", "Only when I ask"],
+                  ["guard", "Also when someone asks me"],
+                  ["live", "Cards as the meeting goes"],
+                ]}
+                onChange={(mode) => update({ mode: mode as typeof s.mode })}
               />
-            </div>
-          </SettingsRow>
-          <SettingsRow label="Pick the project from the calendar event">
-            <Toggle checked={s.autoProject} onChange={(autoProject) => update({ autoProject })} />
-          </SettingsRow>
-        </SettingsGroup>
-      </SettingsSection>
-
-      <SettingsSection title="Window">
-        <SettingsGroup>
-          <SettingsRow label="Open automatically with a meeting">
-            <Toggle checked={s.autoOpen} onChange={(autoOpen) => update({ autoOpen })} />
-          </SettingsRow>
-          <SettingsRow label="Open as">
-            <Pick
-              value={s.idleMode}
-              options={[
-                ["orb", "A small orb"],
-                ["full", "Full panel"],
-              ]}
-              onChange={(idleMode) => update({ idleMode: idleMode as typeof s.idleMode })}
+            </SettingsRow>
+            <BlurField
+              label="Names people call me"
+              value={s.userNames ?? ""}
+              placeholder="Abhishek, Abhi"
+              onSave={(userNames) => update({ userNames })}
             />
-          </SettingsRow>
-          <SettingsRow label="Peek seconds" description="How long a new card stays beside the orb.">
-            <div className="w-20">
-              <BlurField
-                type="number"
-                value={String(s.peekSeconds)}
-                onSave={(v) => update({ peekSeconds: num(v, 0) })}
+            <SettingsRow label="Pace">
+              <Pick
+                value={s.quiet}
+                options={[
+                  ["quiet", "Quiet"],
+                  ["normal", "Normal"],
+                  ["chatty", "Chatty"],
+                ]}
+                onChange={(quiet) => update({ quiet: quiet as typeof s.quiet })}
               />
-            </div>
-          </SettingsRow>
-          <SettingsRow label="When the meeting ends">
-            <Pick
-              value={s.onEnd}
-              options={[
-                ["close", "Close"],
-                ["orb", "Shrink to orb"],
-                ["keep", "Keep open"],
-              ]}
-              onChange={(onEnd) => update({ onEnd: onEnd as typeof s.onEnd })}
-            />
-          </SettingsRow>
-          <SettingsRow
-            label="Show / hide hotkey"
-            description={s.hotkeyError || "Click, then press the keys. Backspace clears."}
-          >
-            <HotkeyField value={s.hotkey} onChange={(hotkey) => update({ hotkey })} />
-          </SettingsRow>
-          <SettingsRow label={`Window opacity (${Math.round(s.opacity * 100)}%)`}>
-            <input
-              type="range"
-              min={30}
-              max={100}
-              value={Math.round(s.opacity * 100)}
-              onChange={(e) => {
-                const opacity = Math.min(
-                  1,
-                  Math.max(0.3, Math.round(Number(e.target.value)) / 100)
-                );
-                update({ opacity });
-              }}
-              className="w-36 accent-primary cursor-pointer"
-            />
-          </SettingsRow>
-          <SettingsRow label="Solid only on hover or when a card arrives">
-            <Toggle
-              checked={s.fadeWhenIdle}
-              onChange={(fadeWhenIdle) => update({ fadeWhenIdle, opacity: fadeWhenIdle ? 0.5 : 1 })}
-            />
-          </SettingsRow>
-        </SettingsGroup>
-      </SettingsSection>
+            </SettingsRow>
+            <SettingsRow label="Web search in quick answers">
+              <Toggle checked={s.web} onChange={(web) => update({ web })} />
+            </SettingsRow>
+            <SettingsRow label="Look at my screen when the meeting points at it (private screens are dropped)">
+              <Toggle checked={s.screenWatch} onChange={(screenWatch) => update({ screenWatch })} />
+            </SettingsRow>
+            <ScreenShareRow />
+            <SettingsRow label="Parallel answers">
+              <div className="w-20">
+                <BlurField
+                  type="number"
+                  value={String(s.maxParallel)}
+                  onSave={(v) => update({ maxParallel: num(v, 1) })}
+                />
+              </div>
+            </SettingsRow>
+            <SettingsRow label="Pick the project from the calendar event">
+              <Toggle checked={s.autoProject} onChange={(autoProject) => update({ autoProject })} />
+            </SettingsRow>
+          </SettingsGroup>
+        </SettingsSection>
+      )}
 
-      <SettingsSection
-        title="Project files"
-        description="Files you add to a project are read once, in the background, and searched during meetings."
-      >
-        <SettingsGroup>
-          <SettingsRow label="Search project files in meetings">
-            <Toggle checked={s.ragEnabled} onChange={(ragEnabled) => update({ ragEnabled })} />
-          </SettingsRow>
-          <SettingsRow
-            label="Audio and video: minutes embedded as sound or picture"
-            description="Per file. After this, it is found by its transcript only (cheaper)."
-          >
-            <div className="w-20">
-              <BlurField
-                type="number"
-                value={String(s.mediaEmbedMinutes)}
-                onSave={(v) => update({ mediaEmbedMinutes: num(v, 0) })}
+      {has("window") && (
+        <SettingsSection title="Window">
+          <SettingsGroup>
+            <SettingsRow label="Open automatically with a meeting">
+              <Toggle checked={s.autoOpen} onChange={(autoOpen) => update({ autoOpen })} />
+            </SettingsRow>
+            <SettingsRow label="Open as">
+              <Pick
+                value={s.idleMode}
+                options={[
+                  ["orb", "A small orb"],
+                  ["full", "Full panel"],
+                ]}
+                onChange={(idleMode) => update({ idleMode: idleMode as typeof s.idleMode })}
               />
-            </div>
-          </SettingsRow>
-        </SettingsGroup>
-      </SettingsSection>
+            </SettingsRow>
+            <SettingsRow
+              label="Peek seconds"
+              description="How long a new card stays beside the orb."
+            >
+              <div className="w-20">
+                <BlurField
+                  type="number"
+                  value={String(s.peekSeconds)}
+                  onSave={(v) => update({ peekSeconds: num(v, 0) })}
+                />
+              </div>
+            </SettingsRow>
+            <SettingsRow label="When the meeting ends">
+              <Pick
+                value={s.onEnd}
+                options={[
+                  ["close", "Close"],
+                  ["orb", "Shrink to orb"],
+                  ["keep", "Keep open"],
+                ]}
+                onChange={(onEnd) => update({ onEnd: onEnd as typeof s.onEnd })}
+              />
+            </SettingsRow>
+            <SettingsRow
+              label="Help hotkey"
+              description={s.hotkeyError || "In a meeting: press for help, twice quickly for cover me. Outside one it shows / hides the window. Click, then press the keys; Backspace clears."}
+            >
+              <HotkeyField value={s.hotkey} onChange={(hotkey) => update({ hotkey })} />
+            </SettingsRow>
+          </SettingsGroup>
+        </SettingsSection>
+      )}
 
-      <SettingsSection title={embedded ? "Data" : "Data and audio"}>
-        <SettingsGroup>
-          <SettingsRow label="Keep past meetings for (days)">
-            <div className="w-20">
-              <BlurField
-                type="number"
-                value={String(s.retentionDays)}
-                onSave={(v) => update({ retentionDays: num(v, 1) })}
-              />
-            </div>
-          </SettingsRow>
-          {!embedded && <DenoiseRow />}
-        </SettingsGroup>
-      </SettingsSection>
+      {has("files") && (
+        <SettingsSection
+          title="Project files"
+          description="Files you add to a project are read once, in the background, and searched during meetings."
+        >
+          <SettingsGroup>
+            <SettingsRow label="Search project files in meetings">
+              <Toggle checked={s.ragEnabled} onChange={(ragEnabled) => update({ ragEnabled })} />
+            </SettingsRow>
+            <SettingsRow
+              label="Audio and video: minutes embedded as sound or picture"
+              description="Per file. After this, it is found by its transcript only (cheaper)."
+            >
+              <div className="w-20">
+                <BlurField
+                  type="number"
+                  value={String(s.mediaEmbedMinutes)}
+                  onSave={(v) => update({ mediaEmbedMinutes: num(v, 0) })}
+                />
+              </div>
+            </SettingsRow>
+          </SettingsGroup>
+        </SettingsSection>
+      )}
+
+      {has("data") && (
+        <SettingsSection title={embedded ? "Data" : "Data and audio"}>
+          <SettingsGroup>
+            <SettingsRow label="Keep past meetings for (days)">
+              <div className="w-20">
+                <BlurField
+                  type="number"
+                  value={String(s.retentionDays)}
+                  onSave={(v) => update({ retentionDays: num(v, 1) })}
+                />
+              </div>
+            </SettingsRow>
+            {!embedded && <DenoiseRow />}
+          </SettingsGroup>
+        </SettingsSection>
+      )}
     </div>
   );
 }

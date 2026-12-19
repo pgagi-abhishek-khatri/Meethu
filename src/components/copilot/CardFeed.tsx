@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Card as CardData } from "./copilotState";
 import Card from "./Card";
-import { Sparkles } from "../icons";
 
 // Our own eased scroll: Chromium's scrollTo({ behavior: "smooth" }) does not move at all on some Linux setups (no GPU
 // compositing), which left new cards out of view. Each call retargets the running animation.
@@ -20,6 +19,8 @@ function animateScroll(el: HTMLElement, to: number, anim: { current: number | nu
 interface Props {
   cards: CardData[]; // oldest first: the newest is at the bottom, like a chat
   emptyText: string;
+  live?: boolean; // a meeting is running: the empty-state mark listens (or thinks) instead of tucking away
+  busy?: boolean;
   onAsk: (text: string, card: CardData) => void;
   onDeeper: (card: CardData) => void;
   onFeedback: (card: CardData, value: "down" | null) => void;
@@ -29,6 +30,8 @@ interface Props {
 export default function CardFeed({
   cards,
   emptyText,
+  live = false,
+  busy = false,
   onAsk,
   onDeeper,
   onFeedback,
@@ -51,9 +54,12 @@ export default function CardFeed({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  useEffect(() => () => {
-    if (anim.current != null) cancelAnimationFrame(anim.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (anim.current != null) cancelAnimationFrame(anim.current);
+    },
+    []
+  );
   const bodyLen = cards[cards.length - 1]?.body?.length ?? 0;
   const status = cards[cards.length - 1]?.status;
   useLayoutEffect(() => {
@@ -108,12 +114,9 @@ export default function CardFeed({
       className="flex-1 space-y-2.5 overflow-y-auto p-3"
     >
       {!cards.length && (
-        <div className="mx-auto mt-16 flex max-w-[17rem] flex-col items-center gap-3 text-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-400/[0.08] text-emerald-300/80 ring-1 ring-inset ring-emerald-400/20">
-            <Sparkles size={16} />
-          </span>
-          <p className="text-[12.5px] leading-relaxed text-slate-500">{emptyText}</p>
-        </div>
+        <p className="mx-auto mt-10 max-w-[17rem] text-center text-[12.5px] leading-relaxed text-slate-500">
+          {emptyText}
+        </p>
       )}
       {cards.map(item)}
     </div>

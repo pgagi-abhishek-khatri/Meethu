@@ -804,7 +804,7 @@ export default function CopilotProjects({
         placeholder="Project name, e.g. Acme deal"
         className="h-8"
       />
-      <Button size="sm" disabled={!name.trim()} onClick={() => void create()}>
+      <Button size="sm" disabled={!name.trim()} onClick={() => create()}>
         Create
       </Button>
     </div>

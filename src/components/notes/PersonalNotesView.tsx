@@ -1,20 +1,17 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
-import { Plus, Sparkles } from "../icons";
 import { useToast } from "../ui/useToast";
 import { ConfirmDialog } from "../ui/dialog";
 import { PanelResizeHandle } from "../ui/PanelResizeHandle";
 import NoteEditor from "./NoteEditor";
-import SpacesTree from "./SpacesTree";
-import { ContainerOverview } from "./overview/ContainerOverview";
-import NotesStructureIntroDialog from "./NotesStructureIntroDialog";
-import ActionManagerDialog from "./ActionManagerDialog";
-import AddNotesToFolderDialog from "./AddNotesToFolderDialog";
+import MeetingsRail from "./MeetingsRail";
+import MeetingsList from "./MeetingsList";
+import { useMeetingsData, usePrivateSpace, type MeetingsSelection } from "./useMeetingsData";
 import { useActionProcessing } from "../../hooks/useActionProcessing";
 import { useResizableWidth } from "../../hooks/useResizableWidth";
 import type { NoteMoveTarget } from "../../hooks/useNoteDragAndDrop";
-import type { ActionItem, ActionKind, NoteItem } from "../../types/electron";
+import type { ActionItem, NoteItem } from "../../types/electron";
 import { buildNoteRunInput } from "../../helpers/templatePrompts";
 import {
   useSettingsStore,
@@ -74,7 +71,6 @@ import { defaultFolderDisplayName, notesEmptyTitleKey } from "./shared";
 import { isRegenerableNoteTitle } from "../../helpers/regenerableNoteTitle";
 import { isMeetingAutoEndEligible } from "../../helpers/meetingRecordingSession";
 import { handleMeetingRecordingRequest } from "../../helpers/meetingRecordingRequest";
-import { markIntroSeen, NOTES_STRUCTURE_INTRO, shouldShowIntro } from "../../lib/versionedIntro";
 import {
   applyNoteDraftMutation,
   collectPendingNoteWrites,
@@ -164,8 +160,6 @@ export default function PersonalNotesView({
   const [isSaving, setIsSaving] = useState(false);
   const [draft, setDraftState] = useState<NoteEditorDraft | null>(null);
   const draftRef = useRef<NoteEditorDraft | null>(null);
-  const [managerKind, setManagerKind] = useState<ActionKind | null>(null);
-  const [showAddNotesDialog, setShowAddNotesDialog] = useState(false);
   const pendingDocumentRef = useRef<PendingDocumentSave | null>(null);
   const pendingEnhancedRef = useRef<PendingEnhancedSave | null>(null);
 
@@ -276,10 +270,6 @@ export default function PersonalNotesView({
   const { isSignedIn, user } = useAuth();
   const teamSpacesAvailable = useTeamSpacesCapability(isSignedIn);
   const isTreeLoading = useIsTreeLoading();
-  const [structureIntroPending, setStructureIntroPending] = useState(() =>
-    shouldShowIntro(localStorage, NOTES_STRUCTURE_INTRO)
-  );
-  const [showStructureIntro, setShowStructureIntro] = useState(false);
 
   const isTranscribing = useMeetingRecordingStore((s) => s.isRecording);
   const diarizationSessionId = useMeetingRecordingStore((s) => s.diarizationSessionId);
@@ -292,40 +282,33 @@ export default function PersonalNotesView({
   const spaces = useSpaces();
   const folders = useFolders();
   const activeContext = useActiveContext();
-  const overviewSpace = useMemo(
-    () => (activeContext ? (spaces.find((s) => s.id === activeContext.spaceId) ?? null) : null),
-    [activeContext, spaces]
-  );
-  const overviewFolder = useMemo(
-    () =>
-      activeContext?.folderId != null
-        ? (folders.find((f) => f.id === activeContext.folderId) ?? null)
-        : null,
-    [activeContext, folders]
-  );
+  const privateSpace = usePrivateSpace();
+  const [selection, setSelection] = useState<MeetingsSelection>("all");
+  // A note opened from elsewhere (notification, link) can sit in another project: follow it.
+  // Built-in folders (Personal, Meetings, Videos) are hidden: they read as Uncategorized.
+  useEffect(() => {
+    const id = activeContext?.folderId;
+    if (id == null) return;
+    const folder = folders.find((f) => f.id === id);
+    if (folder) setSelection(folder.is_default ? "none" : id);
+  }, [activeContext?.folderId, folders]);
+  const meetingsData = useMeetingsData(privateSpace, selection);
+  const handleSelect = (next: MeetingsSelection) => {
+    setSelection(next);
+    setActiveNoteId(null);
+    if (privateSpace) setActiveContext(privateSpace.id, typeof next === "number" ? next : null);
+  };
+  const selectionTitle =
+    selection === "all"
+      ? "All meetings"
+      : selection === "none"
+        ? "Uncategorized"
+        : (folders.find((f) => f.id === selection)?.name ?? "Project");
 
   useEffect(() => {
     initializeNotesTree();
   }, []);
 
-  useEffect(() => {
-    if (
-      structureIntroPending &&
-      isSignedIn &&
-      teamSpacesAvailable &&
-      !isTreeLoading &&
-      !isSidePanelLayout
-    ) {
-      setShowStructureIntro(true);
-    }
-  }, [structureIntroPending, isSignedIn, teamSpacesAvailable, isTreeLoading, isSidePanelLayout]);
-
-  // Arriving via an accepted invitation reopens the structure intro even when
-  // this device has already seen it, and even before notes onboarding is done
-  // (the dialog also renders in the onboarding branch below).
-  useEffect(() => {
-    if (invitationEntry && !isSidePanelLayout) setShowStructureIntro(true);
-  }, [invitationEntry, isSidePanelLayout]);
 
   // The acceptance modal starts a sync before navigating here. Once the first
   // space the invitation granted (directly or via a team) appears in the local
@@ -356,13 +339,6 @@ export default function PersonalNotesView({
     onInvitationEntryHandled?.();
   }, [invitationEntry, onInvitationEntryHandled, spaces]);
 
-  const handleStructureIntroOpenChange = useCallback((open: boolean) => {
-    setShowStructureIntro(open);
-    if (!open) {
-      markIntroSeen(localStorage, NOTES_STRUCTURE_INTRO);
-      setStructureIntroPending(false);
-    }
-  }, []);
 
   const activeNote = useActiveNote();
 
@@ -589,12 +565,6 @@ export default function PersonalNotesView({
     [spaces]
   );
 
-  const handleNotesAdded = useCallback(async () => {
-    if (activeFolderId) {
-      await initializeNotes(null, 50, activeFolderId);
-    }
-    loadFolders();
-  }, [activeFolderId]);
 
   const [deleteNoteTarget, setDeleteNoteTarget] = useState<NoteItem | null>(null);
 
@@ -841,27 +811,12 @@ export default function PersonalNotesView({
             isResizing={notesListResize.isResizing}
             onPointerDown={notesListResize.startResize}
           />
-          <div className="px-2 pt-2 pb-1 shrink-0 space-y-0.5">
-            <button
-              onClick={() => setManagerKind("template")}
-              className={cn(
-                "flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-xs",
-                "text-foreground/85 hover:text-foreground hover:bg-foreground/5",
-                "transition-colors duration-150",
-                "focus:outline-none focus-visible:ring-1 focus-visible:ring-ring/30"
-              )}
-            >
-              <Sparkles size={14} className="shrink-0" />
-              {t("notes.sidebar.templatesAndActions")}
-            </button>
-          </div>
-
-          <SpacesTree
-            onDeleteNote={handleDelete}
-            onMoveNote={handleMoveNote}
-            onCreateFolderAndMove={handleCreateFolderAndMove}
-            onNewNote={createNoteIn}
-            onShowStructureIntro={() => setShowStructureIntro(true)}
+          <MeetingsRail
+            space={privateSpace}
+            selection={selection}
+            onSelect={handleSelect}
+            totalCount={meetingsData.totalCount}
+            uncategorizedCount={meetingsData.uncategorizedCount}
           />
         </div>
       </div>
@@ -899,7 +854,7 @@ export default function PersonalNotesView({
               onSetSessionDiarizationEnabled={setSessionDiarizationEnabled}
               onSetSessionExpectedCount={setSessionExpectedCount}
               folderName={activeFolderName}
-              linkedEvent={linkedEvent}
+              onDelete={() => handleDelete(editorNote.id)}
               folders={editorFolders}
               onMoveToFolder={handleMoveToFolder}
               onCreateFolderAndMove={handleCreateFolderAndMove}
@@ -910,180 +865,21 @@ export default function PersonalNotesView({
               actionProgress={actionProgress}
               onCancelAction={cancelAction}
               onRunNoteAction={runNoteAction}
-              onManageActions={setManagerKind}
-            />
-            <ActionManagerDialog
-              open={managerKind !== null}
-              onOpenChange={(open) => !open && setManagerKind(null)}
-              initialKind={managerKind ?? "template"}
             />
           </>
-        ) : activeContext && overviewSpace ? (
-          <ContainerOverview
-            key={
-              activeContext.folderId != null
-                ? `f:${activeContext.folderId}`
-                : `s:${activeContext.spaceId}`
-            }
-            space={overviewSpace}
-            folder={overviewFolder}
-            onOpenNote={setActiveNoteId}
-            onNewNote={createNote}
-            onAddExisting={activeFolderId != null ? () => setShowAddNotesDialog(true) : undefined}
-          />
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center -mt-6">
-            <svg
-              className="text-foreground dark:text-white mb-5"
-              width="72"
-              height="64"
-              viewBox="0 0 72 64"
-              fill="none"
-            >
-              <rect
-                x="22"
-                y="2"
-                width="32"
-                height="42"
-                rx="3"
-                transform="rotate(6 38 23)"
-                fill="currentColor"
-                fillOpacity={0.025}
-                stroke="currentColor"
-                strokeOpacity={0.06}
-              />
-              <rect
-                x="18"
-                y="5"
-                width="32"
-                height="42"
-                rx="3"
-                transform="rotate(3 34 26)"
-                fill="currentColor"
-                fillOpacity={0.04}
-                stroke="currentColor"
-                strokeOpacity={0.08}
-              />
-              <rect
-                x="14"
-                y="8"
-                width="32"
-                height="42"
-                rx="3"
-                fill="currentColor"
-                fillOpacity={0.05}
-                stroke="currentColor"
-                strokeOpacity={0.1}
-              />
-              <rect
-                x="20"
-                y="16"
-                width="16"
-                height="2"
-                rx="1"
-                fill="currentColor"
-                fillOpacity={0.08}
-              />
-              <rect
-                x="20"
-                y="21"
-                width="20"
-                height="2"
-                rx="1"
-                fill="currentColor"
-                fillOpacity={0.06}
-              />
-              <rect
-                x="20"
-                y="26"
-                width="12"
-                height="2"
-                rx="1"
-                fill="currentColor"
-                fillOpacity={0.05}
-              />
-              <rect
-                x="20"
-                y="31"
-                width="18"
-                height="2"
-                rx="1"
-                fill="currentColor"
-                fillOpacity={0.04}
-              />
-              <circle
-                cx="54"
-                cy="50"
-                r="5"
-                fill="currentColor"
-                fillOpacity={0.03}
-                stroke="currentColor"
-                strokeOpacity={0.06}
-              />
-              <path
-                d="M51.5 50L53 51.5L56.5 48"
-                stroke="currentColor"
-                strokeOpacity={0.12}
-                strokeWidth={1.2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {notes.length === 0 ? (
-              <>
-                <h3 className="text-xs font-semibold text-foreground/60 mb-1">
-                  {t(notesEmptyTitleKey(activeFolderId != null))}
-                </h3>
-                <p className="text-xs text-foreground/50 dark:text-foreground/45 text-center max-w-55 mb-4">
-                  {t("notes.empty.description")}
-                </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={createNote}
-                    className="flex items-center gap-1.5 px-4 h-7 rounded-md bg-primary/8 dark:bg-primary/10 border border-primary/12 dark:border-primary/15 text-xs font-medium text-primary/70 hover:bg-primary/12 hover:text-primary hover:border-primary/20 transition-colors"
-                  >
-                    <Plus size={11} />
-                    {t("notes.empty.createNote")}
-                  </button>
-                  {/* AddNotesToFolderDialog only mounts for folder contexts —
-                      space-root empty states offer just "Create note". */}
-                  {activeFolderId != null && (
-                    <button
-                      onClick={() => setShowAddNotesDialog(true)}
-                      className="flex items-center gap-1.5 px-4 h-7 rounded-md border border-foreground/8 dark:border-white/10 text-xs text-foreground/45 hover:text-foreground/60 hover:border-foreground/15 hover:bg-foreground/3 dark:hover:bg-white/3 transition-colors"
-                    >
-                      {t("notes.addToFolder.addExisting")}
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <>
-                <h3 className="text-xs font-semibold text-foreground/60 mb-1">
-                  {t("notes.empty.selectTitle")}
-                </h3>
-                <p className="text-xs text-foreground/50 dark:text-foreground/45 text-center max-w-50">
-                  {t("notes.empty.selectDescription")}
-                </p>
-              </>
-            )}
-          </div>
+          <MeetingsList
+            title={selectionTitle}
+            notes={meetingsData.notes}
+            loaded={meetingsData.loaded}
+            projectOf={selection === "all" ? meetingsData.projectOf : undefined}
+            onOpen={setActiveNoteId}
+            onStart={createNote}
+            onDelete={handleDelete}
+          />
         )}
       </div>
 
-      {activeFolderId && (
-        <AddNotesToFolderDialog
-          open={showAddNotesDialog}
-          onOpenChange={setShowAddNotesDialog}
-          targetFolderId={activeFolderId}
-          onNotesAdded={handleNotesAdded}
-        />
-      )}
-
-      <NotesStructureIntroDialog
-        open={showStructureIntro}
-        onOpenChange={handleStructureIntroOpenChange}
-      />
 
       <ConfirmDialog
         open={deleteNoteTarget !== null}

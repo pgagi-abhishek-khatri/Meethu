@@ -97,14 +97,12 @@ test("settings: the key stays out of the view, a saved key beats .env, bad value
     apiKey: "sk-or-saved-key",
     quiet: "loud",
     maxParallel: 99,
-    opacity: 0.01,
     plan: "Goal",
   });
   assert.equal(s.engine().apiKey, "sk-or-saved-key");
   assert.equal(JSON.stringify(s.view()).includes("sk-or-saved-key"), false);
   assert.equal(s.view().quiet, "normal");
   assert.equal(s.view().maxParallel, 6);
-  assert.equal(s.view().opacity, 0.3);
   assert.equal(
     createSettings({ dir, env: {} }).engine().apiKey,
     "sk-or-saved-key",
