@@ -10,7 +10,7 @@ const {
   fromBuffer,
 } = require("../../src/copilot/rag/vectors");
 const { classify, checkSize, RAG } = require("../../src/copilot/rag/config");
-const { parseTimed } = require("../../src/copilot/rag/analyzeClient");
+const { createAnalyzer, parseTimed } = require("../../src/copilot/rag/analyzeClient");
 const { createEmbedClient, mediaPart } = require("../../src/copilot/rag/embedClient");
 const { postJson, pool } = require("../../src/copilot/rag/openrouter");
 const { ftsQuery } = require("../../src/copilot/rag/ragStore");
@@ -89,7 +89,8 @@ test("timed lines: seconds are counted from the whole file, wrapped lines join",
 });
 
 test("keyword query: words quoted, punctuation harmless, short words dropped", () => {
-  assert.equal(ftsQuery('What is "Oyaara" pricing?'), '"oyaara" OR "pricing"');
+  // the last term is the two words joined: a passage may spell a name camelCase ("oyaaraPricing")
+  assert.equal(ftsQuery('What is "Oyaara" pricing?'), '"oyaara" OR "pricing" OR "oyaarapricing"');
   assert.equal(ftsQuery("a b"), "");
   assert.equal(
     clean("USER: hi there OTHER-1: what does Oyaara cost"),
@@ -272,6 +273,27 @@ test("retrieve: a slow embedding never holds the answer, an exact keyword still 
   assert.match(out.text, /14 days/);
 });
 
+test("retrieve: a vector that arrives while the query model is still writing is used, not called slow", async () => {
+  const chunks = { 1: { file: "a.md", text: "Valkey cache for live bids", vec: [1, 0] } };
+  const logs = [];
+  const r = createRetriever({
+    rag: fakeRag(chunks),
+    clients: fakeClients([1, 0], 60), // the vector comes back after embedWaitMs...
+    embedWaitMs: 20,
+    cfg: { ...RAG, embedGraceMs: 10 },
+    log: (x) => logs.push(x),
+  });
+  const out = await r.retrieve({
+    query: "what cache do we use",
+    projectIds: [1],
+    // ...but before the query model is done
+    expand: () => new Promise((res) => setTimeout(() => res(["Valkey cache"]), 100)),
+  });
+  assert.equal(logs[0].mode, "hybrid");
+  assert.equal(logs[0].embedError, null);
+  assert.equal(out.used.length, 1);
+});
+
 test("retrieve: no index or no key skips without a search; nothing matching says so", async () => {
   const none = createRetriever({
     rag: { ...fakeRag({}), hasIndex: () => false },
@@ -336,7 +358,7 @@ test("retrieve: every card can search with written queries; a slow query model o
   const r = createRetriever({
     rag: fakeRag(chunks),
     clients: fakeClients([1, 0]),
-    cfg: { ...RAG, queryWaitMs: { fast: 30, deep: 30 } },
+    cfg: { ...RAG, fastQueryModel: true, queryWaitMs: { fast: 30, deep: 30 } },
     log: (x) => logs.push(x),
   });
   const quick = await r.retrieve({
@@ -355,7 +377,11 @@ test("retrieve: every card can search with written queries; a slow query model o
   assert.equal(logs[1].expandError, "slow");
   assert.equal(slow.used.length, 1);
   // with no cap (the default) the search waits for the written queries, however long they take
-  const waiting = createRetriever({ rag: fakeRag(chunks), clients: fakeClients([1, 0]) });
+  const waiting = createRetriever({
+    rag: fakeRag(chunks),
+    clients: fakeClients([1, 0]),
+    cfg: { ...RAG, fastQueryModel: true, queryWaitMs: { fast: null, deep: null } },
+  });
   const late = await waiting.retrieve({
     query: "what do we use for the cache",
     projectIds: [1],
@@ -429,7 +455,11 @@ test("retrieve: an unasked look with nothing close never waits for the query mod
   const chunks = { 1: { file: "a.md", text: "office plants", vec: [0, 1] } };
   let signal = null;
   let calls = 0;
-  const r = createRetriever({ rag: fakeRag(chunks), clients: fakeClients([1, 0]) });
+  const r = createRetriever({
+    rag: fakeRag(chunks),
+    clients: fakeClients([1, 0]),
+    cfg: { ...RAG, fastQueryModel: true },
+  });
   const t0 = Date.now();
   const out = await r.retrieve({
     query: "what is the bid limit",
@@ -452,6 +482,7 @@ test("retrieve: an unasked look with a close match still uses the written querie
   const out = await createRetriever({
     rag: fakeRag(chunks),
     clients: fakeClients([1, 0]),
+    cfg: { ...RAG, fastQueryModel: true },
   }).retrieve({
     query: "what cache do we use",
     projectIds: [1],
@@ -496,4 +527,85 @@ test("retrieve: a capped wait aborts the late query model; no wait timer is left
     global.setTimeout = realSet;
     global.clearTimeout = realClear;
   }
+});
+
+test("summarize sends the full text when under the part limit", async () => {
+  const requests = [];
+  const fakeFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    requests.push(body);
+    return {
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: "Full text summary." } }],
+        usage: { total_tokens: 100, cost: 0.001 },
+      }),
+    };
+  };
+
+  const analyzer = createAnalyzer({
+    apiKey: "dummy",
+    fetchImpl: fakeFetch,
+    cfg: { ...RAG, summaryPartChars: 100_000 },
+  });
+
+  const fullText = "A".repeat(60000) + "END_MARKER";
+  const res = await analyzer.summarize({ name: "doc.txt", kind: "text", text: fullText });
+
+  assert.equal(requests.length, 1);
+  const promptText = requests[0].messages[0].content[0].text;
+  assert.ok(promptText.includes("END_MARKER"), "full text was not truncated at 50k");
+  assert.equal(res.summary, "Full text summary.");
+  assert.equal(res.tokens, 100);
+  assert.equal(res.cost, 0.001);
+});
+
+test("summarize on a long file makes N part calls plus one reduce call and returns the reduce output", async () => {
+  const requests = [];
+  let callCount = 0;
+  const fakeFetch = async (_url, init) => {
+    callCount++;
+    const body = JSON.parse(init.body);
+    requests.push(body);
+    const content = body.messages[0].content[0].text;
+    const isReduce = content.includes("Below are summaries");
+    return {
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: isReduce ? "Final reduced summary." : `Part ${callCount} summary.`,
+            },
+          },
+        ],
+        usage: { total_tokens: 50, cost: 0.0005 },
+      }),
+    };
+  };
+
+  const analyzer = createAnalyzer({
+    apiKey: "dummy",
+    fetchImpl: fakeFetch,
+    cfg: { ...RAG, summaryPartChars: 200 },
+  });
+
+  const longText = [
+    "# Section 1\n\n" + "Word ".repeat(30),
+    "# Section 2\n\n" + "Item ".repeat(30),
+    "# Section 3\n\n" + "Fact ".repeat(30),
+  ].join("\n\n");
+
+  const res = await analyzer.summarize({ name: "long.md", kind: "text", text: longText });
+
+  // 3 parts + 1 reduce call = 4 calls total
+  assert.ok(
+    requests.length >= 3,
+    `expected at least 3 part calls + 1 reduce, got ${requests.length}`
+  );
+  const lastRequest = requests[requests.length - 1];
+  assert.ok(lastRequest.messages[0].content[0].text.includes("Below are summaries"));
+  assert.equal(res.summary, "Final reduced summary.");
+  assert.equal(res.tokens, requests.length * 50);
+  assert.equal(res.cost, requests.length * 0.0005);
 });

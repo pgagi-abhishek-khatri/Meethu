@@ -73,17 +73,28 @@ function interpret(rawAnswers, plan, ctx, cfg) {
     relation && relation.confidence >= cfg.choiceMinConfidence ? relation.entry : null;
   // "Explicit" bypasses every quiet rule, so the model's word is not enough: the USER must have
   // spoken in new_text (an earlier request in the context can fool D1).
-  const explicit = (asked ?? 0) >= cfg.explicitThreshold && !!ctx.userInNew;
+  const explicit = ((asked ?? 0) >= cfg.explicitThreshold || !!ctx.addressed) && !!ctx.userInNew;
   const raw = {
     asked_of_assistant: asked,
     act: noulOf(rawAnswers, "act"),
     relation: relation && [relation.key, relation.p],
   };
+  // Older responses lack the newer questions: neutral values leave the old behaviour.
+  const answerable = noulOf(rawAnswers, "answerable") ?? 1;
+  const alreadyAnswered = noulOf(rawAnswers, "already_answered") ?? 0;
+  const gap = noulOf(rawAnswers, "gap") ?? 0;
+  raw.answerable = answerable;
+  raw.alreadyAnswered = alreadyAnswered;
+  raw.gap = gap;
   const reasons = [];
   const supersede =
     relEntry?.kind === "supersede" && relation.p >= cfg.replaceMin ? relEntry.jobId : undefined;
-  if (supersede) reasons.push(`replaces running ${supersede}`);
+  if (supersede) reasons.push(`redoes ${supersede}`);
   if (explicit) reasons.push(`user asked the assistant (${pct(asked)}%)`);
+
+  // Someone only answering or buying time: nothing new to judge, and never a change to a card.
+  if (!explicit && relEntry?.kind === "reply" && relation.p >= cfg.alreadyHandledThreshold)
+    return { kind: "wait", reasons: [...reasons, `reply ${pct(relation.p)}%`], raw };
 
   // Inside the cooldown with a running analysis: only an outright request or a change to it counts.
   if (ctx.updateCheck) {
@@ -114,6 +125,7 @@ function interpret(rawAnswers, plan, ctx, cfg) {
   const act = substance == null || chatter == null ? null : substance * (1 - chatter);
   raw.act = act;
   const complete = noulOf(rawAnswers, "complete");
+  raw.complete = complete;
   const kind = choiceOf(rawAnswers, "kind", Object.fromEntries(plan.kinds.map((k) => [k, k])));
   if (act == null || complete == null || asked == null || !kind)
     return {
@@ -165,6 +177,16 @@ function interpret(rawAnswers, plan, ctx, cfg) {
   if (supersede) return go();
   if (ctx.signals.sinceLastCardMs != null && ctx.signals.sinceLastCardMs < cfg.cooldownMs)
     return { kind: "wait", reasons: [...reasons, "cooldown"], raw };
+  if (alreadyAnswered >= cfg.alreadyAnsweredThreshold)
+    return {
+      kind: "skip",
+      reasons: [...reasons, `already_answered ${pct(alreadyAnswered)}%`],
+      raw,
+    };
+  // "Not answerable by a short fact" holds back statements; a real question is answered, at the depth it needs.
+  const needsGap = answerable < cfg.answerableMin && !ctx.questionInNew;
+  if (needsGap && gap < cfg.gapMin)
+    return { kind: "wait", reasons: [...reasons, "not_answerable"], raw };
   if (act < cfg.actThreshold[ctx.settings.quiet]) {
     // Half a sentence scores low only because it is half a sentence: look again when it ends.
     if (canWait && act >= cfg.actThreshold[ctx.settings.quiet] * cfg.recheckBarFactor)
@@ -180,9 +202,9 @@ function interpret(rawAnswers, plan, ctx, cfg) {
 // A refused key or an empty account: every call would fail the same way, so nothing runs (the banner says why).
 const REFUSED_STATUS = new Set([401, 402, 403]);
 
-// D1 unreachable: the moment still gets a card with default settings; the answer model can still SKIP chatter.
-// The rules that need no D1 answer still hold for a proactive one: no card while the key is refused, while the
-// user speaks over others' words, or while an analysis runs (D1 alone can tell whether the words replace it).
+// D1 unreachable: an explicit request still runs with default settings. An unprompted moment does NOT: a card
+// nobody judged is how 26 of 64 cards in one meeting came about (focus plan R3). The moment waits for the next
+// line; a real question from it still lands in the Skipped box (engine UNJUDGED). The extra reasons say why.
 function fallbackDecision(explicit, errorCode, ctx = {}, status = null) {
   const reasons = [`decision_unavailable:${errorCode}`];
   if (!explicit) {
@@ -193,7 +215,7 @@ function fallbackDecision(explicit, errorCode, ctx = {}, status = null) {
         : ctx.signals?.userSpeaking && !ctx.userInNew
           ? "user_speaking"
           : null;
-    if (held) return { kind: "wait", reasons: [...reasons, held] };
+    return { kind: "wait", reasons: held ? [...reasons, held] : reasons };
   }
   return {
     kind: "run",

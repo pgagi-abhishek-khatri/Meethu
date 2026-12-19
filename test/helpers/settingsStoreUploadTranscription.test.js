@@ -1,8 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const React = require("react");
-const { renderToStaticMarkup } = require("react-dom/server");
 const { createRendererServer, installBrowserGlobals } = require("../lib/rendererTestHarness");
 
 // Upload inherits unset values from dictation, but a realtime-only dictation
@@ -140,22 +138,5 @@ test("audio upload has its own self-hosted server", async (t) => {
     await load({});
     assert.equal(storage.getItem("uploadSelfHostedMigrated"), "true", "fresh install latches");
     assert.equal(storage.getItem("uploadRemoteTranscriptionUrl"), null, "nothing to copy");
-  });
-
-  await t.test("the Upload tab shows its own server, not dictation's", async () => {
-    await load({
-      ...LATCHED_SELF_HOSTED,
-      uploadRemoteTranscriptionUrl: UPLOAD_URL,
-      uploadRemoteTranscriptionModel: "whisper-diarize",
-    });
-    const { UploadTranscriptionPanel } = await vite.ssrLoadModule(
-      "/components/settings/UploadSettings.tsx"
-    );
-    const html = renderToStaticMarkup(React.createElement(UploadTranscriptionPanel));
-    assert.ok(html.includes(UPLOAD_URL) && html.includes("whisper-diarize"), "upload server shown");
-    assert.ok(
-      !html.includes(DICTATION_URL) && !html.includes(DICTATION_MODEL),
-      "dictation's server hidden"
-    );
   });
 });

@@ -258,9 +258,9 @@ test("starting a new conversation clears the displayed response and parent conte
         import React from "react";
         export function AssistantEmptyState() { return React.createElement("div", null, "Empty state"); }
       `,
-      "/dictation/BrandMarkIcon": `
+      "/ui/MeethuMark": `
         import React from "react";
-        export function BrandMarkIcon() { return React.createElement("span"); }
+        export default function MeethuMark() { return React.createElement("span"); }
       `,
       "/ui/MarkdownRenderer": `
         import React from "react";

@@ -1,6 +1,5 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
-import { ChevronLeft, PanelLeftClose, Search } from "./icons";
+import { ChevronLeft, PanelLeftClose } from "./icons";
 import { Button } from "./ui/button";
 import WindowControls from "./WindowControls";
 import { cn } from "./lib/utils";
@@ -20,7 +19,6 @@ interface ControlPanelTopBarProps {
   onToggleSidebar: () => void;
   onToggleMouseEnter?: () => void;
   onToggleMouseLeave?: () => void;
-  onOpenSearch: () => void;
   /** Meeting mode or a narrow window with an open note: sidebar hidden, back button shown. */
   isSidePanelLayout: boolean;
   onExitSidePanel: () => void;
@@ -34,12 +32,10 @@ export default function ControlPanelTopBar({
   onToggleSidebar,
   onToggleMouseEnter,
   onToggleMouseLeave,
-  onOpenSearch,
   isSidePanelLayout,
   onExitSidePanel,
   actions,
 }: ControlPanelTopBarProps) {
-  const { t } = useTranslation();
   // With the sidebar out of the way the container's start edge sits under the
   // macOS traffic lights, so the leading controls shift past them.
   const clearTrafficLights = platform === "darwin" && (sidebarCollapsed || isSidePanelLayout);
@@ -48,7 +44,7 @@ export default function ControlPanelTopBar({
     <header
       className={cn(
         // The trailing column never shrinks past its actions and window controls.
-        "grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,340px)_minmax(max-content,1fr)] items-center gap-4 border-b border-border px-3 dark:border-white/10",
+        "grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_minmax(max-content,auto)] items-center gap-4 border-b border-border px-3 dark:border-white/10",
         // Eased with the sidebar spacer so the toggle glides instead of jumping when the
         // clearance switches; a jump would drag it back under the cursor and re-trigger peek.
         "transition-[padding] duration-300 ease-out",
@@ -67,7 +63,7 @@ export default function ControlPanelTopBar({
             style={noDragStyle}
           >
             <ChevronLeft size={14} strokeWidth={1.8} className="rtl:rotate-180" />
-            {t("controlPanel.backToNotes")}
+            Back to meetings
           </Button>
         ) : (
           <>
@@ -76,7 +72,7 @@ export default function ControlPanelTopBar({
               onClick={onToggleSidebar}
               onMouseEnter={onToggleMouseEnter}
               onMouseLeave={onToggleMouseLeave}
-              aria-label={sidebarCollapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               data-no-window-drag=""
               style={noDragStyle}
               // z-40 keeps the toggle above the peeking sidebar (z-30) so the panel slides in
@@ -93,28 +89,7 @@ export default function ControlPanelTopBar({
         )}
       </div>
 
-      {!isSidePanelLayout && (
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          data-no-window-drag=""
-          style={noDragStyle}
-          className="flex h-8 w-full items-center gap-2.5 rounded-full border border-border bg-foreground/4 px-4 text-start outline-none transition-colors duration-150 hover:bg-foreground/6 focus-visible:ring-1 focus-visible:ring-primary/30 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/8"
-        >
-          <Search size={14} className="shrink-0 text-muted-foreground/70" />
-          <span className="flex-1 truncate text-[13px] text-muted-foreground/70">
-            {t("commandSearch.placeholder")}
-          </span>
-          <kbd
-            dir="ltr"
-            className="shrink-0 rounded-full bg-foreground/6 px-1.5 py-px font-sans text-[10px] font-medium text-muted-foreground/70 dark:bg-white/8"
-          >
-            {platform === "darwin" ? "⌘ + K" : "Ctrl + K"}
-          </kbd>
-        </button>
-      )}
-
-      <div className="col-start-3 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         {!isSidePanelLayout && actions && (
           <div
             data-no-window-drag=""

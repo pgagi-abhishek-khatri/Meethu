@@ -1,12 +1,22 @@
 import logger from "./logger";
 import { getSettings } from "../stores/settingsStore";
 
-const START_NOTES = [523.25, 659.25];
-const STOP_NOTES = [587.33, 440];
-const NOTE_DURATION_SECONDS = 0.09;
-const NOTE_GAP_SECONDS = 0.025;
-const NOTE_ATTACK_SECONDS = 0.015;
-const MAX_GAIN = 0.2;
+// Meethu's chirps: short pitch sweeps, kept under ~3.6 kHz and quiet so they are never shrill.
+// Each cue is a list of { from, to, at, dur } in Hz / seconds (at = offset from the cue start).
+const CUES = {
+  start: [
+    { from: 1900, to: 3200, at: 0, dur: 0.055 },
+    { from: 2200, to: 3600, at: 0.085, dur: 0.06 },
+  ],
+  stop: [
+    { from: 3000, to: 1800, at: 0, dur: 0.07 },
+    { from: 1600, to: 1500, at: 0.095, dur: 0.04 },
+  ],
+  // Calendar meeting prompts: a soft three-note trill.
+  prompt: [0, 0.06, 0.12].map((at) => ({ from: 2400, to: 3000, at, dur: 0.035, gain: 0.07 })),
+};
+const ATTACK_SECONDS = 0.008;
+const DEFAULT_GAIN = 0.09;
 const MIN_GAIN = 0.0001;
 
 let audioContext = null;
@@ -50,16 +60,17 @@ export const resumeContextIfNeeded = async () => {
   }
 };
 
-const scheduleTone = (context, frequency, startTime) => {
+const scheduleChirp = (context, { from, to, dur, gain = DEFAULT_GAIN }, startTime) => {
   const oscillator = context.createOscillator();
   const gainNode = context.createGain();
-  const stopTime = startTime + NOTE_DURATION_SECONDS;
+  const stopTime = startTime + dur;
 
   oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(frequency, startTime);
+  oscillator.frequency.setValueAtTime(from, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(to, stopTime);
 
   gainNode.gain.setValueAtTime(MIN_GAIN, startTime);
-  gainNode.gain.linearRampToValueAtTime(MAX_GAIN, startTime + NOTE_ATTACK_SECONDS);
+  gainNode.gain.linearRampToValueAtTime(gain, startTime + ATTACK_SECONDS);
   gainNode.gain.exponentialRampToValueAtTime(MIN_GAIN, stopTime);
 
   oscillator.connect(gainNode);
@@ -71,7 +82,7 @@ const scheduleTone = (context, frequency, startTime) => {
 
 const isEnabled = () => getSettings().audioCuesEnabled;
 
-const playCue = async (notes) => {
+const playCue = async (chirps) => {
   try {
     if (!isEnabled()) return;
 
@@ -81,10 +92,7 @@ const playCue = async (notes) => {
     }
 
     const baseTime = context.currentTime + 0.005;
-    notes.forEach((frequency, index) => {
-      const noteStart = baseTime + index * (NOTE_DURATION_SECONDS + NOTE_GAP_SECONDS);
-      scheduleTone(context, frequency, noteStart);
-    });
+    chirps.forEach((chirp) => scheduleChirp(context, chirp, baseTime + chirp.at));
   } catch (error) {
     logger.debug(
       "Failed to play dictation cue",
@@ -94,6 +102,8 @@ const playCue = async (notes) => {
   }
 };
 
-export const playStartCue = () => playCue(START_NOTES);
+export const playStartCue = () => playCue(CUES.start);
 
-export const playStopCue = () => playCue(STOP_NOTES);
+export const playStopCue = () => playCue(CUES.stop);
+
+export const playPromptCue = () => playCue(CUES.prompt);

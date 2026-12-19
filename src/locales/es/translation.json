@@ -4,7 +4,7 @@
       "sectionTitle": "Idioma",
       "sectionDescription": "Configura por separado el idioma de la interfaz y de la transcripción",
       "uiLabel": "Idioma de la interfaz",
-      "uiDescription": "Elige el idioma usado en la interfaz de OpenWhispr",
+      "uiDescription": "Elige el idioma usado en la interfaz de Meethu",
       "transcriptionLabel": "Idioma de transcripción",
       "transcriptionDescription": "Elige el idioma que hablas para mejorar la precisión",
       "chineseScriptLabel": "Escritura china (dictado)",
@@ -25,31 +25,6 @@
         "description": "No se pudieron reconstruir los archivos de notas. Asegúrate de que la función esté habilitada y la carpeta tenga permisos de escritura."
       }
     },
-    "granolaImport": {
-      "title": "Importar desde Granola",
-      "description": "Importar notas de reuniones desde una exportación CSV de Granola",
-      "howTo": "En Granola: Settings → Profile → Export historical data → Generate CSV. La exportación llega por correo electrónico, normalmente en unas horas.",
-      "chooseFile": "Elegir archivo CSV",
-      "preview": {
-        "title": "Importar desde Granola",
-        "summary": "Se encontraron {{total}} notas: {{newCount}} nuevas, {{duplicateCount}} ya importadas",
-        "warnings": "{{warningCount}} filas tienen problemas (omitidas o importadas sin fecha)",
-        "confirm": "Importar {{newCount}} notas",
-        "nothingNew": "Todas las notas de este archivo ya se han importado."
-      },
-      "done": {
-        "title": "Importación completada",
-        "summary": "Se importaron {{imported}} notas a la carpeta \"Imported\" y se omitieron {{skipped}} duplicadas"
-      },
-      "error": {
-        "title": "Error al importar",
-        "EMPTY_FILE": "El archivo está vacío.",
-        "HEADERS_UNRECOGNIZED": "Esto no parece una exportación CSV de Granola.",
-        "NO_DATA_ROWS": "No se encontraron notas en este archivo.",
-        "FILE_TOO_LARGE": "Este archivo es demasiado grande para importarlo.",
-        "generic": "Algo salió mal al leer el archivo."
-      }
-    },
     "meeting": {
       "speakerDetection": {
         "title": "Identificar y etiquetar participantes",
@@ -64,12 +39,12 @@
     },
     "openControlPanel": "Abrir panel de control",
     "hideControlPanel": "Ocultar panel de control",
-    "quit": "Salir de OpenWhispr",
-    "tooltip": "OpenWhispr - Dictado por voz"
+    "quit": "Salir de Meethu",
+    "tooltip": "Meethu - Dictado por voz"
   },
   "menu": {
-    "appLabel": "OpenWhispr",
-    "quit": "Salir de OpenWhispr",
+    "appLabel": "Meethu",
+    "quit": "Salir de Meethu",
     "speech": "Voz",
     "settings": "Configuración...",
     "help": "Ayuda",
@@ -87,8 +62,8 @@
       "message": "No se pudo abrir el enlace en tu navegador:\n{{url}}\n\nError: {{error}}"
     },
     "loadFailure": {
-      "title": "OpenWhispr no pudo cargarse",
-      "message": "OpenWhispr no pudo cargar su interfaz.",
+      "title": "Meethu no pudo cargarse",
+      "message": "Meethu no pudo cargar su interfaz.",
       "detail": {
         "window": "Ventana: {{windowName}}",
         "error": "Error {{errorCode}}: {{errorDescription}}",
@@ -99,17 +74,17 @@
   },
   "startup": {
     "error": {
-      "title": "Error de inicio de OpenWhispr",
+      "title": "Error de inicio de Meethu",
       "message": "No se pudo iniciar la aplicación:\n\n{{error}}\n\nPor favor, reporta este problema."
     },
     "globeHotkey": {
       "title": "Atajo Globe no disponible",
-      "message": "OpenWhispr no pudo activar el atajo de la tecla Globe.",
+      "message": "Meethu no pudo activar el atajo de la tecla Globe.",
       "details": {
         "unknown": "Ocurrió un error desconocido al iniciar el proceso de escucha de Globe.",
         "fallback": "El atajo Globe permanecerá deshabilitado; los atajos actuales seguirán funcionando.",
         "devHint": "Ejecuta `npm run compile:globe` y recompila la app para regenerar el binario.",
-        "reinstallHint": "Reinstala OpenWhispr o contacta soporte si el problema persiste."
+        "reinstallHint": "Reinstala Meethu o contacta soporte si el problema persiste."
       }
     }
   },
@@ -164,7 +139,7 @@
     "close": "Cerrar"
   },
   "windows": {
-    "pttUnavailable": "El detector de teclas de OpenWhispr no está disponible."
+    "pttUnavailable": "El detector de teclas de Meethu no está disponible."
   },
   "common": {
     "continue": "Continuar",
@@ -220,7 +195,7 @@
   "onboarding": {
     "rehaul": {
       "permissions": {
-        "title": "Configura OpenWhispr en 3 minutos",
+        "title": "Configura Meethu en 3 minutos",
         "microphoneDescription": "Solo escucha mientras grabas.",
         "accessibilityDescription": "Pega el texto en cualquier app.",
         "systemAudioTitle": "Audio del Sistema",
@@ -233,7 +208,7 @@
         "title": "¿Qué idiomas hablas?",
         "titleLineOne": "¿Qué idiomas",
         "titleLineTwo": "hablas?",
-        "description": "Selecciona todos los que correspondan. Esto ayuda a OpenWhispr a reconocer los cambios de idioma con mayor precisión."
+        "description": "Selecciona todos los que correspondan. Esto ayuda a Meethu a reconocer los cambios de idioma con mayor precisión."
       },
       "dictationHotkey": {
         "title": "Elige tu atajo de dictado",
@@ -243,10 +218,10 @@
         "activation": "¿Pulsar o mantener?"
       },
       "assistantHotkey": {
-        "title": "Configura OpenWhispr Assistant",
+        "title": "Configura Meethu Assistant",
         "titleLineOne": "Configura",
-        "titleLineTwo": "OpenWhispr Assistant",
-        "description": "Di lo que necesitas. OpenWhispr Assistant escribe el resultado por ti."
+        "titleLineTwo": "Meethu Assistant",
+        "description": "Di lo que necesitas. Meethu Assistant escribe el resultado por ti."
       },
       "hotkey": {
         "capture": "Pulsa la tecla que quieras usar",
@@ -258,15 +233,15 @@
         "title": "Prueba tu primer dictado",
         "titleLineOne": "Prueba tu",
         "titleLineTwo": "primer dictado",
-        "description": "Pulsa {{hotkey}} y empieza a hablar. OpenWhispr convertirá tu voz en texto.",
-        "founder": "Hola, soy Gabe, el fundador. ¡Gracias por probar OpenWhispr!",
-        "prompt": "Haz clic en el cuadro de abajo, pulsa tu atajo y cuéntame: ¿qué te encantaría que OpenWhispr hiciera por ti?",
-        "placeholder": "Haz clic aquí y luego pulsa tu atajo. OpenWhispr escribe en cualquier cuadro de texto."
+        "description": "Pulsa {{hotkey}} y empieza a hablar. Meethu convertirá tu voz en texto.",
+        "founder": "Hola, soy Gabe, el fundador. ¡Gracias por probar Meethu!",
+        "prompt": "Haz clic en el cuadro de abajo, pulsa tu atajo y cuéntame: ¿qué te encantaría que Meethu hiciera por ti?",
+        "placeholder": "Haz clic aquí y luego pulsa tu atajo. Meethu escribe en cualquier cuadro de texto."
       },
       "assistantDemo": {
-        "title": "Conoce OpenWhispr Assistant",
+        "title": "Conoce Meethu Assistant",
         "titleLineOne": "Te presentamos",
-        "titleLineTwo": "OpenWhispr Assistant",
+        "titleLineTwo": "Meethu Assistant",
         "email": {
           "subject": "¿Café la semana que viene?",
           "senderName": "Maria Alvarez",
@@ -300,13 +275,13 @@
         "typing": "Escribiendo…"
       },
       "notes": {
-        "title": "Graba reuniones sin ningún bot con OpenWhispr Notes",
+        "title": "Graba reuniones sin ningún bot con Meethu Notes",
         "titleLineOne": "Graba reuniones sin un bot",
-        "titleLineTwoPrefix": "con OpenWhispr",
+        "titleLineTwoPrefix": "con Meethu",
         "titleLineTwoBrand": "Notes",
-        "description": "OpenWhispr convierte tu conversación en notas claras. Ningún bot de reuniones se une a tu llamada.",
+        "description": "Meethu convierte tu conversación en notas claras. Ningún bot de reuniones se une a tu llamada.",
         "hero": {
-          "description": "Graba tu reunión y deja que OpenWhispr convierta la conversación en notas claras y organizadas.",
+          "description": "Graba tu reunión y deja que Meethu convierta la conversación en notas claras y organizadas.",
           "chat": "Chatea con las notas de tu reunión",
           "transcript": "Revisa la transcripción completa",
           "speakers": "Descubre quién dijo qué"
@@ -322,9 +297,9 @@
         }
       },
       "setupChoice": {
-        "title": "Elige tu configuración de OpenWhispr",
+        "title": "Elige tu configuración de Meethu",
         "titleLineOne": "Elige tu configuración",
-        "titleLineTwo": "de OpenWhispr",
+        "titleLineTwo": "de Meethu",
         "description": "Elige la opción que encaja con tu forma de trabajar.",
         "unavailable": {
           "title": "No hay ninguna opción de configuración disponible",
@@ -479,7 +454,7 @@
       "accessibilityTitle": "Accesibilidad",
       "accessibilityDescription": "Escribe el texto final directamente en la aplicación que estés usando: documentos, correo, chat.",
       "testAndGrant": "Probar y conceder",
-      "requiredForApp": "Necesario para que OpenWhispr funcione",
+      "requiredForApp": "Necesario para que Meethu funcione",
       "microphoneRequired": "Se requiere acceso al micrófono",
       "openSystemSettings": "Abrir Ajustes del Sistema",
       "systemAudioTitle": "Audio del Sistema",
@@ -512,12 +487,12 @@
       "continue": "Continuar de todos modos"
     },
     "useCase": {
-      "title": "¿Cómo usarás OpenWhispr?",
+      "title": "¿Cómo usarás Meethu?",
       "titleLineOne": "¿Cómo usarás",
-      "titleLineTwo": "OpenWhispr?",
+      "titleLineTwo": "Meethu?",
       "description": "Elige todas las opciones que apliquen. Adaptaremos tu configuración.",
       "noteLabel": "¿Algo más que quieras contarnos?",
-      "notePlaceholder": "Cuéntanos cómo piensas usar OpenWhispr (opcional)",
+      "notePlaceholder": "Cuéntanos cómo piensas usar Meethu (opcional)",
       "proceedToSetup": "Continuar con la configuración",
       "options": {
         "dictation": {
@@ -550,7 +525,7 @@
     "meeting": {
       "title": "Notas de reuniones",
       "description": "Captura y resume tus reuniones",
-      "autoDetect": "OpenWhispr detecta automáticamente cuando estás en una reunión y te ofrece iniciar notas; no se graba nada sin tu permiso.",
+      "autoDetect": "Meethu detecta automáticamente cuando estás en una reunión y te ofrece iniciar notas; no se graba nada sin tu permiso.",
       "hotkeyLabel": "Atajo de reunión",
       "hotkeyHint": "Opcional: púlsalo en cualquier reunión para iniciar una nota al instante."
     },
@@ -591,14 +566,14 @@
       "return": "Volver a la configuración",
       "missingApp": "O selecciona la app con +",
       "failed": "No se pudo comprobar el acceso.",
-      "microphone": "Activa OpenWhispr en Micrófono.",
-      "accessibility": "Arrastra OpenWhispr a Accesibilidad y actívalo.",
-      "systemAudio": "Activa OpenWhispr en Solo grabación de audio del sistema.",
-      "screenContext": "Arrastra OpenWhispr a Grabación de pantalla y audio del sistema y actívalo.",
+      "microphone": "Activa Meethu en Micrófono.",
+      "accessibility": "Arrastra Meethu a Accesibilidad y actívalo.",
+      "systemAudio": "Activa Meethu en Solo grabación de audio del sistema.",
+      "screenContext": "Arrastra Meethu a Grabación de pantalla y audio del sistema y actívalo.",
       "settings": "Abrir Ajustes",
       "check": "Comprobar de nuevo",
       "restart": "Reiniciar app",
-      "restartRequired": "Reinicia OpenWhispr para aplicar el acceso a la pantalla."
+      "restartRequired": "Reinicia Meethu para aplicar el acceso a la pantalla."
     }
   },
   "streaming": {
@@ -617,13 +592,13 @@
   "controlPanel": {
     "updateRequiredByOrg": {
       "title": "Actualización obligatoria",
-      "description": "Tu organización requiere OpenWhispr {{version}} o una versión más reciente. Actualiza la aplicación."
+      "description": "Tu organización requiere Meethu {{version}} o una versión más reciente. Actualiza la aplicación."
     },
     "update": {
       "readyTitle": "Actualización lista para instalar",
       "readyDescription": "Haz clic en 'Instalar actualización' para reiniciar con la última versión.",
       "installTitle": "Instalar actualización",
-      "installDescription": "OpenWhispr se reiniciará para aplicar la actualización. Se guardará el trabajo en curso.",
+      "installDescription": "Meethu se reiniciará para aplicar la actualización. Se guardará el trabajo en curso.",
       "couldNotInstallTitle": "No se pudo instalar la actualización",
       "couldNotInstallDescription": "Algo salió mal. Inténtalo de nuevo.",
       "couldNotDownloadTitle": "No se pudo descargar la actualización",
@@ -638,7 +613,7 @@
     },
     "accessibilityMissing": {
       "title": "Se necesitan permisos de accesibilidad",
-      "description": "Hemos detectado que OpenWhispr necesita permisos de accesibilidad para funcionar correctamente. Actívalos a continuación."
+      "description": "Hemos detectado que Meethu necesita permisos de accesibilidad para funcionar correctamente. Actívalos a continuación."
     },
     "billing": {
       "pastDueTitle": "No pudimos procesar tu pago",
@@ -846,7 +821,7 @@
           "modelNotFound": "AWS Bedrock no encontró el modelo seleccionado en la región {{region}}. Comprueba el ID del modelo y si está disponible en esa región.",
           "configurationRejected": "AWS Bedrock rechazó la configuración del modelo para la región {{region}}. Comprueba el ID del modelo, el perfil de inferencia y la región.",
           "notConfigured": "AWS Bedrock no está configurado correctamente. Comprueba la región y las credenciales de AWS.",
-          "serviceUnavailable": "AWS Bedrock no está disponible temporalmente debido a una alta demanda. Este es un problema del servicio de AWS, no una interrupción de OpenWhispr. Vuelve a intentarlo en unos minutos.",
+          "serviceUnavailable": "AWS Bedrock no está disponible temporalmente debido a una alta demanda. Este es un problema del servicio de AWS, no una interrupción de Meethu. Vuelve a intentarlo en unos minutos.",
           "throttled": "AWS Bedrock está limitando temporalmente las solicitudes porque recibe demasiadas. Espera un momento y vuelve a intentarlo. Si continúa, pide a tu administrador de AWS que revise el uso y las cuotas de Bedrock.",
           "timeout": "AWS Bedrock no respondió a tiempo. Vuelve a intentarlo. Si continúa, comprueba tu conexión a internet y el estado del servicio AWS Bedrock.",
           "network": "No se pudo acceder a AWS Bedrock. Comprueba tu conexión a internet y vuelve a intentarlo.",
@@ -995,22 +970,22 @@
         "notAppliedTitle": "Edición de selección no aplicada",
         "changed": "El texto seleccionado o la aplicación de destino cambió durante el procesamiento. No se reemplazó nada.",
         "expired": "La edición caducó. Selecciona el texto e inténtalo de nuevo.",
-        "pasteFailed": "OpenWhispr generó la edición, pero no pudo reemplazar el texto seleccionado.",
-        "modifiersHeld": "OpenWhispr generó la edición, pero una tecla modificadora (como Ctrl o Mayús) seguía pulsada, así que no se aplicó. La edición está en el portapapeles.",
-        "modifiersHeldClipboardFailed": "OpenWhispr generó la edición, pero una tecla modificadora (como Ctrl o Mayús) seguía pulsada, así que no se aplicó, y tampoco se pudo copiar al portapapeles.",
-        "unavailable": "OpenWhispr no pudo leer de forma segura el texto seleccionado. Revisa los permisos de accesibilidad o automatización.",
+        "pasteFailed": "Meethu generó la edición, pero no pudo reemplazar el texto seleccionado.",
+        "modifiersHeld": "Meethu generó la edición, pero una tecla modificadora (como Ctrl o Mayús) seguía pulsada, así que no se aplicó. La edición está en el portapapeles.",
+        "modifiersHeldClipboardFailed": "Meethu generó la edición, pero una tecla modificadora (como Ctrl o Mayús) seguía pulsada, así que no se aplicó, y tampoco se pudo copiar al portapapeles.",
+        "unavailable": "Meethu no pudo leer de forma segura el texto seleccionado. Revisa los permisos de accesibilidad o automatización.",
         "tooLarge": "La selección es demasiado grande. Selecciona 6.000 caracteres o menos.",
         "reasoningFailed": "La IA no pudo completar la edición. El texto original no se modificó.",
         "invalidResponse": "La IA devolvió una respuesta de edición no válida. No se reemplazó nada. Selecciona el texto e inténtalo de nuevo.",
         "emptyResponse": "La IA devolvió una edición vacía. No se reemplazó nada. Prueba con una instrucción más específica.",
         "truncatedResponse": "La IA se detuvo antes de completar la edición. No se reemplazó nada. Prueba seleccionando menos texto.",
-        "wlCopyMissing": "OpenWhispr generó la edición, pero en este escritorio las apps de Wayland solo pueden leer el texto pegado a través de wl-copy. Instala wl-clipboard para aplicar las ediciones.",
-        "wlCopyFailed": "OpenWhispr generó la edición, pero wl-copy no pudo copiarla para las apps de Wayland, así que no se aplicó."
+        "wlCopyMissing": "Meethu generó la edición, pero en este escritorio las apps de Wayland solo pueden leer el texto pegado a través de wl-copy. Instala wl-clipboard para aplicar las ediciones.",
+        "wlCopyFailed": "Meethu generó la edición, pero wl-copy no pudo copiarla para las apps de Wayland, así que no se aplicó."
       },
       "pastePermission": {
         "title": "Permitir el pegado automático",
-        "description": "Activa OpenWhispr en Ajustes del Sistema → Privacidad y seguridad → Accesibilidad.",
-        "settingsFailed": "No se pudieron abrir los ajustes. Abre Ajustes del Sistema → Privacidad y seguridad → Accesibilidad y activa OpenWhispr.",
+        "description": "Activa Meethu en Ajustes del Sistema → Privacidad y seguridad → Accesibilidad.",
+        "settingsFailed": "No se pudieron abrir los ajustes. Abre Ajustes del Sistema → Privacidad y seguridad → Accesibilidad y activa Meethu.",
         "manualPaste": "Copia tu texto abajo y pulsa {{shortcut}} para pegarlo.",
         "openSettings": "Abrir ajustes",
         "copyToClipboard": "Copiar al portapapeles",
@@ -1019,7 +994,7 @@
       "pasteFailed": {
         "title": "No se pudo pegar automáticamente"
       },
-      "interruptedRecordingRecovered": "Recuperado después de que OpenWhispr se cerrara antes de terminar este dictado.",
+      "interruptedRecordingRecovered": "Recuperado después de que Meethu se cerrara antes de terminar este dictado.",
       "waylandClipboard": {
         "title": "Transcripción no pegada",
         "wlCopyMissing": "En este escritorio, las apps de Wayland solo pueden leer el texto pegado a través de wl-copy. Instala wl-clipboard para pegar tus dictados.",
@@ -1096,7 +1071,7 @@
       "micErrors": {
         "accessFailed": "Falló el acceso al micrófono. Inténtalo de nuevo.",
         "noMicrophones": "No se detectaron micrófonos. Conecta o selecciona un micrófono en {{settingsPath}}.",
-        "permissionDenied": "Permiso denegado. Abre {{privacyPath}} y permite OpenWhispr.",
+        "permissionDenied": "Permiso denegado. Abre {{privacyPath}} y permite Meethu.",
         "couldNotStart": "No se pudo iniciar el micrófono seleccionado. Elige un dispositivo en {{settingsPath}} y vuelve a probar.",
         "noActiveInput": "No se encontró una entrada de audio activa. Elige un micrófono en {{settingsPath}}.",
         "unknown": "Falló el acceso al micrófono: {{error}}. Selecciona otro dispositivo e inténtalo de nuevo.",
@@ -1125,8 +1100,8 @@
         "accessibilityNeeded": "Concede permisos de accesibilidad en la configuración del sistema para habilitar el pegado automático.",
         "windowsReady": "Windows no requiere permisos especiales para pegado automático. ¡Todo listo!",
         "linuxReadyWithMethod": "El pegado automático está disponible usando {{method}}. ¡Todo listo!",
-        "waylandClipboardMode": "El pegado automático no está disponible en esta sesión Wayland. OpenWhispr copiará el texto al portapapeles y podrás pegar con Ctrl+V.",
-        "optionalPasteTool": "Para pegado automático, instala {{tool}}:\n\n{{installCmd}}{{waylandNote}}\n\nSin esto, aún puedes usar OpenWhispr: el texto se copiará al portapapeles y podrás pegar con Ctrl+V."
+        "waylandClipboardMode": "El pegado automático no está disponible en esta sesión Wayland. Meethu copiará el texto al portapapeles y podrás pegar con Ctrl+V.",
+        "optionalPasteTool": "Para pegado automático, instala {{tool}}:\n\n{{installCmd}}{{waylandNote}}\n\nSin esto, aún puedes usar Meethu: el texto se copiará al portapapeles y podrás pegar con Ctrl+V."
       },
       "alerts": {
         "accessibilityNeeded": "¡Se necesitan permisos de accesibilidad! Concédelos en la configuración del sistema."
@@ -1139,7 +1114,7 @@
         "defaultPasteTool": "xdotool",
         "xdotoolXwayland": "xdotool (apps XWayland)"
       },
-      "accessibilityTestText": "Prueba de accesibilidad de OpenWhispr",
+      "accessibilityTestText": "Prueba de accesibilidad de Meethu",
       "warning": {
         "messages": {
           "macos": "Revisa la configuración de Sonido para seleccionar tu dispositivo de entrada",
@@ -1216,7 +1191,7 @@
       "emailRequired": "Introduce tu correo del trabajo para usar SSO.",
       "failed": "Error al iniciar sesión con SSO. Inténtalo de nuevo.",
       "companySignInTitle": "Usa el inicio de sesión de tu empresa",
-      "requiredDescription": "{{domain}} requiere SSO para OpenWhispr.",
+      "requiredDescription": "{{domain}} requiere SSO para Meethu.",
       "availableDescription": "Tu cuenta de {{domain}} está lista para el SSO de la empresa.",
       "useEmailInstead": "Usar correo y contraseña en su lugar"
     },
@@ -1228,7 +1203,7 @@
       "protocolUnavailable": "Inicio de sesión por navegador no disponible — vuelve a registrar el protocolo openwhispr:// en los ajustes de Aplicaciones predeterminadas del sistema."
     },
     "welcomeSubtitle": "El poder de tu voz. En tus términos.",
-    "welcomeTitle": "Bienvenido a OpenWhispr",
+    "welcomeTitle": "Bienvenido a Meethu",
     "sessionExpired": "Sesión expirada"
   },
   "cleanupPrompt": "Corrección",
@@ -1504,15 +1479,15 @@
     "recheckChecking": "Verificando...",
     "title": "Pegado automático",
     "usingMethodPrefix": "Usando",
-    "waylandClipboardDescription": "El pegado automático no está disponible en esta sesión Wayland. OpenWhispr copiará el texto al portapapeles para que puedas pegarlo manualmente con Ctrl+V.",
+    "waylandClipboardDescription": "El pegado automático no está disponible en esta sesión Wayland. Meethu copiará el texto al portapapeles para que puedas pegarlo manualmente con Ctrl+V.",
     "waylandClipboardTitle": "Modo portapapeles en Wayland",
     "windowsReady": "Windows es compatible con el pegado automático de forma nativa. ¡No se requiere configuración!",
-    "withoutToolPrefix": "Sin esta herramienta, OpenWhispr copiará el texto al portapapeles. Luego puedes pegarlo manualmente con Ctrl+V.",
+    "withoutToolPrefix": "Sin esta herramienta, Meethu copiará el texto al portapapeles. Luego puedes pegarlo manualmente con Ctrl+V.",
     "wtypeCosmicTerminalsDescription": "En COSMIC, las terminales como Warp solo reciben el texto pegado mediante wtype. En las demás aplicaciones ya se pega sin él.",
     "wtypeFallbackDescription": "wtype es el método de pegado automático preferido para este compositor wlroots. Hay una alternativa disponible, pero puede ser menos fiable.",
     "xwaylandAppsOnly": "el pegado automático funciona solo en apps XWayland",
     "wlClipboardTitle": "Instala wl-clipboard para pegar en apps de Wayland",
-    "wlClipboardDescription": "En este escritorio, las apps de Wayland solo pueden leer el texto que OpenWhispr copia a través de wl-copy. Para pegar el dictado en ellas, instala wl-clipboard:"
+    "wlClipboardDescription": "En este escritorio, las apps de Wayland solo pueden leer el texto que Meethu copia a través de wl-copy. Para pegar el dictado en ellas, instala wl-clipboard:"
   },
   "promptStudio": {
     "common": {
@@ -1837,7 +1812,7 @@
         "button": "Eliminar mi cuenta",
         "deleting": "Eliminando...",
         "title": "¿Eliminar tu cuenta?",
-        "description": "Esto elimina permanentemente tu cuenta de OpenWhispr y tus datos personales. El contenido de los espacios de trabajo y los datos de otros usuarios locales permanecen en este dispositivo.",
+        "description": "Esto elimina permanentemente tu cuenta de Meethu y tus datos personales. El contenido de los espacios de trabajo y los datos de otros usuarios locales permanecen en este dispositivo.",
         "confirmText": "Eliminar cuenta",
         "eraseDeviceLabel": "Eliminar también todos los datos de este dispositivo",
         "eraseDeviceDescription": "Elimina las notas y cachés de espacios de todos los usuarios locales, modelos descargados, ajustes, calendarios, credenciales y grabaciones.",
@@ -1931,7 +1906,7 @@
       "title": "Mejora de texto con IA",
       "toasts": {
         "switchedCloud": {
-          "description": "La mejora de texto usará el servicio en la nube de OpenWhispr.",
+          "description": "La mejora de texto usará el servicio en la nube de Meethu.",
           "title": "Cambiado a OpenWhispr Cloud"
         },
         "switchedCustom": {
@@ -2020,7 +1995,7 @@
       "appearance": {
         "auto": "Auto",
         "dark": "Oscuro",
-        "description": "Controla el aspecto de OpenWhispr",
+        "description": "Controla el aspecto de Meethu",
         "light": "Claro",
         "theme": "Tema",
         "themeDescription": "Elige claro, oscuro o según tu sistema",
@@ -2048,8 +2023,8 @@
         "linuxPttSetupDescription": "Tu usuario necesita acceso a los dispositivos de entrada del teclado.",
         "linuxPttSetupNote": "Después de ejecutar el comando, cierra sesión y vuelve a iniciarla.",
         "hyprlandConfigWriteWarningTitle": "Los atajos de Hyprland no se conservarán",
-        "hyprlandConfigWriteWarningDescription": "OpenWhispr no puede escribir en {{path}}, así que los atajos no sobrevivirán a una recarga de la configuración de Hyprland. Asegúrate de que el archivo exista y se pueda escribir.",
-        "hyprlandUnbindDescription": "En Hyprland, OpenWhispr reserva el atajo seleccionado. Cualquier atajo existente de Hyprland que use la misma combinación de teclas se desvinculará cuando OpenWhispr registre su atajo."
+        "hyprlandConfigWriteWarningDescription": "Meethu no puede escribir en {{path}}, así que los atajos no sobrevivirán a una recarga de la configuración de Hyprland. Asegúrate de que el archivo exista y se pueda escribir.",
+        "hyprlandUnbindDescription": "En Hyprland, Meethu reserva el atajo seleccionado. Cualquier atajo existente de Hyprland que use la misma combinación de teclas se desvinculará cuando Meethu registre su atajo."
       },
       "meetingHotkey": {
         "title": "Atajo modo reunión",
@@ -2067,21 +2042,23 @@
         "title": "Micrófono"
       },
       "soundEffects": {
-        "dictationSounds": "Sonidos de dictado",
-        "dictationSoundsDescription": "Reproduce un tono al iniciar y detener la grabación",
+        "dictationSounds": "Sonidos de reunión",
+        "dictationSoundsDescription": "Un trino suave cuando una reunión está por empezar, al iniciarla y al terminarla. Suena justo antes y después de grabar, así no queda en la transcripción",
         "pauseMedia": "Pausar multimedia",
         "pauseMediaDescription": "Pausar la música automáticamente al iniciar el dictado",
         "title": "Efectos de sonido"
       },
       "notifications": {
         "title": "Notificaciones",
-        "description": "Controla qué notificaciones puede mostrar OpenWhispr",
+        "description": "Controla qué notificaciones puede mostrar Meethu",
         "disableAll": "Desactivar todas las notificaciones",
         "disableAllDescription": "Silenciar todo excepto los mensajes de error",
         "meetingDetection": "Detección de reuniones",
         "meetingDetectionDescription": "Notificar cuando se detecta una reunión para iniciar la grabación",
         "calendarReminders": "Recordatorios del calendario",
-        "calendarRemindersDescription": "Notificar cuando una reunión programada está a punto de comenzar"
+        "calendarRemindersDescription": "Notificar cuando una reunión programada está a punto de comenzar",
+        "autoStartOnDetection": "Empezar a grabar automáticamente",
+        "autoStartOnDetectionDescription": "Cuando se detecte voz de una reunión, crear la nota de reunión enseguida en lugar de preguntar"
       },
       "clipboard": {
         "title": "Portapapeles",
@@ -2092,14 +2069,14 @@
       },
       "startup": {
         "launchAtLogin": "Abrir al iniciar sesión",
-        "launchAtLoginDescription": "Inicia OpenWhispr en segundo plano al iniciar sesión",
+        "launchAtLoginDescription": "Inicia Meethu en segundo plano al iniciar sesión",
         "title": "Inicio",
-        "description": "Controla el comportamiento de OpenWhispr al iniciar",
+        "description": "Controla el comportamiento de Meethu al iniciar",
         "startMinimized": "Iniciar minimizado",
         "startMinimizedDescription": "Iniciar sin mostrar la ventana del panel de control",
         "needsApproval": {
           "title": "Se necesita aprobación en Configuración del Sistema",
-          "description": "macOS registró OpenWhispr como elemento de inicio, pero espera que lo permitas en Elementos de inicio.",
+          "description": "macOS registró Meethu como elemento de inicio, pero espera que lo permitas en Elementos de inicio.",
           "action": "Abrir Elementos de inicio"
         }
       },
@@ -2151,7 +2128,7 @@
           "group": {
             "step1Title": "Añade tu usuario al grupo input",
             "step2Title": "Cierra sesión y vuelve a entrar",
-            "step2Desc": "Los cambios de grupo solo surten efecto tras una nueva sesión. Cierra sesión en tu escritorio, vuelve a entrar y reabre OpenWhispr."
+            "step2Desc": "Los cambios de grupo solo surten efecto tras una nueva sesión. Cierra sesión en tu escritorio, vuelve a entrar y reabre Meethu."
           },
           "service": {
             "step1Title": "Crear el directorio del servicio",
@@ -2175,7 +2152,7 @@
           "manualTitle": "Añade esto a tu configuración",
           "manualDesc": "Configúralo tú mismo y luego reconstruye.",
           "flakeTitle": "¿Instalando mediante nuestro flake?",
-          "flakeDesc": "Si instalas OpenWhispr desde el flake, programs.openwhispr.enable activa ydotool, el módulo uinput y las pertenencias de grupo por ti.",
+          "flakeDesc": "Si instalas Meethu desde el flake, programs.openwhispr.enable activa ydotool, el módulo uinput y las pertenencias de grupo por ti.",
           "rebuildNote": "Ejecuta sudo nixos-rebuild switch, luego cierra sesión y vuelve a abrirla para que el cambio de grupo y la regla de /dev/uinput surtan efecto. Sustituye <you> por tu nombre de usuario."
         },
         "wlCopyDesc": "Herramienta de portapapeles de la que las apps de Wayland leen el texto pegado en este escritorio"
@@ -2211,7 +2188,7 @@
           },
           "installUpdate": {
             "confirmText": "Instalar y reiniciar",
-            "description": "OpenWhispr se reiniciará para aplicar la actualización.",
+            "description": "Meethu se reiniciará para aplicar la actualización.",
             "title": "Instalar actualización"
           },
           "noUpdates": {
@@ -2233,7 +2210,8 @@
         "restarting": "Reiniciando...",
         "title": "Actualizaciones",
         "versionPlaceholder": "—",
-        "whatsNew": "Novedades en v{{version}}"
+        "whatsNew": "Novedades en v{{version}}",
+        "easterEgg": "Meethu te saluda 🦜"
       },
       "translationHotkey": {
         "title": "Atajo de Traducción",
@@ -2243,13 +2221,13 @@
     "permissions": {
       "accessibilityDescription": "Necesario para que el pegado automático funcione tras la transcripción",
       "accessibilityTitle": "Accesibilidad",
-      "description": "Prueba y administra los permisos del sistema necesarios para que OpenWhispr funcione correctamente",
+      "description": "Prueba y administra los permisos del sistema necesarios para que Meethu funcione correctamente",
       "microphoneDescription": "Captura tu voz para dictado y transcripción",
       "microphoneTitle": "Micrófono",
       "resetAccessibility": {
-        "description": "Esto eliminará a OpenWhispr de los permisos de accesibilidad. Tendrás que volver a conceder acceso en Configuración del sistema > Privacidad y seguridad > Accesibilidad.",
+        "description": "Esto eliminará a Meethu de los permisos de accesibilidad. Tendrás que volver a conceder acceso en Configuración del sistema > Privacidad y seguridad > Accesibilidad.",
         "label": "Restablecer permisos de accesibilidad",
-        "rowDescription": "Soluciona problemas tras reinstalar o recompilar la app eliminando y volviendo a agregar OpenWhispr en Configuración del sistema",
+        "rowDescription": "Soluciona problemas tras reinstalar o recompilar la app eliminando y volviendo a agregar Meethu en Configuración del sistema",
         "title": "Restablecer permisos de accesibilidad"
       },
       "optional": "Opcional",
@@ -2278,7 +2256,7 @@
       "leaderboardRequiresAccount": "Inicia sesión para gestionar tu participación en las clasificaciones.",
       "leaderboardRequiresHistory": "Activa la retención de datos antes de unirte a las clasificaciones.",
       "usageAnalytics": "Analíticas de uso",
-      "usageAnalyticsDescription": "Ayúdanos a mejorar OpenWhispr compartiendo métricas de rendimiento anónimas. Nunca enviamos contenido de transcripciones, solo datos de tiempo y errores.",
+      "usageAnalyticsDescription": "Ayúdanos a mejorar Meethu compartiendo métricas de rendimiento anónimas. Nunca enviamos contenido de transcripciones, solo datos de tiempo y errores.",
       "dataRetention": "Retención de datos",
       "dataRetentionDescription": "Almacenar transcripciones y audio localmente en tu historial. Cuando está desactivado, las transcripciones se pegan pero no se guardan.",
       "transcriptRetention": "Retención de transcripciones",
@@ -2334,7 +2312,7 @@
     "transcription": {
       "customSetup": "Configuración personalizada",
       "customSetupDescription": "Usa tu propio proveedor y clave API.",
-      "description": "Elige cómo OpenWhispr transcribe tu voz",
+      "description": "Elige cómo Meethu transcribe tu voz",
       "modes": {
         "openwhispr": "OpenWhispr Cloud",
         "providers": "Proveedores en la nube",
@@ -2352,7 +2330,7 @@
       "title": "Voz a texto",
       "toasts": {
         "switchedCloud": {
-          "description": "La transcripción usará el servicio en la nube de OpenWhispr.",
+          "description": "La transcripción usará el servicio en la nube de Meethu.",
           "title": "Cambiado a OpenWhispr Cloud"
         },
         "switchedCustom": {
@@ -2827,78 +2805,6 @@
       "localModelBusy": "El modelo local todavía está procesando otra solicitud. Espera a que termine y vuelve a intentarlo."
     }
   },
-  "referral": {
-    "title": "Recomienda y gana recompensas",
-    "subtitle": "Regala un mes. Recibe un mes.",
-    "modalTitle": "Invitar amigos",
-    "tabs": {
-      "refer": "Recomendar",
-      "pastInvites": "Invitaciones anteriores"
-    },
-    "howItWorks": {
-      "shareLink": "Comparte tu enlace de invitación",
-      "theySignUp": "Se registran y obtienen un ",
-      "freeMonthOfPro": "mes gratis de Pro",
-      "youGet": "Tú recibes un ",
-      "freeMonth": "mes gratis",
-      "whenTheyDictate": " cuando dicten 2.000 palabras"
-    },
-    "inviteLink": {
-      "title": "Tu enlace de invitación",
-      "copy": "Copiar",
-      "copied": "Copiado"
-    },
-    "sendInvites": {
-      "title": "Enviar invitaciones",
-      "placeholder": "friend@example.com",
-      "send": "Enviar",
-      "sending": "Enviando"
-    },
-    "stats": {
-      "referred": "Recomendados",
-      "converted": "Convertidos",
-      "monthsEarned": "Meses ganados"
-    },
-    "status": {
-      "converted": "Convertido",
-      "opened": "Abierto",
-      "failed": "Fallido",
-      "sent": "Enviado"
-    },
-    "empty": {
-      "title": "Aún no se han enviado invitaciones",
-      "description": "Comparte tu enlace o envía una invitación para comenzar"
-    },
-    "toasts": {
-      "copiedTitle": "¡Copiado!",
-      "copiedDescription": "Enlace de referido copiado al portapapeles",
-      "copyFailedTitle": "Error al copiar",
-      "copyFailedDescription": "No se pudo copiar el enlace al portapapeles",
-      "invalidEmailTitle": "Correo electrónico inválido",
-      "invalidEmailDescription": "Por favor, introduce una dirección de correo electrónico válida",
-      "inviteSentTitle": "¡Invitación enviada!",
-      "inviteSentDescription": "Invitación enviada a {{email}}",
-      "sendFailedTitle": "Error al enviar",
-      "sendFailedDescription": "No se pudo enviar la invitación. Por favor, inténtalo de nuevo."
-    },
-    "errors": {
-      "unableToLoad": "No se pudieron cargar los datos de referidos",
-      "unableToLoadStats": "No se pudieron cargar las estadísticas de referidos. Por favor, inténtalo más tarde."
-    },
-    "tryAgain": "Intentar de nuevo",
-    "card": {
-      "brand": "OpenWhispr",
-      "signalId": "Signal ID",
-      "audioSignature": "Tu firma de audio",
-      "stop": "Detener",
-      "playSignal": "Reproducir señal"
-    },
-    "friends": {
-      "title": "Amigos",
-      "completed": "Completado",
-      "sentInvites": "Invitaciones enviadas"
-    }
-  },
   "notes": {
     "mutationErrors": {
       "folderNameRequired": "Introduce un nombre para la carpeta.",
@@ -3039,7 +2945,7 @@
     },
     "structureIntro": {
       "title": "Dónde están tus notas",
-      "description": "OpenWhispr separa las ideas privadas del trabajo compartido para que las notas lleguen a las personas adecuadas.",
+      "description": "Meethu separa las ideas privadas del trabajo compartido para que las notas lleguen a las personas adecuadas.",
       "personal": {
         "title": "Espacio personal",
         "description": "Solo tú puedes ver las carpetas y notas de este espacio."
@@ -3106,9 +3012,8 @@
       "aiSummary": "Resumen con IA",
       "saving": "Guardando",
       "transcriptEmptyTitle": "Aún no hay transcripción",
-      "transcriptEmptyDescription": "Inicia una grabación y todo lo que se diga aparecerá aquí.",
+      "transcriptEmptyDescription": "Inicia una grabación y Meethu captará cada palabra.",
       "startRecording": "Empezar a grabar",
-      "generateSummary": "Generar resumen con IA",
       "startWriting": "Comienza a escribir...",
       "staleIndicator": "El contenido ha cambiado desde la mejora",
       "live": "En vivo",
@@ -3145,7 +3050,8 @@
         "taskList": "Lista de verificación",
         "blockquote": "Cita",
         "table": "Insertar tabla"
-      }
+      },
+      "cards": "Tarjetas"
     },
     "participants": {
       "attendee": "asistente",
@@ -3278,7 +3184,7 @@
       },
       "systemAudioStopped": {
         "title": "El audio de la reunión se detuvo",
-        "description": "OpenWhispr ya no está captando a los demás participantes. Detén la grabación y vuelve a iniciarla, o revisa tu dispositivo de salida de sonido."
+        "description": "Meethu ya no está captando a los demás participantes. Detén la grabación y vuelve a iniciarla, o revisa tu dispositivo de salida de sonido."
       },
       "systemAudioQuiet": {
         "title": "El audio de la reunión se ha quedado en silencio",
@@ -3568,7 +3474,7 @@
     "clearAll": "Borrar todo",
     "clearTitle": "¿Borrar el diccionario?",
     "clearDescription": "Esto eliminará todas las palabras de tu diccionario personalizado. Esta acción no se puede deshacer.",
-    "addPlaceholder": "Añade palabras separadas por comas: OpenWhispr, Supabase, John Snow, ARR",
+    "addPlaceholder": "Añade palabras separadas por comas: Meethu, Supabase, John Snow, ARR",
     "add": "Añadir",
     "importWords": "Importar palabras",
     "importPlaceholder": "Pega palabras separadas por comas o saltos de línea...",
@@ -3598,7 +3504,7 @@
       "duplicate": "Ya existe un snippet con este disparador",
       "emptyTitle": "Lo que no deberías tener que decir",
       "emptyTitleAccent": "dos veces",
-      "emptyDescription": "Di una palabra disparadora y OpenWhispr la reemplaza por lo que guardaste: URLs, presentaciones, despedidas, prompts.",
+      "emptyDescription": "Di una palabra disparadora y Meethu la reemplaza por lo que guardaste: URLs, presentaciones, despedidas, prompts.",
       "new": "Nuevo snippet",
       "examples": {
         "linkedinTrigger": "Mi LinkedIn",
@@ -3613,139 +3519,12 @@
     "addFirstWord": "Añade tu primera palabra",
     "agentDefault": "Añadido por defecto"
   },
-  "insights": {
-    "title": "Estadísticas",
-    "yourUsage": "Tu uso",
-    "description": "Una vista privada de tus hábitos de dictado y tu constancia.",
-    "wordsSpoken": "Palabras dictadas",
-    "currentStreak": "Racha actual",
-    "wordsPerMinute": "Palabras por minuto",
-    "dictations": "Dictados",
-    "allTime": "Histórico",
-    "days_one": "{{count}} día",
-    "days_other": "{{count}} días",
-    "longestStreak_one": "Máxima: {{count}} día",
-    "longestStreak_other": "Máxima: {{count}} días",
-    "wpmCoverage": "Basado en el {{count}} % de las palabras medidas",
-    "activity": "Actividad de dictado",
-    "activityDescription": "Palabras dictadas en los últimos 6 meses",
-    "activityLabel": "Mapa de calor de actividad de dictado de 6 meses",
-    "activityLess": "Menos",
-    "activityMore": "Más",
-    "dayTooltip_one": "{{date}}: {{count}} palabra",
-    "dayTooltip_other": "{{date}}: {{count}} palabras",
-    "dataRetentionDisabled": "La retención de datos está desactivada, así que los nuevos dictados no se cuentan en las Estadísticas: ni en este dispositivo ni en tu cuenta. Los contadores ya sincronizados permanecen en tu cuenta.",
-    "onDevice": "En este dispositivo",
-    "onDevicePrivacy": "Estas estadísticas se calculan en este dispositivo para proteger tu privacidad.",
-    "synced": "Sincronizado entre dispositivos",
-    "syncFallback": "Mostrando datos del dispositivo: sincronización no disponible",
-    "syncPrompt": "Sincroniza contadores sin contenido para combinar la actividad local y la de la nube entre dispositivos.",
-    "enableSync": "Activar sincronización",
-    "syncEnableError": "No se pudo activar la sincronización de Insights. Inténtalo de nuevo.",
-    "claimTitle": "¿Incluir dictados anteriores?",
-    "claimDescription_one": "Sincroniza el uso de {{count}} dictado anterior. Las transcripciones siguen siendo privadas.",
-    "claimDescription_other": "Sincroniza el uso de {{count}} dictados anteriores. Las transcripciones siguen siendo privadas.",
-    "claimInclude": "Incluir",
-    "claimSkip": "Ahora no",
-    "enableTitle": "¿Activar la sincronización de Insights?",
-    "enableConfirm": "Activar sincronización",
-    "enableDescription_one": "Sincroniza el uso de {{count}} dictado existente. Las transcripciones siguen siendo privadas.",
-    "enableDescription_other": "Sincroniza el uso de {{count}} dictados existentes. Las transcripciones siguen siendo privadas.",
-    "emptyTitle": "Aún no hay dictados",
-    "emptyBody": "Empieza a dictar y aquí aparecerán tus palabras, tus rachas y tu actividad diaria.",
-    "loadError": "No se pudieron leer los Insights de este dispositivo.",
-    "leaderboard": {
-      "title": "Clasificación",
-      "inviteCta": "Invitar a compañeros",
-      "soloTitle": "Invita a tu primer compañero",
-      "soloDescription": "Tu clasificación está lista. Invita a alguien a {{scope}} para empezar a comparar la actividad y avanzar juntos.",
-      "soloHint": "Aparecerá aquí cuando se una a la clasificación.",
-      "topPerformers": "Mejores clasificados",
-      "refreshCadence": "Se actualiza cada hora",
-      "moreActions": "Más acciones de la clasificación",
-      "setupTitle": "Crea la clasificación de tu equipo",
-      "setupDescription": "Crea un espacio de trabajo e invita a tus compañeros para comparar la actividad y avanzar juntos.",
-      "setupDomainDescription_one": "{{count}} persona de {{domain}} participa en las clasificaciones. Crea un espacio de trabajo e invítala.",
-      "setupDomainDescription_other": "{{count}} personas de {{domain}} participan en las clasificaciones. Crea un espacio de trabajo e invítalas.",
-      "setupCta": "Crear espacio de trabajo",
-      "accessError": "No pudimos comprobar tu acceso a la clasificación.",
-      "signInTitle": "Inicia sesión para ver tu clasificación",
-      "signInDescription": "Las clasificaciones te comparan con los compañeros de tu cuenta. Inicia sesión para comprobar si la tuya está disponible.",
-      "requestJoinTitle": "Tu equipo ya está aquí",
-      "requestJoinDescription_one": "{{workspace}} tiene {{count}} miembro. Pide a un administrador que te añada.",
-      "requestJoinDescription_other": "{{workspace}} tiene {{count}} miembros. Pide a un administrador que te añada.",
-      "requestJoinCta": "Solicitar acceso",
-      "requestSent": "Solicitud enviada",
-      "requesting": "Enviando solicitud…",
-      "acceptInviteTitle": "Te han invitado a {{workspace}}",
-      "acceptInviteDescription": "{{inviter}} te ha invitado. Únete para ver la clasificación del equipo.",
-      "acceptInviteDescriptionNoInviter": "Únete a {{workspace}} para ver la clasificación del equipo.",
-      "acceptInviteCta": "Unirse al equipo",
-      "joining": "Uniéndote…",
-      "inviteAcceptedTitle": "Te has unido al espacio de trabajo",
-      "inviteAcceptedDescription": "Ya puedes ver la clasificación de {{workspace}}.",
-      "inviteAcceptError": "No se pudo unir al espacio de trabajo",
-      "invitedList": "Invitados: {{emails}}",
-      "chooseBoard": "Elegir una clasificación",
-      "emptyStrip_one": "{{count}} compañero aún no se ha unido a la clasificación. La clasificación comenzará cuando lo haga.",
-      "emptyStrip_other": "{{count}} compañeros aún no se han unido a la clasificación. La clasificación comenzará cuando lo hagan.",
-      "copyNudge": "Copiar recordatorio",
-      "nudgeText": "Únete a la clasificación en OpenWhispr → Insights para que podamos ver la clasificación del equipo.",
-      "nudgeCopied": "Recordatorio copiado",
-      "nudgeCopyError": "No se pudo copiar el recordatorio",
-      "joinTitle": "Descubre tu posición en {{scope}}",
-      "joinDescription": "Tu nombre, correo y actividad aparecen en todas tus clasificaciones de espacios y dominios laborales. Las transcripciones son privadas y puedes salir cuando quieras.",
-      "joinCta": "Participar en las clasificaciones",
-      "joiningLeaderboard": "Uniéndote…",
-      "joinPolicyBlocked": "La política de tu espacio de trabajo no permite participar en clasificaciones.",
-      "activationError": "No pudimos verificar tu participación en la clasificación. Comprueba tu conexión e inténtalo de nuevo.",
-      "disabled": "La clasificación está desactivada",
-      "leave": "Salir de las clasificaciones",
-      "leavePending": "Terminaremos de sacarte de las clasificaciones cuando vuelvas a conectarte.",
-      "allTime": "Todo el tiempo",
-      "thisWeek": "Esta semana",
-      "wpmValue": "{{count}} PPM",
-      "dayValue_one": "{{count}} día",
-      "dayValue_other": "{{count}} días",
-      "share": "Compartir",
-      "refresh": "Actualizar clasificación",
-      "error": "No se pudo cargar la clasificación.",
-      "retry": "Intentar de nuevo",
-      "rank": "Puesto",
-      "member": "Miembro",
-      "you": "(tú)",
-      "jumpToMe": "Ir a mi puesto",
-      "jumpUnavailable": "No se pudo identificar tu cuenta en esta clasificación.",
-      "previous": "Página anterior",
-      "jumpToRank": "Ir al puesto",
-      "next": "Página siguiente",
-      "metrics": {
-        "total_words": "Palabras totales",
-        "words_per_minute": "Palabras por minuto",
-        "current_daily_streak": "Racha diaria actual",
-        "desktop_words": "Palabras en escritorio",
-        "mobile_words": "Palabras en móvil"
-      },
-      "shareText": "Mira mi posición en OpenWhispr.",
-      "shareTitle": "Compartir clasificación",
-      "shareDescription": "Copia o descarga esta tarjeta, o cópiala antes de abrir el editor de una red social.",
-      "copyImage": "Copiar imagen",
-      "download": "Descargar",
-      "shareX": "Compartir en X",
-      "shareLinkedIn": "Compartir en LinkedIn",
-      "copied": "Imagen copiada: pégala en tu publicación.",
-      "saved": "Imagen descargada.",
-      "failed": "No se pudo crear la tarjeta para compartir.",
-      "unnamedMember": "Compañero de equipo"
-    }
-  },
   "sidebar": {
     "insights": "Estadísticas",
     "home": "Inicio",
     "notes": "Notas",
     "upload": "Subir",
     "dictionary": "Diccionario",
-    "referral": "Obtener un mes gratis",
     "settings": "Configuración",
     "support": "Soporte",
     "limitReached": "Límite semanal de la nube alcanzado",
@@ -3800,7 +3579,7 @@
     "submitBug": "Reportar un error"
   },
   "postMigration": {
-    "title": "Te damos la bienvenida de nuevo a OpenWhispr",
+    "title": "Te damos la bienvenida de nuevo a Meethu",
     "description": "Tus notas y ajustes se han trasladado desde la versión anterior. Eso sí, macOS lo trata como una app nueva, así que tendrás que volver a conceder algunos permisos.",
     "done": "Hecho",
     "remindLater": "Recordármelo más tarde"
@@ -3829,11 +3608,11 @@
     "cudaDescription": "Aceleración CUDA para GPU NVIDIA compatibles. Requiere un controlador NVIDIA actual y compatible.",
     "vulkanDescription": "Aceleración Vulkan para GPU AMD, Intel y NVIDIA compatibles.",
     "activationFailed": "Aceleración GPU no disponible",
-    "activationFailedDescription": "OpenWhispr cambió a la transcripción por CPU.",
-    "reasoningActivationFailedDescription": "OpenWhispr cambió al procesamiento por CPU.",
+    "activationFailedDescription": "Meethu cambió a la transcripción por CPU.",
+    "reasoningActivationFailedDescription": "Meethu cambió al procesamiento por CPU.",
     "retryActivation": "Reintentar aceleración GPU",
     "redownloadNeeded": "Es necesario volver a descargar el paquete GPU",
-    "redownloadNeededDescription": "Esta versión de OpenWhispr no puede usar tu paquete GPU instalado. Vuelve a descargarlo para volver a activar la aceleración GPU.",
+    "redownloadNeededDescription": "Esta versión de Meethu no puede usar tu paquete GPU instalado. Vuelve a descargarlo para volver a activar la aceleración GPU.",
     "redownloadButton": "Volver a descargar el paquete GPU",
     "downloadFailed": "No se pudo descargar el paquete GPU.",
     "remove": "Eliminar",
@@ -3854,11 +3633,11 @@
       "undo": "Deshacer",
       "accessibilityMissing": {
         "title": "Se requieren permisos de accesibilidad",
-        "description": "OpenWhispr necesita permisos de accesibilidad para detectar tu atajo y pegar texto. Actívalos en el Panel de Control."
+        "description": "Meethu necesita permisos de accesibilidad para detectar tu atajo y pegar texto. Actívalos en el Panel de Control."
       },
       "gpuFallback": {
         "title": "Aceleración GPU no disponible",
-        "description": "OpenWhispr cambió a la transcripción por CPU.",
+        "description": "Meethu cambió a la transcripción por CPU.",
         "retry": "Reintentar GPU"
       },
       "gpuPackMigration": {
@@ -3903,7 +3682,7 @@
       "visionModelDescription": "Envía los comandos que incluyen una captura a otro modelo con capacidad de visión.",
       "permissionTitle": "Grabación de pantalla",
       "permissionDescription": "macOS requiere permiso de grabación de pantalla para capturar tu pantalla.",
-      "relaunchHint": "El permiso de grabación de pantalla se concedió mientras OpenWhispr estaba en ejecución. Cierra y vuelve a abrir OpenWhispr para empezar a capturar la pantalla."
+      "relaunchHint": "El permiso de grabación de pantalla se concedió mientras Meethu estaba en ejecución. Cierra y vuelve a abrir Meethu para empezar a capturar la pantalla."
     },
     "prompt": {
       "title": "Prompt del asistente",
@@ -3978,12 +3757,12 @@
       "openNote": "Abrir nota",
       "unknownTool": "Herramienta desconocida: {{name}}",
       "invalidArgs": "Argumentos de herramienta no válidos para {{name}}",
-      "search_openwhispr_helpName": "Buscar ayuda de OpenWhispr",
-      "read_openwhispr_helpName": "Leer ayuda de OpenWhispr",
-      "get_openwhispr_contextName": "Leer ajustes de OpenWhispr",
-      "search_openwhispr_helpStatus": "Buscando en la ayuda de OpenWhispr...",
-      "read_openwhispr_helpStatus": "Leyendo la ayuda de OpenWhispr...",
-      "get_openwhispr_contextStatus": "Leyendo los ajustes de OpenWhispr..."
+      "search_openwhispr_helpName": "Buscar ayuda de Meethu",
+      "read_openwhispr_helpName": "Leer ayuda de Meethu",
+      "get_openwhispr_contextName": "Leer ajustes de Meethu",
+      "search_openwhispr_helpStatus": "Buscando en la ayuda de Meethu...",
+      "read_openwhispr_helpStatus": "Leyendo la ayuda de Meethu...",
+      "get_openwhispr_contextStatus": "Leyendo los ajustes de Meethu..."
     }
   },
   "assistant": {
@@ -4023,7 +3802,7 @@
       "disconnectConfirm": "¿Desconectar {{email}}?",
       "disconnectDescription": "Ya no se grabarán notas de reuniones de este calendario.",
       "systemAudioRequired": "Se requiere permiso de Audio del Sistema",
-      "systemAudioDescription": "Para transcribir reuniones, OpenWhispr necesita el permiso de Audio del Sistema para capturar el audio de otros participantes. Nunca grabamos tu pantalla. Serás dirigido a Ajustes del Sistema para activarlo.",
+      "systemAudioDescription": "Para transcribir reuniones, Meethu necesita el permiso de Audio del Sistema para capturar el audio de otros participantes. Nunca grabamos tu pantalla. Serás dirigido a Ajustes del Sistema para activarlo.",
       "openSettings": "Abrir Ajustes del Sistema",
       "connectFailed": "Error de conexión",
       "connectFailedDescription": "Se produjo un error al conectar con Google Calendar. Inténtalo de nuevo."
@@ -4051,10 +3830,10 @@
       "disconnectConfirm": "¿Desconectar el Calendario de Apple?",
       "disconnectDescription": "Ya no se grabarán notas de reuniones de tu Calendario de Apple.",
       "permissionDenied": "Se requiere acceso al calendario",
-      "permissionDeniedDescription": "OpenWhispr necesita acceso al calendario para detectar reuniones. Activa OpenWhispr en Ajustes del Sistema, en Privacidad y seguridad → Calendarios.",
+      "permissionDeniedDescription": "Meethu necesita acceso al calendario para detectar reuniones. Activa Meethu en Ajustes del Sistema, en Privacidad y seguridad → Calendarios.",
       "openSettings": "Abrir Ajustes del Sistema",
       "connectFailed": "Error de conexión",
-      "connectFailedDescription": "Se produjo un error al conectar con Calendar.app. Reinicia OpenWhispr e inténtalo de nuevo."
+      "connectFailedDescription": "Se produjo un error al conectar con Calendar.app. Reinicia Meethu e inténtalo de nuevo."
     },
     "api": {
       "description": "Administra las claves API para acceso programático",
@@ -4064,7 +3843,7 @@
     },
     "mcp": {
       "description": "Chatea, busca y trabaja con tus notas en Claude, ChatGPT y Cursor.",
-      "step1": "En tu herramienta de IA, añade OpenWhispr MCP usando la URL pública",
+      "step1": "En tu herramienta de IA, añade Meethu MCP usando la URL pública",
       "proRequired": "Actualiza a un plan de pago para conectar OpenWhispr con Claude, ChatGPT y Cursor.",
       "worksWith": "Funciona con",
       "copyUrl": "Copiar URL de MCP",
@@ -4101,7 +3880,7 @@
       "upgrade": "Mejorar"
     },
     "notABot": {
-      "description": "OpenWhispr captura el audio directamente de tu sistema — nunca se une a tus reuniones como participante. Solo conecta tu calendario y toma notas con normalidad."
+      "description": "Meethu captura el audio directamente de tu sistema — nunca se une a tus reuniones como participante. Solo conecta tu calendario y toma notas con normalidad."
     },
     "nav": {
       "label": "Secciones de integraciones",
@@ -4171,9 +3950,9 @@
           "connection_changed": "La conexión de GitHub cambió antes de publicar, así que no se publicó nada.",
           "credential_save_failed": "No se pudo guardar el inicio de sesión de GitHub en este equipo. No se publicó nada. Inténtalo de nuevo.",
           "generic": "Algo salió mal. No se publicó nada en GitHub.",
-          "not_installed": "La aplicación OpenWhispr de GitHub no está instalada en este repositorio. Añádela en Configuración. No se publicó nada.",
-          "repo_unlisted": "No se pudo confirmar que la aplicación OpenWhispr de GitHub esté instalada en este repositorio. Comprueba el nombre del repositorio. No se publicó nada.",
-          "no_repositories": "Aún no hay repositorios elegidos para la aplicación OpenWhispr de GitHub. Elígelos en Configuración. No se publicó nada.",
+          "not_installed": "La aplicación Meethu de GitHub no está instalada en este repositorio. Añádela en Configuración. No se publicó nada.",
+          "repo_unlisted": "No se pudo confirmar que la aplicación Meethu de GitHub esté instalada en este repositorio. Comprueba el nombre del repositorio. No se publicó nada.",
+          "no_repositories": "Aún no hay repositorios elegidos para la aplicación Meethu de GitHub. Elígelos en Configuración. No se publicó nada.",
           "forbidden": "No tienes permiso para hacer esto en el repositorio. No se publicó nada.",
           "not_found": "No se encontró el issue o la pull request. No se publicó nada.",
           "issues_disabled": "Los issues están desactivados en este repositorio. No se publicó nada.",
@@ -4218,7 +3997,7 @@
           "wrong_workspace": "Esa incidencia está en otro espacio de trabajo de Linear. No se envió nada.",
           "invalid_reference": "Eso no es una incidencia de Linear. No se envió nada.",
           "refused": "Linear rechazó la solicitud. No se envió nada.",
-          "unknown_action": "OpenWhispr no puede hacer eso en Linear. No se envió nada.",
+          "unknown_action": "Meethu no puede hacer eso en Linear. No se envió nada.",
           "generic": "Algo salió mal. No se envió nada a Linear."
         }
       },
@@ -4316,7 +4095,7 @@
         "oauth_denied": "Slack no se conectó porque no se concedió el acceso.",
         "oauth_timeout": "La conexión tardó demasiado. Inténtalo de nuevo.",
         "oauth_state_mismatch": "Ese enlace de inicio de sesión estaba caducado. Inténtalo de nuevo.",
-        "ports_busy": "Otra aplicación está usando los puertos que OpenWhispr necesita para conectarse. Ciérrala e inténtalo de nuevo.",
+        "ports_busy": "Otra aplicación está usando los puertos que Meethu necesita para conectarse. Ciérrala e inténtalo de nuevo.",
         "token_exchange_failed": "Slack no terminó de conectarse. Inténtalo de nuevo.",
         "not_configured": "Slack no está disponible en esta versión.",
         "connection_changed": "Tu cuenta o la conexión de Slack cambiaron durante la conexión. Inténtalo de nuevo.",
@@ -4326,9 +4105,9 @@
       },
       "browser": {
         "connectedTitle": "Slack está conectado",
-        "connectedBody": "Puedes cerrar esta pestaña y volver a OpenWhispr.",
+        "connectedBody": "Puedes cerrar esta pestaña y volver a Meethu.",
         "failedTitle": "Slack no se conectó",
-        "failedBody": "Vuelve a OpenWhispr para intentarlo de nuevo."
+        "failedBody": "Vuelve a Meethu para intentarlo de nuevo."
       }
     },
     "github": {
@@ -4343,7 +4122,7 @@
       "connectedAs_unknown": "Conectado como {{account}}",
       "needsReconnect": "GitHub debe reconectarse.",
       "reviewOnGithub": "Revisar en GitHub",
-      "disconnectedHint": "Desconectado de este equipo. GitHub conserva la autorización de OpenWhispr hasta que la quites allí.",
+      "disconnectedHint": "Desconectado de este equipo. GitHub conserva la autorización de Meethu hasta que la quites allí.",
       "errors": {
         "connect_failed": "No se pudo conectar GitHub. Inténtalo de nuevo.",
         "disconnect_failed": "No se pudo desconectar GitHub. Inténtalo de nuevo.",
@@ -4377,17 +4156,17 @@
       "connect": "Conectar",
       "reconnect": "Reconectar",
       "disconnect": "Desconectar",
-      "connecting": "Termina de conectar en tu navegador… Si Google indica que el acceso está bloqueado, el administrador de Google de tu organización debe permitir OpenWhispr.",
+      "connecting": "Termina de conectar en tu navegador… Si Google indica que el acceso está bloqueado, el administrador de Google de tu organización debe permitir Meethu.",
       "connectedAs": "Conectado como {{account}}",
       "needsReconnect": "Gmail debe reconectarse.",
-      "grantKept": "Desconectado. Google Calendar usa el mismo permiso de Google, así que OpenWhispr seguirá apareciendo en tu cuenta de Google hasta que también desconectes Google Calendar.",
+      "grantKept": "Desconectado. Google Calendar usa el mismo permiso de Google, así que Meethu seguirá apareciendo en tu cuenta de Google hasta que también desconectes Google Calendar.",
       "errors": {
         "connect_failed": "No se pudo conectar Gmail. Inténtalo de nuevo.",
         "disconnect_failed": "No se pudo desconectar Gmail. Inténtalo de nuevo.",
         "oauth_denied": "Gmail no se conectó porque no se concedió el acceso.",
-        "oauth_timeout": "La conexión tardó demasiado. Si Google indicó que el acceso está bloqueado, pide al administrador de Google de tu organización que permita OpenWhispr. Si no, inténtalo de nuevo.",
+        "oauth_timeout": "La conexión tardó demasiado. Si Google indicó que el acceso está bloqueado, pide al administrador de Google de tu organización que permita Meethu. Si no, inténtalo de nuevo.",
         "oauth_state_mismatch": "Ese enlace de inicio de sesión estaba caducado. Inténtalo de nuevo.",
-        "ports_busy": "Otra aplicación está usando los puertos que OpenWhispr necesita para conectarse. Ciérrala e inténtalo de nuevo.",
+        "ports_busy": "Otra aplicación está usando los puertos que Meethu necesita para conectarse. Ciérrala e inténtalo de nuevo.",
         "token_exchange_failed": "Google no terminó de conectarse. Inténtalo de nuevo.",
         "not_configured": "Gmail no está disponible en esta versión.",
         "connection_changed": "Tu cuenta o la conexión de Gmail cambiaron durante la conexión. Inténtalo de nuevo.",
@@ -4396,13 +4175,13 @@
         "policy_unavailable": "No se pudieron comprobar los ajustes de tu organización. Inténtalo de nuevo.",
         "permission_not_granted": "Gmail no se conectó porque no se concedió el permiso para enviar correos. Vuelve a conectar y deja ese permiso marcado.",
         "email_not_verified": "Google no ha verificado la dirección de correo de esta cuenta, así que Gmail no se conectó.",
-        "domain_policy": "El administrador de Google de tu organización bloqueó esta app. Pídele que permita OpenWhispr."
+        "domain_policy": "El administrador de Google de tu organización bloqueó esta app. Pídele que permita Meethu."
       },
       "browser": {
         "connectedTitle": "Gmail está conectado",
-        "connectedBody": "Puedes cerrar esta pestaña y volver a OpenWhispr.",
+        "connectedBody": "Puedes cerrar esta pestaña y volver a Meethu.",
         "failedTitle": "Gmail no se conectó",
-        "failedBody": "Vuelve a OpenWhispr para intentarlo de nuevo."
+        "failedBody": "Vuelve a Meethu para intentarlo de nuevo."
       }
     },
     "linear": {
@@ -4420,7 +4199,7 @@
         "oauth_denied": "Linear no se conectó porque no se concedió el acceso.",
         "oauth_timeout": "La conexión tardó demasiado. Inténtalo de nuevo.",
         "oauth_state_mismatch": "Ese enlace de inicio de sesión estaba caducado. Inténtalo de nuevo.",
-        "ports_busy": "Otra aplicación está usando los puertos que OpenWhispr necesita para conectarse. Ciérrala e inténtalo de nuevo.",
+        "ports_busy": "Otra aplicación está usando los puertos que Meethu necesita para conectarse. Ciérrala e inténtalo de nuevo.",
         "token_exchange_failed": "Linear no terminó de conectarse. Inténtalo de nuevo.",
         "not_configured": "Linear no está disponible en esta versión.",
         "connection_changed": "Tu cuenta o la conexión de Linear cambiaron durante la conexión. Inténtalo de nuevo.",
@@ -4431,9 +4210,9 @@
       },
       "browser": {
         "connectedTitle": "Linear está conectado",
-        "connectedBody": "Puedes cerrar esta pestaña y volver a OpenWhispr.",
+        "connectedBody": "Puedes cerrar esta pestaña y volver a Meethu.",
         "failedTitle": "Linear no se conectó",
-        "failedBody": "Vuelve a OpenWhispr para intentarlo de nuevo."
+        "failedBody": "Vuelve a Meethu para intentarlo de nuevo."
       },
       "notes": {
         "priority": {
@@ -4513,8 +4292,8 @@
           "connection_changed": "La conexión de GitHub cambió.",
           "credential_save_failed": "No se pudo guardar el inicio de sesión de GitHub en este equipo.",
           "generic": "No funcionó en GitHub.",
-          "not_installed": "La aplicación OpenWhispr de GitHub no está instalada ahí.",
-          "repo_unlisted": "No se pudo confirmar que la aplicación OpenWhispr de GitHub esté instalada ahí.",
+          "not_installed": "La aplicación Meethu de GitHub no está instalada ahí.",
+          "repo_unlisted": "No se pudo confirmar que la aplicación Meethu de GitHub esté instalada ahí.",
           "no_repositories": "Aún no hay repositorios de GitHub elegidos.",
           "forbidden": "Sin permiso en ese repositorio.",
           "not_found": "No se encontró ese issue o pull request.",
@@ -4614,7 +4393,7 @@
     "systemAudioRequired": "Se necesita el permiso de Audio del Sistema para capturar el audio de otros participantes.",
     "openSettings": "Abrir Ajustes del Sistema",
     "connectCalendar": "Conecta tu calendario",
-    "connectCalendarDescription": "Ve tus reuniones y únete a ellas sin salir de OpenWhispr.",
+    "connectCalendarDescription": "Ve tus reuniones y únete a ellas sin salir de Meethu.",
     "connectCalendarButton": "Conectar calendario"
   },
   "notesView": {
@@ -4669,7 +4448,7 @@
         "invitationActions": "Acciones de la invitación",
         "resendSent": "Invitación enviada",
         "resendThrottled": "Invitación enviada hace poco. Inténtalo de nuevo en un minuto.",
-        "syncPrompt": "Al compartir se guarda una copia de esta nota en tu nube de OpenWhispr. Solo tú puedes verla hasta que elijas con quién compartirla.",
+        "syncPrompt": "Al compartir se guarda una copia de esta nota en tu nube de Meethu. Solo tú puedes verla hasta que elijas con quién compartirla.",
         "syncAndShare": "Sincronizar nota",
         "visibility": {
           "label": "Visibilidad",
@@ -4731,7 +4510,7 @@
   },
   "permissionsGate": {
     "title": "Permisos necesarios",
-    "description": "OpenWhispr necesita algunos permisos para funcionar en este ordenador.",
+    "description": "Meethu necesita algunos permisos para funcionar en este ordenador.",
     "continue": "Continuar"
   },
   "embeddedChat": {
@@ -4804,7 +4583,7 @@
     },
     "join": {
       "title": "Únete a tu equipo",
-      "domainTitle": "Tu equipo ya está en OpenWhispr",
+      "domainTitle": "Tu equipo ya está en Meethu",
       "description": "Estos espacios de trabajo tienen a alguien de tu dominio de correo.",
       "invitedDescription": "Te han invitado a un espacio de trabajo.",
       "invitedBy": "Invitado por {{inviter}} como {{role}}",
@@ -5004,20 +4783,20 @@
       }
     },
     "setup": {
-      "introTitle": "Haz que OpenWhispr\nescriba como hablas",
+      "introTitle": "Haz que Meethu\nescriba como hablas",
       "introDescription": "Define tu tono y estilo en distintas apps.",
       "personalize": "Personalizar",
-      "cleanupOffTitle": "Enséñale a OpenWhispr\ntu estilo",
+      "cleanupOffTitle": "Enséñale a Meethu\ntu estilo",
       "cleanupOffDescription": "Activa la corrección de texto y define tu tono y estilo en distintas apps.",
       "stepDescription": "Elige el ejemplo que más se parece a ti.",
       "progress": "Paso {{current}} de {{total}}",
       "finish": "Terminar"
     },
     "banner": {
-      "title": "Enséñale a OpenWhispr cómo escribes",
+      "title": "Enséñale a Meethu cómo escribes",
       "description": "Elige tu tono preferido para el trabajo, los amigos y todo lo que hay en medio.",
       "start": "Empezar",
-      "cleanupOffTitle": "Enséñale a OpenWhispr tu estilo",
+      "cleanupOffTitle": "Enséñale a Meethu tu estilo",
       "cleanupOffDescription": "Activa la corrección de texto y elige un tono para mensajes, correos y más.",
       "notNow": "Ahora no",
       "decoration": "Tus palabras deberían sonar como tú. Escribas lo que escribas, sea para quien sea."

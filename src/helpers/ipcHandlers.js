@@ -20,7 +20,6 @@ const accountScopeBinding = require("./accountScopeBinding");
 const { registerProductHelpIpc, remoteHelpPolicyState } = require("./productHelp");
 const { createCloudApiRequestHandler } = require("./cloudApiRequest");
 const { MetaActivation } = require("./metaActivation");
-const { decodeLeaderboardPngDataUrl, leaderboardImageFilename } = require("./leaderboardImage");
 const { withPolicyRequestHeaders } = require("./policyRequestHeaders");
 const {
   createWorkspacePolicyManager,
@@ -695,6 +694,67 @@ class IPCHandlers {
       try {
         return require("../copilot/main").startCopilot({
           getActiveEvents: () => this.databaseManager?.getActiveEvents?.() ?? [],
+          transcribeAudio: async (buffer) => {
+            // Use local Whisper/Parakeet only if a local server or model is ready; otherwise let Copilot use its OpenRouter key.
+            const whisperReady = Boolean(this.whisperManager?.getSelectedModel?.());
+            const parakeetReady = Boolean(this.parakeetManager?.getSelectedModel?.());
+            if (!whisperReady && !parakeetReady) return { ok: false };
+            const res = parakeetReady
+              ? await this.parakeetManager.transcribeLocalParakeet(buffer, {})
+              : await this.whisperManager.transcribeLocalWhisper(
+                  buffer,
+                  this._resolveWhisperVadOptions("noteRecording")
+                );
+            const text = typeof res?.text === "string" ? res.text.trim() : "";
+            return res?.success && text ? { ok: true, text } : { ok: false };
+          },
+          onStopMeeting: () => this.windowManager?.meetingDetectionEngine?.stopMeeting?.(),
+          onStartMeeting: () => this.windowManager?.startManualMeeting?.({ activate: false }),
+          onSuggestionEvent: (e) => {
+            const w = this.windowManager?.controlPanelWindow;
+            if (w && !w.isDestroyed()) w.webContents.send("copilot-suggestion", e);
+          },
+          // The copilot names the live meeting note after its project and topics and files it in the project's
+          // folder. A title the user changed is kept: only the placeholder (or our own last title) is replaced.
+          onMeetingNoteContext: ({ projectName, title } = {}) => {
+            const noteId = this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId;
+            const db = this.databaseManager;
+            if (noteId == null || !db) return;
+            const note = db.getNote(noteId);
+            if (!note) return;
+            const auto = (this._copilotNoteTitles ??= new Map());
+            if (!auto.has(noteId)) auto.set(noteId, note.title);
+            const updates = {};
+            const folderName = typeof projectName === "string" ? projectName.trim() : "";
+            if (folderName) {
+              const spaceId = note.space_id ?? null;
+              const folder =
+                db.getFolders(spaceId).find((f) => f.name === folderName) ??
+                db.createFolder(folderName, spaceId)?.folder;
+              if (folder?.id && folder.id !== note.folder_id) updates.folder_id = folder.id;
+            }
+            if (title && note.title === auto.get(noteId) && title !== note.title) {
+              updates.title = title;
+              auto.set(noteId, title);
+            }
+            if (!Object.keys(updates).length) return;
+            const result = db.updateNote(noteId, updates);
+            if (result?.success && result.note) broadcastToWindows("note-updated", result.note);
+          },
+          getMeetingNoteTitle: () => {
+            const noteId = this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId;
+            return noteId == null ? null : (this.databaseManager?.getNote(noteId)?.title ?? null);
+          },
+          getMeetingNoteId: () =>
+            this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId ?? null,
+          onOpenSettings: (section = "copilot") => this.windowManager?.openSettings?.(section),
+          onOpenReference: (ref) => {
+            this.windowManager?.showControlPanel?.();
+            const win = this.windowManager?.controlPanelWindow;
+            if (win && !win.isDestroyed()) {
+              win.webContents.send("copilot:open-reference", ref);
+            }
+          },
         });
       } catch (error) {
         debugLogger.error("Copilot failed to start", { error: error?.message }, "copilot");
@@ -723,12 +783,12 @@ class IPCHandlers {
     this._retentionSettings = { ...DEFAULT_RETENTION_SETTINGS }; // Synced from renderer
     this._retentionSettingsSynced = false;
     this._noteFilesEnabled = false;
-    this._granolaImportPending = null;
     this._analyticsHistoryBackfillPromise = null;
     this.speakerDiarizationEnabled = true;
     // Default for the saved process-detection toggle. The engine keeps both detectors
     // off until the renderer syncs (see meetingDetectionPreferencePolicy.js).
     this.meetingProcessDetection = true;
+    this.autoStartOnDetection = false;
     this.activeMeetingSpeakerConfig = null;
     // Diarization session id → { noteId, ceiling }: speaker ids a stopped session's
     // diarization may still write to its note (see _resolveMeetingSpeakerIndexBase).
@@ -2362,6 +2422,11 @@ class IPCHandlers {
         setImmediate(() => broadcastToWindows("note-updated", result.note));
         this.notifyVectorChanges();
         this._asyncMirrorWrite(result.note);
+        if (
+          typeof updates.title === "string" &&
+          id === this.windowManager?.meetingDetectionEngine?._recordingSession?.noteId
+        )
+          this.copilot?.onNoteTitle?.(result.note.title);
         if (updates.participants) {
           this._tryAutoLabelOneOnOne(id);
           this._refreshMeetingSpeakerConfigFromNote(id, result.note);
@@ -3449,47 +3514,6 @@ class IPCHandlers {
 
     ipcMain.handle("write-clipboard", async (event, text) => {
       return this.clipboardManager.writeClipboard(text, event.sender);
-    });
-
-    ipcMain.handle("leaderboard-copy-image", async (_event, dataUrl) => {
-      try {
-        const { clipboard, nativeImage } = require("electron");
-        const image = nativeImage.createFromBuffer(decodeLeaderboardPngDataUrl(dataUrl));
-        if (image.isEmpty()) throw new Error("Leaderboard image could not be decoded");
-        clipboard.writeImage(image);
-        return { success: true };
-      } catch (error) {
-        debugLogger.error(
-          "Failed to copy leaderboard image",
-          { error: error.message },
-          "analytics"
-        );
-        return { success: false, error: error.message };
-      }
-    });
-
-    ipcMain.handle("leaderboard-save-image", async (event, dataUrl, suggestedName) => {
-      try {
-        const { dialog } = require("electron");
-        const parentWindow = BrowserWindow.fromWebContents(event.sender);
-        const options = {
-          defaultPath: leaderboardImageFilename(suggestedName),
-          filters: [{ name: "PNG image", extensions: ["png"] }],
-        };
-        const result = parentWindow
-          ? await dialog.showSaveDialog(parentWindow, options)
-          : await dialog.showSaveDialog(options);
-        if (result.canceled || !result.filePath) return { success: true, canceled: true };
-        await fs.promises.writeFile(result.filePath, decodeLeaderboardPngDataUrl(dataUrl));
-        return { success: true, canceled: false };
-      } catch (error) {
-        debugLogger.error(
-          "Failed to save leaderboard image",
-          { error: error.message },
-          "analytics"
-        );
-        return { success: false, error: error.message };
-      }
     });
 
     ipcMain.handle("check-paste-tools", async () => {
@@ -7401,6 +7425,15 @@ class IPCHandlers {
       includeInLocalTranscript = false,
       providerSpeaker = null,
     }) => {
+      // A dev-phase copilot suggestion may be open: what the USER says after pressing Suggest goes to it, not to
+      // the note or the copilot; words said before stay here.
+      if (source === "mic") {
+        const routed = this.copilot?.routeMicFinal?.(text);
+        if (routed) {
+          if (!routed.meetingText) return;
+          text = routed.meetingText;
+        }
+      }
       if (includeInLocalTranscript) {
         appendMeetingLocalTranscript(text);
       }
@@ -7581,6 +7614,10 @@ class IPCHandlers {
           return;
         }
 
+        if (source === "mic" && this.copilot?.micPartial?.(text)) {
+          send("meeting-transcription-segment", { text: "", source, type: "partial" });
+          return;
+        }
         this.copilot?.onPartial({ source, text });
         send("meeting-transcription-segment", { text, source, type: "partial" });
       };
@@ -9286,6 +9323,12 @@ class IPCHandlers {
       return meetingTranscriptionPreparePromise;
     });
 
+    // Dev phase: the copilot's saved suggestions for a note (shown in its transcript by wall-clock time).
+    ipcMain.handle(
+      "get-copilot-suggestions-for-note",
+      (_event, noteId) => this.copilot?.suggestionsForNote?.(noteId) ?? []
+    );
+
     ipcMain.handle("meeting-transcription-cancel", async () => {
       if (isMeetingStreamingConnected() || meetingLocalTimer) {
         return { success: false, reason: "recording-active" };
@@ -9297,6 +9340,10 @@ class IPCHandlers {
     });
 
     const startMeetingTranscription = async (event, options = {}) => {
+      // Show the copilot window right away; its session itself starts once the audio is up (onStarted).
+      try {
+        this.copilot?.openForMeeting?.();
+      } catch {}
       // Wait for any in-flight prepare to finish before starting
       if (meetingTranscriptionPreparePromise) {
         debugLogger.debug("Meeting transcription start: waiting for in-flight prepare");
@@ -9757,7 +9804,11 @@ class IPCHandlers {
         flushPendingMeetingMicChunks(true);
         await stopMeetingAec();
 
-        const liveSpeakerState = await stopLiveSpeakerIdentification().catch(() => null);
+        // Speaker labels are a nicety: a backed-up identifier never holds the stop (and the next meeting).
+        const liveSpeakerState = await Promise.race([
+          stopLiveSpeakerIdentification().catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+        ]);
 
         const diarizationSessionId = `diar-${Date.now()}`;
         const diarizationWin = meetingLocalWin || this.windowManager.controlPanelWindow;
@@ -9849,7 +9900,27 @@ class IPCHandlers {
     const meetingTranscriptionLifecycle = createMeetingTranscriptionLifecycle({
       start: ({ sessionId, ownerWebContents, options }) =>
         startMeetingTranscription({ sender: ownerWebContents }, { ...options, sessionId }),
+      // The copilot begins only once the recording really started: a failed start (no Soniox key,
+      // an unreachable service) must not leave its window showing "Listening" on nothing.
+      onStarted: () => this.copilot?.begin(),
       stop: (sessionId) => stopMeetingTranscription(sessionId),
+      // A start or stop that never settled would hold the queue (and every later meeting) for good.
+      // Release what it held so the next start works.
+      onTimeout: async (kind, sessionId) => {
+        debugLogger.warn(
+          "Meeting transcription operation timed out",
+          { kind, sessionId },
+          "meeting"
+        );
+        meetingTranscriptionStartInProgress = false;
+        meetingTranscriptionPrepareInProgress = false;
+        meetingTranscriptionPreparePromise = null;
+        if (kind === "start") await rollbackMeetingTranscriptionStart().catch(() => {});
+        else resetMeetingStreamingState();
+        this.meetingDetectionEngine?.endRecordingSession(sessionId);
+        this.meetingDetectionEngine?.setUserRecording(false);
+        this.copilot?.endSession();
+      },
       onError: (error, sessionId) => {
         debugLogger.error(
           "Meeting transcription owner-loss teardown failed",
@@ -9860,7 +9931,6 @@ class IPCHandlers {
     });
 
     ipcMain.handle("meeting-transcription-start", (event, options = {}) => {
-      this.copilot?.begin();
       const sessionId =
         typeof options.sessionId === "string" && options.sessionId.length > 0
           ? options.sessionId
@@ -11072,116 +11142,6 @@ class IPCHandlers {
         }
       }
     );
-
-    ipcMain.handle("get-referral-stats", async (event) => {
-      try {
-        const apiUrl = getApiUrl();
-        if (!apiUrl) {
-          throw new Error("OpenWhispr API URL not configured");
-        }
-
-        const authHeader = await getAuthHeader(event);
-        if (!Object.keys(authHeader).length) {
-          throw new Error("Not authenticated");
-        }
-
-        const response = await proxyFetch(`${apiUrl}/api/referrals/stats`, {
-          headers: {
-            ...authHeader,
-          },
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            throw new Error("Unauthorized - please sign in");
-          }
-          if (response.status === 503) {
-            throw new Error("Service temporarily unavailable");
-          }
-          throw new Error(`Failed to fetch referral stats: ${response.status}`);
-        }
-
-        const data = await response.json();
-        return data;
-      } catch (error) {
-        debugLogger.error("Error fetching referral stats:", error);
-        throw error;
-      }
-    });
-
-    ipcMain.handle("send-referral-invite", async (event, email) => {
-      try {
-        const apiUrl = getApiUrl();
-        if (!apiUrl) {
-          throw new Error("OpenWhispr API URL not configured");
-        }
-
-        const authHeader = await getAuthHeader(event);
-        if (!Object.keys(authHeader).length) {
-          throw new Error("Not authenticated");
-        }
-
-        const response = await proxyFetch(`${apiUrl}/api/referrals/invite`, {
-          method: "POST",
-          headers: {
-            ...authHeader,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email }),
-        });
-
-        if (!response.ok) {
-          let errorMessage = `Failed to send invite: ${response.status}`;
-          try {
-            const errorData = await response.json();
-            if (errorData.error) errorMessage = errorData.error;
-          } catch (_) {}
-          throw new Error(errorMessage);
-        }
-
-        const data = await response.json();
-        return data;
-      } catch (error) {
-        debugLogger.error("Error sending referral invite:", error);
-        throw error;
-      }
-    });
-
-    ipcMain.handle("get-referral-invites", async (event) => {
-      try {
-        const apiUrl = getApiUrl();
-        if (!apiUrl) {
-          throw new Error("OpenWhispr API URL not configured");
-        }
-
-        const authHeader = await getAuthHeader(event);
-        if (!Object.keys(authHeader).length) {
-          throw new Error("Not authenticated");
-        }
-
-        const response = await proxyFetch(`${apiUrl}/api/referrals/invites`, {
-          headers: {
-            ...authHeader,
-          },
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            throw new Error("Unauthorized - please sign in");
-          }
-          if (response.status === 503) {
-            throw new Error("Service temporarily unavailable");
-          }
-          throw new Error(`Failed to fetch referral invites: ${response.status}`);
-        }
-
-        const data = await response.json();
-        return data;
-      } catch (error) {
-        debugLogger.error("Error fetching referral invites:", error);
-        throw error;
-      }
-    });
 
     ipcMain.handle("get-model-cache-root", () => {
       const { getCacheRoot } = require("./modelDirUtils");
@@ -12537,6 +12497,7 @@ class IPCHandlers {
       "notificationsEnabled",
       "notifyMeetingDetection",
       "notifyCalendarReminders",
+      "autoStartOnDetection",
     ]);
 
     ipcMain.handle("sync-notification-preferences", async (_event, prefs) => {
@@ -12552,6 +12513,9 @@ class IPCHandlers {
         if (typeof prefs.meetingProcessDetection === "boolean") {
           this.meetingProcessDetection = prefs.meetingProcessDetection;
         }
+        if (typeof prefs.autoStartOnDetection === "boolean") {
+          this.autoStartOnDetection = prefs.autoStartOnDetection;
+        }
         const { notificationsEnabled, notifyMeetingDetection } =
           this.windowManager.notificationPrefs;
         this.meetingDetectionEngine?.setPreferences(
@@ -12559,6 +12523,7 @@ class IPCHandlers {
             notificationsEnabled,
             notifyMeetingDetection,
             meetingProcessDetection: this.meetingProcessDetection,
+            autoStartOnDetection: this.autoStartOnDetection,
           })
         );
         return { success: true };
@@ -12787,114 +12752,6 @@ class IPCHandlers {
       } catch (error) {
         debugLogger.error("Failed to pick folder", { error: error.message }, "note-files");
         return { canceled: true };
-      }
-    });
-
-    ipcMain.handle("granola-import-pick-and-preview", async (event) => {
-      try {
-        const { dialog } = require("electron");
-        // Parent the dialog so it opens as a sheet on the settings window —
-        // a parentless panel can land invisible on another display/Space.
-        const parentWindow = BrowserWindow.fromWebContents(event.sender);
-        // Granola chunks large exports into numbered files (…-000.csv, -001, …),
-        // so let the user grab the whole set in one pick.
-        const dialogOptions = {
-          properties: ["openFile", "multiSelections"],
-          filters: [{ name: "CSV", extensions: ["csv"] }],
-        };
-        const result = parentWindow
-          ? await dialog.showOpenDialog(parentWindow, dialogOptions)
-          : await dialog.showOpenDialog(dialogOptions);
-        if (result.canceled || !result.filePaths.length) {
-          return { canceled: true };
-        }
-        const filePaths = [...result.filePaths].sort();
-        const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
-        const { createGranolaNoteKeyAllocator, parseGranolaCsv } =
-          await import("./granolaImport.js");
-        const allocateNoteKey = createGranolaNoteKeyAllocator();
-        const notes = [];
-        const seenIds = new Set();
-        let rowIssueCount = 0;
-        for (const filePath of filePaths) {
-          if (fs.statSync(filePath).size > MAX_IMPORT_BYTES) {
-            return { canceled: false, success: false, error: "FILE_TOO_LARGE" };
-          }
-          const parsed = parseGranolaCsv(fs.readFileSync(filePath, "utf8"), {
-            allocateNoteKey,
-          });
-          if (!parsed.ok) {
-            return { canceled: false, success: false, error: parsed.error.code };
-          }
-          // File-level warnings (e.g. ignored columns) are expected on every
-          // real export; only row-scoped problems belong in the issue count.
-          rowIssueCount += parsed.warnings.filter((warning) => warning.row != null).length;
-          for (const note of parsed.notes) {
-            if (!seenIds.has(note.clientNoteId)) {
-              seenIds.add(note.clientNoteId);
-              notes.push(note);
-            }
-          }
-        }
-        const existing = new Set(
-          this.databaseManager.getExistingClientNoteIds(notes.map((n) => n.clientNoteId))
-        );
-        const freshNotes = notes.filter((n) => !existing.has(n.clientNoteId));
-        // The run handler only ever imports what this preview parsed — the
-        // renderer never sends a file path across the bridge.
-        this._granolaImportPending = { notes };
-        return {
-          canceled: false,
-          success: true,
-          fileName: filePaths.map((p) => path.basename(p)).join(", "),
-          total: notes.length,
-          newCount: freshNotes.length,
-          duplicateCount: notes.length - freshNotes.length,
-          sampleTitles: freshNotes.slice(0, 5).map((n) => n.title),
-          rowIssueCount,
-        };
-      } catch (error) {
-        debugLogger.error(
-          "Granola import preview failed",
-          { error: error.message },
-          "granola-import"
-        );
-        return { canceled: false, success: false, error: "READ_FAILED" };
-      }
-    });
-
-    ipcMain.handle("granola-import-run", async () => {
-      const pending = this._granolaImportPending;
-      this._granolaImportPending = null;
-      if (!pending) return { success: false, error: "NO_PENDING_IMPORT" };
-      try {
-        const result = this.databaseManager.importNotes(pending.notes);
-        if (result.imported > 0) {
-          // One-shot side effects: a single index wake-up (the SQLite triggers
-          // already journaled every imported note) and a single mirror rebuild —
-          // never per-note work (sync storm / O(notes × files) mirror scans).
-          setImmediate(() => {
-            try {
-              this.notifyVectorChanges();
-              if (this._noteFilesEnabled) this._rebuildMirror();
-            } catch (sideEffectError) {
-              debugLogger.error(
-                "Granola import side effects failed",
-                { error: sideEffectError.message },
-                "granola-import"
-              );
-            }
-          });
-        }
-        return {
-          success: true,
-          imported: result.imported,
-          skipped: result.skipped,
-          errors: result.errors,
-        };
-      } catch (error) {
-        debugLogger.error("Granola import failed", { error: error.message }, "granola-import");
-        return { success: false, error: "IMPORT_FAILED" };
       }
     });
 

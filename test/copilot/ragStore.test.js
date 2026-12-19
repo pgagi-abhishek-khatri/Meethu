@@ -38,6 +38,19 @@ const fakeClients =
     analyze: {
       summarize: async ({ name }) => ({ summary: `Summary of ${name}`, tokens: 7, cost: 0.002 }),
       readImage: async () => ({ text: "A price table image", tokens: 3, cost: 0 }),
+      // the file profile (profileBuilder): one fact with a number the file holds, one it does not
+      ask: async () => ({
+        text: JSON.stringify({
+          brief: "Oyaara plans and refunds.",
+          abstract: "Prices and the refund rule.",
+          topics: [{ name: "Refunds", pages: "", covers: "14-day refunds" }],
+          facts: [{ text: "Refunds within 14 days" }, { text: "Gold costs 99 dollars" }],
+          terms: ["Oyaara"],
+        }),
+        tokens: 5,
+        cost: 0.001,
+        finish: "stop",
+      }),
     },
   });
 
@@ -73,12 +86,19 @@ test(
     await ing.ingest(f);
     const row = store.rag.file(f.id);
     assert.equal(row.status, "ready");
-    assert.equal(row.summary, "Summary of plans.md");
+    assert.equal(row.summary, "Oyaara plans and refunds. Prices and the refund rule."); // from the profile, no separate summarize call
     assert.ok(row.chunk_count >= 2);
     assert.equal(row.tokens > 0, true);
     assert.deepEqual(
       logs.map((l) => l.stage),
-      ["read", "prepared", "embedded", "done"]
+      ["read", "prepared", "profile_done", "embedded", "done"]
+    );
+    // the profile is saved beside the summary; the fact whose number the file lacks is dropped
+    const profile = JSON.parse(row.profile);
+    assert.equal(row.profile_v, 2);
+    assert.deepEqual(
+      profile.facts.map((x) => x.text),
+      ["Refunds within 14 days"]
     );
 
     assert.equal(store.rag.hasIndex(pid), true);
@@ -88,7 +108,17 @@ test(
     assert.equal(kw.length, 1);
 
     const r = createRetriever({ rag: store.rag, clients: fakeClients() });
-    assert.match(r.catalog([pid]), /plans\.md: Summary of plans\.md/);
+    // the default catalog mode is "profile": the file's brief, not its one-line summary
+    assert.match(r.catalog([pid]), /- plans\.md: Oyaara plans and refunds\./);
+    const summaryMode = createRetriever({
+      rag: store.rag,
+      clients: fakeClients(),
+      catalogMode: "summary",
+    });
+    assert.match(
+      summaryMode.catalog([pid]),
+      /plans\.md: Oyaara plans and refunds\. Prices and the refund rule\./
+    );
     const out = await r.retrieve({ query: "what is the refund policy", projectIds: [pid] });
     assert.match(out.text, /\[plans\.md · Refund\]/);
     assert.match(out.text, /14 days/);
@@ -110,7 +140,9 @@ test(
     const f = write("a.md", "# Price\n\nBasic costs twenty dollars.");
     await ing.ingest(f);
     assert.deepEqual(calls, [1]);
-    await ing.ingest(f); // retry after an edit that changed nothing
+    await ing.ingest(f); // unchanged bytes: nothing is read or embedded again
+    assert.deepEqual(calls, [1]);
+    await ing.ingest({ ...f, force: true }); // a forced re-read still re-embeds nothing, the vectors are cached
     assert.deepEqual(calls, [1, 0]);
     assert.equal(store.rag.chunkCount(pid), 1);
     store.projects.removeFile(f.id);
@@ -191,7 +223,7 @@ test("the project list carries each file's status for the page", sqlite, async (
   const after = store.projects.list().find((p) => p.id === pid).files[0];
   assert.equal(after.status, "ready");
   assert.equal(after.chunks, 1);
-  assert.equal(after.summary, "Summary of a.md");
+  assert.equal(after.summary, "Oyaara plans and refunds. Prices and the refund rule.");
   store.close();
 });
 
@@ -221,3 +253,102 @@ test(
     store.close();
   }
 );
+
+const { createRagStore } = require("../../src/copilot/rag/ragStore");
+
+function ragWithVersionedFile() {
+  const Database = require("better-sqlite3");
+  const db = new Database(":memory:");
+  const rag = createRagStore(db);
+  rag.insertTemporalChunk({
+    file_id: 1,
+    project_id: 10,
+    ord: 0,
+    text: "zebrafish legacy-superseded pricing",
+    feature_id: "feat:pricing",
+    version: "1.0.0",
+    lifecycle_status: "superseded",
+    valid_from: 1700000000000,
+    valid_to: 1700000001000,
+  });
+  rag.insertTemporalChunk({
+    file_id: 1,
+    project_id: 10,
+    ord: 1,
+    text: "narwhal current pricing",
+    feature_id: "feat:pricing",
+    version: "2.0.0",
+    lifecycle_status: "active",
+    valid_from: 1700000001000,
+  });
+  return rag;
+}
+
+test("replaceChunks keeps superseded/versioned chunks of the file", sqlite, () => {
+  const rag = ragWithVersionedFile();
+  rag.replaceChunks(1, 10, [{ text: "plain legacy chunk" }], 0);
+  rag.replaceChunks(1, 10, [{ text: "plain legacy chunk again" }], 0);
+  assert.equal(rag.chunkCount(10), 3, "two versioned rows plus one legacy row");
+  assert.equal(rag.keyword(10, "zebrafish", 5, { includeInactive: true }).length, 1);
+  assert.equal(rag.keyword(10, "narwhal", 5, { includeInactive: true }).length, 1);
+  assert.equal(rag.keyword(10, "again", 5, { includeInactive: true }).length, 1);
+  assert.equal(rag.keyword(10, "plain", 5, { includeInactive: true }).length, 1);
+});
+
+test("removeFile deletes all chunks and FTS rows (count is 0)", sqlite, () => {
+  const rag = ragWithVersionedFile();
+  rag.replaceChunks(1, 10, [{ text: "plain legacy chunk" }], 0);
+  rag.removeFile(1, 10);
+  assert.equal(rag.chunkCount(10), 0);
+  for (const w of ["zebrafish", "narwhal", "plain"])
+    assert.equal(rag.keyword(10, w, 5, { includeInactive: true }).length, 0, w);
+});
+
+test(
+  "the file name and heading are searchable by keyword, while the stored passage stays clean",
+  sqlite,
+  async () => {
+    const { store, pid, write } = setup();
+    const ing = createIngestor({
+      rag: store.rag,
+      clients: fakeClients(),
+      media: { available: () => false },
+    });
+    const f = write(
+      "onboarding-handbook.md",
+      "# Safety Rules\n\nWear a helmet on site. Report any near miss to the foreman the same day."
+    );
+    await ing.ingest(f);
+    const byName = store.rag.keyword(pid, "onboarding handbook", 5);
+    assert.equal(byName.length, 1, "the file name finds it");
+    const byHeading = store.rag.keyword(pid, "safety rules", 5);
+    assert.equal(byHeading.length, 1, "the heading finds it");
+    const chunk = store.rag.chunk(byName[0].id ?? byName[0]);
+    assert.doesNotMatch(chunk.text, /onboarding-handbook/);
+    store.close();
+  }
+);
+
+test("two identical sections in one file are shown once", sqlite, async () => {
+  const { store, pid, write } = setup();
+  const ing = createIngestor({
+    rag: store.rag,
+    clients: fakeClients(),
+    media: { available: () => false },
+  });
+  const block =
+    "# Configuration Checklist\n\nSet the API key and the region before the first run, then restart the worker.";
+  const f = write(
+    "setup.md",
+    `${block}\n\n# Other\n\nSomething else entirely about invoices and billing cycles that is long enough to keep.\n\n${block}`
+  );
+  await ing.ingest(f);
+  const r = createRetriever({ rag: store.rag, clients: fakeClients() });
+  const out = await r.retrieve({
+    query: "configuration checklist api key region",
+    projectIds: [pid],
+  });
+  const shown = (out.text.match(/Set the API key and the region/g) || []).length;
+  assert.equal(shown, 1);
+  store.close();
+});

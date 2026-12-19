@@ -11,6 +11,7 @@ test("parseAnswer: confidence right after the title, and still streaming", () =>
     body: "Guess.",
     confidence: "low",
     followups: [],
+    gaps: [],
   });
   assert.equal(parseAnswer("TITLE: X\nCONFIDENCE: hi").body, "");
   assert.equal(parseAnswer("TITLE: X\nCONFIDENCE: high\nBody\nmore").body, "Body\nmore");
@@ -20,7 +21,13 @@ test("parseAnswer: narration before TITLE (web search) is dropped", () => {
   const a = parseAnswer(
     "I'll search for the current rule.\nLet me check.\n\nTITLE: Rule\nBody here.\nCONFIDENCE: high"
   );
-  assert.deepEqual(a, { title: "Rule", body: "Body here.", confidence: "high", followups: [] });
+  assert.deepEqual(a, {
+    title: "Rule",
+    body: "Body here.",
+    confidence: "high",
+    followups: [],
+    gaps: [],
+  });
   assert.equal(parseAnswer("Still searching…").body, "Still searching…"); // nothing to cut yet
 });
 
@@ -31,6 +38,7 @@ test("parseAnswer: full reply", () => {
     body: "It is 4%.\nSee the report.",
     confidence: "medium",
     followups: [],
+    gaps: [],
   });
 });
 
@@ -47,6 +55,7 @@ test("parseAnswer: a reply that ignored the format is a plain body", () => {
     body: "Just an answer.",
     confidence: null,
     followups: [],
+    gaps: [],
   });
   assert.equal(parseAnswer("TITLE: T\nBody\n**CONFIDENCE: high**").confidence, "high");
 });
@@ -70,7 +79,7 @@ test("context pack: order, window and budgets", () => {
     focus: "OTHER-2: what is RAG?",
   });
   assert.equal(sys.role, "system");
-  assert.match(sys.content, /Explain the term/);
+  assert.match(sys.content, /Explain it so someone who does not know the project/);
   assert.match(sys.content, /Web search is on/);
   assert.match(sys.content, /CONFIDENCE: <high\|medium\|low>/);
   const u = user.content;
@@ -211,7 +220,7 @@ test("runner: card events, confidence defaults to low, cancel is silent afterwar
     ["card_start", "card_update", "card_done"]
   );
   assert.equal(card.confidence, "low");
-  assert.equal(card.body, "body");
+  assert.equal(card.body, "body.");
   h.cancel(); // already finished: no cancel event
   assert.equal(events.at(-1).type, "card_done");
 
@@ -237,8 +246,8 @@ test("runner: card events, confidence defaults to low, cancel is silent afterwar
   assert.equal(await h2.done, null);
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_cancel"]
-  ); // never shown (proactive, no words yet); no error event after a cancel
+    ["card_start", "card_cancel"]
+  ); // shown at once as "working"; no error event after a cancel
   void release;
 });
 
@@ -290,9 +299,9 @@ test("runner: a proactive SKIP shows no card; an asked one never skips; web card
     .done;
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_skip"]
+    ["card_start", "card_skip"]
   );
-  assert.equal(events[0].shown, false);
+  assert.equal(events.at(-1).shown, true); // stays as a one-line "skipped: <reason>"
   assert.equal(r.skipped, true);
 
   events.length = 0;
@@ -315,7 +324,7 @@ test("system prompt: SKIP rule only for proactive cards", () => {
   assert.doesNotMatch(buildSystemPrompt({ proactive: false }), /reply with exactly "SKIP/);
 });
 
-test("runner: a proactive card is shown only when done, low confidence included; asked cards stream", async () => {
+test("runner: a proactive card streams once it is clearly not a SKIP, low confidence included; asked cards stream", async () => {
   const events = [];
   const mk = (text) =>
     createAnswerRunner({
@@ -335,7 +344,7 @@ test("runner: a proactive card is shown only when done, low confidence included;
   }).done;
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_start", "card_done"]
+    ["card_start", "card_update", "card_update", "card_done"]
   );
   assert.equal(r.confidence, "low");
 
@@ -349,9 +358,9 @@ test("runner: a proactive card is shown only when done, low confidence included;
   }).done;
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_start", "card_done"]
-  ); // no streaming for proactive
-  assert.equal(card.body, "Body");
+    ["card_start", "card_update", "card_update", "card_done"]
+  ); // proactive cards stream too (docs/copilot/LATENCY_1S_PLAN.md, Phase 1)
+  assert.equal(card.body, "Body.");
 
   events.length = 0;
   await mk("TITLE: T\nNo label").run({
@@ -363,7 +372,7 @@ test("runner: a proactive card is shown only when done, low confidence included;
   }).done;
   assert.deepEqual(
     events.map((e) => e.type),
-    ["card_start", "card_done"]
+    ["card_start", "card_update", "card_update", "card_done"]
   ); // unlabeled is shown, marked low
 
   events.length = 0;
@@ -396,7 +405,7 @@ test("runner: a proactive talking-points card is not dropped for low confidence,
     createAnswerRunner({ model: async () => ({ text, sources: [] }), emit: (e) => events.push(e) });
   const job = { id: "t", proactive: true, deliverable: "talking_points", focus: "f", context: {} };
   const card = await mk("TITLE: T\n- one\nCONFIDENCE: low").run(job).done;
-  assert.equal(card.body, "- one");
+  assert.equal(card.body, "- one.");
   events.length = 0;
   const r = await mk("SKIP: needs private facts").run(job).done;
   assert.equal(r.skipped, true);
@@ -441,12 +450,12 @@ test("narration running straight into TITLE on the same line is cut", () => {
   assert.equal(a.confidence, "medium");
 });
 
-test("parseAnswer: FOLLOWUPS become chips, never body; partial line stays hidden; glued TITLE is cut", () => {
+test("parseAnswer: a FOLLOWUPS line is never body and never shown; partial line stays hidden; glued TITLE is cut", () => {
   const a = parseAnswer(
     "TITLE: Rank\n- r=8 is common\n- alpha 2x rank\nFOLLOWUPS: Which layers? | What about QLoRA?\nCONFIDENCE: high"
   );
   assert.equal(a.body, "- r=8 is common\n- alpha 2x rank");
-  assert.deepEqual(a.followups, ["Which layers?", "What about QLoRA?"]);
+  assert.deepEqual(a.followups, [], "follow-up questions are no longer offered");
   assert.equal(parseAnswer("TITLE: X\n- a\nFOLLOW").body, "- a");
   assert.equal(parseAnswer("TITLE: X\n- a\nFOLLOWUPS: Which la").body, "- a");
   assert.equal(
@@ -469,4 +478,125 @@ test("mainCall: a model override and the deep tier use the override model, Claud
   await stream({ messages: [], tier: "fast", web: false });
   assert.equal(req.model, "qwen/x");
   assert.deepEqual(req.reasoning, { enabled: false }, "qwen does not think in the fast tier");
+});
+
+test("runner: a proactive card never shows a SKIP prefix, and a late SKIP removes a shown card", async () => {
+  const events = [];
+  const runner = (deltas, final) =>
+    createAnswerRunner({
+      model: async ({ onDelta }) => {
+        for (const d of deltas) onDelta(d);
+        return { text: final, sources: [] };
+      },
+      emit: (e) => events.push(e),
+    });
+  // "S", "SK", "SKI" never reach the window; the SKIP ends with nothing shown.
+  await runner(["S", "SK", "SKI", "SKIP: off topic"], "SKIP: off topic").run({
+    id: "a",
+    proactive: true,
+    web: false,
+    focus: "f",
+    context: {},
+  }).done;
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ["card_start", "card_skip"]
+  );
+  assert.equal(events.at(-1).shown, true); // stays as a one-line "skipped: <reason>"
+
+  // A card that streamed and then came back empty is taken away again (the window removes it on card_skip/error).
+  events.length = 0;
+  await runner(["TITLE: Pricing"], "SKIP: changed my mind").run({
+    id: "b",
+    proactive: true,
+    web: false,
+    focus: "f",
+    context: {},
+  }).done;
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ["card_start", "card_update", "card_skip"]
+  );
+  assert.equal(events.at(-1).shown, true);
+});
+
+test("runner: a streamed proactive card cut off by the token cap stays, marked truncated; firstVisibleMs is reported", async () => {
+  const events = [];
+  let t = 1000;
+  const runner = createAnswerRunner({
+    now: () => t,
+    model: async ({ onDelta }) => {
+      t += 400; // first words 400 ms after the job started
+      onDelta("TITLE: Pricing\n- Starter is");
+      t += 300;
+      return { text: "TITLE: Pricing\n- Starter is", finishReason: "length", sources: [] };
+    },
+    emit: (e) => events.push(e),
+  });
+  const card = await runner.run({ id: "a", proactive: true, web: false, focus: "f", context: {} })
+    .done;
+  assert.equal(events.at(-1).type, "card_done");
+  assert.equal(card.truncated, true);
+  assert.equal(card.timing.firstVisibleMs, 400);
+
+  // Never shown and cut off: still dropped, as before.
+  events.length = 0;
+  const hidden = createAnswerRunner({
+    model: async () => ({ text: "TITLE: X\n- a", finishReason: "length", sources: [] }),
+    emit: (e) => events.push(e),
+  });
+  const r = await hidden.run({ id: "b", proactive: true, web: false, focus: "f", context: {} })
+    .done;
+  assert.equal(r.skipped, true);
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ["card_start", "card_skip"]
+  );
+});
+
+test("parseAnswer: a stray GAPS line is dropped, never shown as body or as questions", () => {
+  const a = parseAnswer("TITLE: x\n- a\nGAPS: Which plan? | By when? | Third one?");
+  assert.deepEqual(a.gaps, []);
+  assert.equal(a.body, "- a");
+  assert.equal(parseAnswer("TITLE: x\n- a\nGA").body, "- a");
+  assert.equal(parseAnswer("TITLE: x\n- a\nGAPS: Which pl").body, "- a");
+  assert.deepEqual(parseAnswer("TITLE: x\n- a").gaps, []);
+});
+
+test("buildSystemPrompt: never asks for questions back (FOLLOWUPS / GAPS); skip rule covers repeats", () => {
+  const { buildSystemPrompt } = require("../../src/copilot/prompts/main");
+  const p = buildSystemPrompt({ deliverable: "quick_answer" });
+  assert.doesNotMatch(p, /GAPS|FOLLOWUPS|Do not answer\. Name what is missing/);
+  assert.match(p, /Earlier cards/);
+});
+
+test("runner: guarantees completed sentences in the body; questions back are dropped", async () => {
+  const events = [];
+  const mk = (text) =>
+    createAnswerRunner({ model: async () => ({ text, sources: [] }), emit: (e) => events.push(e) });
+  const text = `TITLE: Completed Thought
+- Service is operating within normal thresholds and
+- Latency improved
+FOLLOWUPS: What is current latency | Can we scale
+GAPS: Which region is affected: | What tier is this.
+CONFIDENCE: high`;
+  const card = await mk(text).run({ id: "sc1", proactive: false, focus: "f", context: {} }).done;
+  assert.equal(card.body, "- Service is operating within normal thresholds.\n- Latency improved.");
+  assert.deepEqual(card.followups, []);
+  assert.deepEqual(card.gaps, []);
+});
+
+test("parseAnswer: grouped tags count as each passage, and a looping answer is cut at 9 bullets", () => {
+  const a = parseAnswer(
+    "TITLE: Plan\n- Builds on the logs [S1, S4].\n- Then this [S2][S3]\n" +
+      Array.from({ length: 30 }, (_, i) => `- loop ${i}`).join("\n") +
+      "\nCONFIDENCE: high"
+  );
+  assert.equal(a.body.split("\n").length, 9);
+  assert.equal(a.body.split("\n")[0], "- Builds on the logs.");
+  assert.deepEqual(a.bulletSources.slice(0, 2), [
+    ["S1", "S4"],
+    ["S2", "S3"],
+  ]);
+  assert.equal(a.confidence, "high");
 });

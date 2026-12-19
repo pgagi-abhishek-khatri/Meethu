@@ -14,12 +14,14 @@ function createAnalyzer({
   baseUrl,
   fetchImpl,
   sleep,
+  cfg = RAG,
 } = {}) {
   const slots = pool(concurrency);
   const http = { apiKey, baseUrl, fetchImpl, sleep, timeoutMs: 180000 };
 
   // parts: OpenRouter content parts. Returns { text, tokens, cost }.
-  const ask = (parts, { system, maxTokens = 4000 } = {}) =>
+  // json: ask for one JSON object back (file profiles).
+  const ask = (parts, { system, maxTokens = 4000, json = false } = {}) =>
     slots.run(async () => {
       const res = await postJson(
         "/chat/completions",
@@ -28,6 +30,7 @@ function createAnalyzer({
           max_tokens: maxTokens,
           temperature: 0.1,
           reasoning: { effort: "low" },
+          ...(json ? { response_format: { type: "json_object" } } : {}),
           messages: [
             ...(system ? [{ role: "system", content: system }] : []),
             { role: "user", content: parts },
@@ -102,18 +105,70 @@ function createAnalyzer({
       );
       return { ...r, lines: parseTimed(r.text, offset) };
     },
-    // 2-3 plain sentences: what the file is and what it holds, so a model can tell whether to look inside.
+    // Length-scaled summary: short files stay concise (~60 words), while multi-page documents scale up to capture major sections.
     async summarize({ name, kind, text }) {
-      const r = await ask(
+      const s = String(text ?? "");
+      const partLimit = cfg.summaryPartChars ?? 24_000;
+      const budget = computeSummaryBudget(s.length, cfg);
+
+      if (s.length <= partLimit) {
+        const r = await ask(
+          [
+            {
+              type: "text",
+              text: `File: ${name} (${kind})\n\nContent:\n${s}\n\nWrite a clear summary of about ${budget.targetWords} words in plain English: what this file is, all major sections/topics, key names, figures, and takeaways worth knowing in a meeting. No preamble.`,
+            },
+          ],
+          { maxTokens: budget.maxTokens }
+        );
+        return { ...r, summary: r.text.replace(/\s+/g, " ").trim().slice(0, budget.maxChars) };
+      }
+
+      // Map-reduce over parts split at heading/paragraph boundaries
+      const parts = splitSummaryParts(s, partLimit);
+      let totalTokens = 0;
+      let totalCost = 0;
+      const partWords = Math.max(
+        50,
+        Math.min(120, Math.round(budget.targetWords / Math.max(1.5, parts.length * 0.55)))
+      );
+
+      const partSummaries = [];
+      for (let i = 0; i < parts.length; i++) {
+        const r = await ask(
+          [
+            {
+              type: "text",
+              text: `File: ${name} (${kind})\nPart ${i + 1} of ${parts.length}\n\nContent:\n${parts[i]}\n\nWrite at most ${partWords} words in plain English: what this part covers, key topics, names, and numbers worth knowing. No preamble, no bullet points.`,
+            },
+          ],
+          { maxTokens: 350 }
+        );
+        totalTokens += r.tokens || 0;
+        totalCost += r.cost || 0;
+        partSummaries.push(r.text.trim());
+      }
+
+      const reducePrompt = `File: ${name} (${kind})\nBelow are summaries of the file's ${parts.length} parts, in order:\n\n${partSummaries.map((ps, i) => `--- Part ${i + 1} ---\n${ps}`).join("\n\n")}\n\nSynthesize a comprehensive summary of about ${budget.targetWords} words in plain English covering all major sections across every part, key topics, names, numbers, and when it would be useful in a meeting. No preamble.`;
+
+      const reduceRes = await ask(
         [
           {
             type: "text",
-            text: `File: ${name} (${kind})\n\nContent (may be cut):\n${String(text).slice(0, 50000)}\n\nWrite at most 60 words in plain English: what this file is, what it contains (the main topics, names and numbers worth knowing), and when it would be useful in a meeting. No preamble, no bullet points.`,
+            text: reducePrompt,
           },
         ],
-        { maxTokens: 300 }
+        { maxTokens: budget.maxTokens }
       );
-      return { ...r, summary: r.text.replace(/\s+/g, " ").slice(0, 500) };
+      totalTokens += reduceRes.tokens || 0;
+      totalCost += reduceRes.cost || 0;
+
+      return {
+        ...reduceRes,
+        summary: reduceRes.text.replace(/\s+/g, " ").trim().slice(0, budget.maxChars),
+        tokens: totalTokens,
+        cost: totalCost,
+      };
     },
   };
 }
@@ -136,4 +191,46 @@ function parseTimed(text, offset = 0) {
   return out;
 }
 
-module.exports = { createAnalyzer, parseTimed, mmss };
+// Splits long text on paragraph / heading boundaries into parts under maxChars
+function splitSummaryParts(text, maxChars) {
+  const paragraphs = String(text ?? "").split(/\n\s*\n/);
+  const parts = [];
+  let cur = "";
+
+  for (const p of paragraphs) {
+    if (!p.trim()) continue;
+    if (cur && cur.length + p.length + 2 > maxChars) {
+      parts.push(cur.trim());
+      cur = "";
+    }
+    if (p.length > maxChars) {
+      if (cur) {
+        parts.push(cur.trim());
+        cur = "";
+      }
+      for (let i = 0; i < p.length; i += maxChars) {
+        parts.push(p.slice(i, i + maxChars).trim());
+      }
+    } else {
+      cur = cur ? `${cur}\n\n${p}` : p;
+    }
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts.length ? parts : [String(text ?? "")];
+}
+
+// Scale word/token/char budget with document length (~1 page = 60w, 10+ pages = up to 350w).
+function computeSummaryBudget(charCount, cfg = RAG) {
+  const minWords = cfg.summaryMinWords ?? 60;
+  const maxWords = cfg.summaryMaxWords ?? 350;
+  const maxChars = cfg.summaryMaxChars ?? 2500;
+  const ratio = Math.min(1, Math.max(0, (charCount - 4000) / 36000));
+  const targetWords = Math.round(minWords + ratio * (maxWords - minWords));
+  return {
+    targetWords,
+    maxTokens: Math.round(300 + ratio * 600),
+    maxChars: Math.round(600 + ratio * (maxChars - 600)),
+  };
+}
+
+module.exports = { createAnalyzer, parseTimed, splitSummaryParts, computeSummaryBudget, mmss };

@@ -7,8 +7,12 @@ const crypto = require("crypto");
 const { RAG, LIMITS, MIME, classify, checkSize, extOf } = require("./config");
 const { chunkText, planWindows, mmss } = require("./chunker");
 const { readText, readOffice, splitPdf } = require("./extract");
+const { convertCodeToMarkdown, chunkCodeAst } = require("./codeExtract");
 const { mediaPart } = require("./embedClient");
 const { pool } = require("./openrouter");
+const { buildProfile, summaryOf } = require("./profileBuilder");
+const { PROFILE_VERSION } = require("./profile");
+const { docStanding } = require("./docPrecedence");
 
 const FRIENDLY = {
   no_key: "Add your OpenRouter key in the Copilot settings, then retry.",
@@ -50,6 +54,7 @@ function createIngestor({
   rag,
   clients,
   media,
+  deltaIngest = null,
   log = () => {},
   now = Date.now,
   cfg: baseCfg = RAG,
@@ -70,9 +75,9 @@ function createIngestor({
     const bill = (r) => ((tokens += r?.tokens ?? 0), (cost += r?.cost ?? 0));
     let workDir = null;
     try {
-      const cl = clients();
-      if (!cl) throw Object.assign(new Error("no key"), { code: "no_key" });
       const kind = classify(file.name);
+      const cl = clients();
+      if (!cl && kind !== "code") throw Object.assign(new Error("no key"), { code: "no_key" });
       let stat;
       try {
         stat = fs.statSync(file.path);
@@ -93,11 +98,36 @@ function createIngestor({
       const hash = await sha256(file.path);
       rec("read", { kind, bytes: stat.size });
 
+      // Same bytes as the last successful index (the hash is only saved on success), already chunked, and the profile is
+      // current: nothing a model would read has changed, so the three reads (PDF text, summary, profile) are not repeated.
+      const prev = rag.file(file.id);
+      if (
+        !file.force &&
+        prev?.hash === hash &&
+        prev.chunk_count > 0 &&
+        prev.indexed_at &&
+        (kind === "code" || cfg.skipProfile || prev.profile_v >= PROFILE_VERSION)
+      ) {
+        set({ status: "ready", stage: null, error: null });
+        return rec("unchanged", { chunks: prev.chunk_count });
+      }
+
       // ---- prepare: chunks = [{ text, meta, native?: {...} }] and the text the summary reads
       let chunks = [];
       let note = null;
-      if (kind === "text" || kind === "office") {
+      let extractedRawText = null;
+      if (kind === "code") {
+        set({ status: "analysing", stage: "Analyzing code structure" });
+        const rawCode = fs.readFileSync(file.path, "utf8");
+        const structMd = convertCodeToMarkdown(rawCode, file.name);
+        extractedRawText = structMd;
+        chunks = chunkCodeAst(rawCode, file.name, {
+          targetChars: cfg.chunkChars,
+          minChars: cfg.minChunkChars,
+        }).filter(worthIndexing);
+      } else if (kind === "text" || kind === "office") {
         const r = kind === "text" ? readText(file.path) : await readOffice(file.path);
+        extractedRawText = r.text;
         if (r.partial) note = "Only the first part of this file was indexed (it is very long).";
         chunks = chunkText(r.text, {
           target: cfg.chunkChars,
@@ -119,6 +149,7 @@ function createIngestor({
           text: reads.map((x) => x.text).join("\n\n"),
           partial: reads.some((x) => x.partial),
         };
+        extractedRawText = r.text;
         if (r.partial) note = "Part of this PDF could not be read in full.";
         chunks = chunkText(r.text, {
           target: cfg.chunkChars,
@@ -227,22 +258,167 @@ function createIngestor({
         cost,
       });
 
-      // ---- embed and summarise at the same time
-      set({ status: "embedding", stage: `Embedding ${chunks.length} pieces`, note });
-      const dims = cl.embed.dims;
+      // ---- embed and summarise at the same time (100% vectorless for kind === "code")
+      const isVectorlessCode = kind === "code";
+      set({
+        status: isVectorlessCode ? "indexing" : "embedding",
+        stage: isVectorlessCode
+          ? `Indexing ${chunks.length} code blocks (vectorless)`
+          : `Embedding ${chunks.length} pieces`,
+        note,
+      });
+      const dims = cl?.embed?.dims ?? null;
       const docText = chunks.map((c) => c.text).join("\n\n");
-      const summaryP = cl.analyze
-        .summarize({ name: file.name, kind, text: docText })
-        .then((r) => (bill(r), r.summary))
-        .catch(
-          (e) => (
-            rec("summary_failed", { error: e.message }),
-            docText.slice(0, 240).replace(/\s+/g, " ")
-          )
-        );
+      const summarizeCall = () =>
+        cl.analyze
+          .summarize({ name: file.name, kind, text: docText })
+          .then((r) => (bill(r), r.summary))
+          .catch(
+            (e) => (
+              rec("summary_failed", { error: e.message }),
+              docText.slice(0, 500).replace(/\s+/g, " ")
+            )
+          );
 
-      const titleOf = (c) => `${file.name}${c.meta.heading ? ` · ${c.meta.heading}` : ""}`;
-      // chunks embedded from text: cache first (same words, same vector)
+      // Skip slow LLM JSON profiling when OKF delta ingestion is active or for vectorless code files.
+      const wantsProfile =
+        !isVectorlessCode &&
+        (!deltaIngest || cfg.catalogMode === "profile") &&
+        !cfg.skipProfile &&
+        typeof cl.analyze?.ask === "function";
+      const profileP = wantsProfile
+        ? buildProfile({
+            ask: cl.analyze.ask,
+            name: file.name,
+            kind,
+            chunks,
+            log: ({ event, ...r }) => rec(event, r),
+            now,
+          })
+            .then((r) => (bill(r), r.profile))
+            .catch((e) => (rec("profile_failed", { error: e.message }), null))
+        : Promise.resolve(null);
+
+      // The profile already reads the whole file and holds a brief and an abstract, so a second full read for a
+      // summary only runs when there is no profile (switched off, or it failed).
+      const summaryP = isVectorlessCode
+        ? Promise.resolve(extractedRawText.slice(0, 1200))
+        : wantsProfile
+          ? profileP.then((profile) => (profile ? summaryOf(profile) : summarizeCall()))
+          : summarizeCall();
+
+      // Deterministic zero-LLM contextual header (document standing + heading) for higher retrieval recall
+      const standing = docStanding({ name: file.name });
+      const standingTag = [standing.phase ? `phase ${standing.phase}` : null, standing.label]
+        .filter(Boolean)
+        .join(", ");
+      const titleOf = (c) =>
+        `${file.name}${standingTag ? ` [${standingTag}]` : ""}${c.meta.heading ? ` · ${c.meta.heading}` : ""}`;
+      // Vectorless FTS5 + cAST fast-path for code files: 0 vector embeddings, 0 embedding API cost.
+      if (isVectorlessCode) {
+        const [summary, profile] = await settleAll([summaryP, profileP]);
+        if (!rag.file(file.id)) return rec("removed");
+        rag.replaceChunks(
+          file.id,
+          file.project_id,
+          chunks.map((c) => ({
+            text: c.text,
+            meta: c.meta,
+            embed: "lexical",
+            hash: sha1(`lexical|${titleOf(c)}|${c.text}`),
+            ftsHeader: titleOf(c),
+            vec: null,
+          })),
+          null
+        );
+        rec("embedded", {
+          mode: "vectorless_lexical",
+          texts: 0,
+          cached: 0,
+          native: 0,
+          tokens: 0,
+          cost: 0,
+        });
+        set({
+          status: "ready",
+          stage: null,
+          summary,
+          profile: profile ? JSON.stringify(profile) : null,
+          profile_v: profile ? PROFILE_VERSION : null,
+          hash,
+          chunk_count: chunks.length,
+          tokens,
+          cost,
+          indexed_at: now(),
+          note,
+          error: null,
+        });
+        rec("done", { chunks: chunks.length, tokens, cost, summary: summary.slice(0, 120) });
+        return;
+      }
+
+      // When bi-temporal deltaIngest is wired for text/office/pdf documents, run batched delta ingestion
+      // so unchanged sections reuse cached vectors, modified features supersede predecessors atomically,
+      // and unmatched sections remain searchable with contextual headers.
+      if (
+        deltaIngest &&
+        extractedRawText &&
+        (kind === "text" || kind === "office" || kind === "pdf")
+      ) {
+        const deltaRes = await deltaIngest.processDocument({
+          projectId: file.project_id,
+          fileId: file.id,
+          document: { text: extractedRawText, name: file.name },
+          source: file.name,
+          effectiveAt: standing.date || now(),
+          approved: true,
+          autoIndexUnmatched: true,
+          embedder: cl.embed,
+          maxSectionChars: Math.round(cfg.chunkChars * 1.5),
+        });
+        if (deltaRes && deltaRes.status === "success") {
+          const [summary, profile] = await settleAll([summaryP, profileP]);
+          bill({
+            tokens: deltaRes.metrics?.embedding_tokens || 0,
+            cost: deltaRes.metrics?.embedding_cost || 0,
+          });
+          if (!rag.file(file.id)) return rec("removed");
+          const storedCount =
+            (deltaRes.summary?.new_features || 0) +
+            (deltaRes.summary?.modified_features || 0) +
+            (deltaRes.summary?.unchanged_features || 0) +
+            (deltaRes.summary?.unmatched_indexed || 0);
+          rec("embedded", {
+            mode: "delta",
+            texts: deltaRes.summary?.embeddings_created || 0,
+            cached: deltaRes.summary?.embeddings_reused || 0,
+            native: 0,
+            tokens,
+            cost,
+          });
+          set({
+            status: "ready",
+            stage: null,
+            summary,
+            profile: profile ? JSON.stringify(profile) : null,
+            profile_v: profile ? PROFILE_VERSION : null,
+            hash,
+            chunk_count: storedCount,
+            tokens,
+            cost,
+            indexed_at: now(),
+            note,
+            error: null,
+          });
+          rec("done", { chunks: storedCount, tokens, cost, summary: summary.slice(0, 120) });
+          return;
+        }
+        rec("delta_fallback", {
+          error: deltaRes?.errors?.[0] || "delta ingest returned non-success",
+        });
+      }
+
+      // Standard chunk embedding path (media, images, or when deltaIngest is not configured)
       const asText = chunks.filter((c) => !c.native);
       asText.forEach((c) => (c.hash = sha1(`${dims}|${titleOf(c)}|${c.text}`)));
       const cached = rag.cachedVectors(
@@ -287,7 +463,7 @@ function createIngestor({
             }
           })
       );
-      const [summary] = await settleAll([summaryP, textP, nativeP]);
+      const [summary, profile] = await settleAll([summaryP, profileP, textP, nativeP]);
       if (nativeFailed.length) {
         const r = await cl.embed.embedDocs(
           nativeFailed.map((c) => ({ title: titleOf(c), text: c.text }))
@@ -316,6 +492,7 @@ function createIngestor({
           meta: c.meta,
           embed: c.embed ?? "text",
           hash: c.hash ?? null,
+          ftsHeader: titleOf(c),
           vec: c.vec,
         })),
         dims
@@ -324,6 +501,8 @@ function createIngestor({
         status: "ready",
         stage: null,
         summary,
+        profile: profile ? JSON.stringify(profile) : null,
+        profile_v: profile ? PROFILE_VERSION : null,
         hash,
         chunk_count: chunks.length,
         tokens,

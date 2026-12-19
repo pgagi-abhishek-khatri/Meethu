@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { CopilotSettings } from "./copilotApi";
 import { onHotkeyKeyDown } from "./copilotFormat";
 import type { CopilotState } from "./copilotState";
@@ -10,7 +10,7 @@ interface Props {
 }
 
 const field =
-  "w-full rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-slate-200 outline-none placeholder:text-slate-500 focus:border-emerald-400/50";
+  "w-full rounded-lg border border-white/10 bg-[#1a1d26] px-2 py-1.5 text-slate-200 outline-none placeholder:text-slate-500 focus:border-emerald-400/50 [color-scheme:dark]";
 
 function Section({
   title,
@@ -129,11 +129,6 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
 
       <Section title="Behaviour">
         <Toggle
-          label="Copilot on"
-          checked={s.enabled}
-          onChange={(enabled) => onSettings({ enabled })}
-        />
-        <Toggle
           label="Open the window when a meeting starts"
           checked={s.autoOpen}
           onChange={(autoOpen) => onSettings({ autoOpen })}
@@ -152,9 +147,15 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
             onChange={(e) => onSettings({ quiet: e.target.value as CopilotSettings["quiet"] })}
             className={field}
           >
-            <option value="quiet">Calm: speaks up only for clear needs</option>
-            <option value="normal">Balanced: a card when something is worth it</option>
-            <option value="chatty">Lively: speaks up often</option>
+            <option value="quiet" className="bg-[#1a1d26] text-slate-200">
+              Calm: speaks up only for clear needs
+            </option>
+            <option value="normal" className="bg-[#1a1d26] text-slate-200">
+              Balanced: a card when something is worth it
+            </option>
+            <option value="chatty" className="bg-[#1a1d26] text-slate-200">
+              Lively: speaks up often
+            </option>
           </select>
         </label>
       </Section>
@@ -162,7 +163,7 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
       <Section title="Window">
         <label className="block">
           <span className="mb-0.5 block text-[12px] text-slate-400">
-            Show / hide hotkey (click, press the keys; Backspace clears)
+            Help hotkey: press for help, twice for cover me (click, press the keys; Backspace clears)
           </span>
           <input
             readOnly
@@ -177,24 +178,6 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
             <span className="text-[11px] text-rose-300">{hotkeyError || s.hotkeyError}</span>
           )}
         </label>
-        <label className="block">
-          <span className="mb-0.5 block text-[12px] text-slate-400">
-            Opacity: {Math.round(s.opacity * 100)}%
-          </span>
-          <input
-            type="range"
-            min={30}
-            max={100}
-            value={Math.round(s.opacity * 100)}
-            onChange={(e) => onSettings({ opacity: Number(e.target.value) / 100 })}
-            className="w-full accent-emerald-400"
-          />
-        </label>
-        <Toggle
-          label="Solid only on hover or when a card arrives"
-          checked={s.fadeWhenIdle}
-          onChange={(fadeWhenIdle) => onSettings({ fadeWhenIdle })}
-        />
       </Section>
 
       <Section
@@ -243,7 +226,7 @@ export default function SettingsView({ settings: s, state, onSettings }: Props) 
             <Text
               label="Answers"
               value={s.mainModel}
-              placeholder="qwen/qwen3.8-27b-20260814:nitro"
+              placeholder="anthropic/claude-haiku-5.5:nitro"
               onSave={(mainModel) => onSettings({ mainModel })}
             />
             <Text

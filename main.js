@@ -29,6 +29,15 @@ const http = require("http");
 const tls = require("tls");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
+// Node's dual-stack connect gives each address 500 ms. Under call load (video, screen share) the first
+// attempt misses that and fetch fails with "fetch failed" in ~500 ms (copilot lost 37% of its decisions).
+// Give each attempt 2 s and try IPv4 first, like sonioxStreaming does.
+{
+  const nodeNet = require("node:net");
+  nodeNet.setDefaultAutoSelectFamilyAttemptTimeout?.(2000);
+  require("node:dns").setDefaultResultOrder?.("ipv4first");
+}
+
 // Extend Node's TLS trust with the OS store so ws and https.get see corporate
 // CAs that Chromium already trusts.
 try {
@@ -49,7 +58,7 @@ const DEFAULT_OAUTH_PROTOCOL_BY_CHANNEL = {
   staging: "openwhispr-staging",
   production: "openwhispr",
 };
-const BASE_WINDOWS_APP_ID = "com.gizmolabs.openwhispr";
+const BASE_WINDOWS_APP_ID = "com.pgagi.meethu";
 const DEFAULT_AUTH_BRIDGE_PORT = 5199;
 
 function isElectronBinaryExec() {
@@ -69,7 +78,13 @@ function inferDefaultChannel() {
 }
 
 function resolveAppChannel() {
-  const rawChannel = (process.env.OPENWHISPR_CHANNEL || process.env.VITE_OPENWHISPR_CHANNEL || "")
+  const rawChannel = (
+    process.env.MEETHU_CHANNEL ||
+    process.env.VITE_MEETHU_CHANNEL ||
+    process.env.OPENWHISPR_CHANNEL ||
+    process.env.VITE_OPENWHISPR_CHANNEL ||
+    ""
+  )
     .trim()
     .toLowerCase();
 
@@ -81,15 +96,20 @@ function resolveAppChannel() {
 }
 
 const APP_CHANNEL = resolveAppChannel();
+process.env.MEETHU_CHANNEL = APP_CHANNEL;
 process.env.OPENWHISPR_CHANNEL = APP_CHANNEL;
 
 function configureChannelUserDataPath() {
-  if (APP_CHANNEL === "production") {
-    return;
+  if (APP_CHANNEL !== "production") {
+    const isolatedPath = path.join(app.getPath("appData"), `Meethu-${APP_CHANNEL}`);
+    app.setPath("userData", isolatedPath);
   }
-
-  const isolatedPath = path.join(app.getPath("appData"), `OpenWhispr-${APP_CHANNEL}`);
-  app.setPath("userData", isolatedPath);
+  try {
+    const { migrateFromOpenWhispr } = require("./src/helpers/postMigrationDetector");
+    migrateFromOpenWhispr({ channel: APP_CHANNEL });
+  } catch {
+    // Non-fatal if migration check fails
+  }
 }
 
 configureChannelUserDataPath();
@@ -132,7 +152,7 @@ if (process.platform === "linux" && process.env.XDG_SESSION_TYPE === "wayland") 
 // Set desktop filename so Wayland compositors can match windows to the .desktop entry.
 // This allows XDG portals (e.g. PipeWire) to persist permissions across sessions.
 if (process.platform === "linux") {
-  app.setDesktopName("open-whispr.desktop");
+  app.setDesktopName("meethu.desktop");
 }
 
 // Group all windows under single taskbar entry on Windows
@@ -266,8 +286,8 @@ if (!gotSingleInstanceLock) {
 const isLiveWindow = (window) => window && !window.isDestroyed();
 
 // Ensure macOS menus use the proper casing for the app name
-if (process.platform === "darwin" && app.getName() !== "OpenWhispr") {
-  app.setName("OpenWhispr");
+if (process.platform === "darwin" && app.getName() !== "Meethu") {
+  app.setName("Meethu");
 }
 
 // Add global error handling for uncaught exceptions
@@ -297,7 +317,6 @@ const TrayManager = require("./src/helpers/tray");
 const dockManager = require("./src/helpers/dockManager");
 const autoStart = require("./src/helpers/autoStart");
 const IPCHandlers = require("./src/helpers/ipcHandlers");
-const CliBridge = require("./src/helpers/cliBridge");
 const UpdateManager = require("./src/updater");
 const GlobeKeyManager = require("./src/helpers/globeKeyManager");
 const DevServerManager = require("./src/helpers/devServerManager");
@@ -366,7 +385,6 @@ let windowsLoopbackAudioManager = null;
 let meetingAecManager = null;
 let semanticSearch = null;
 let ipcHandlers = null;
-let cliBridge = null;
 let globeKeyAlertShown = false;
 let macAccessibilityFeaturesReady = false;
 let startMacAccessibilityFeatures = null;
@@ -1192,12 +1210,6 @@ async function startApp() {
   registerSidecars();
   startAuthBridgeServer();
 
-  cliBridge = new CliBridge(ipcHandlers);
-  cliBridge.start().catch((err) => {
-    debugLogger.error("CLI bridge failed to start", { error: err.message });
-    cliBridge = null;
-  });
-
   await migrateCookieToBearerToken();
 
   applyOpenWhisprOriginHeader(session.defaultSession);
@@ -1379,7 +1391,7 @@ async function startApp() {
       const result = await hotkeyManager.registerSlot(
         "copilot",
         hotkey,
-        () => copilotHotkeyCallback() && ipcHandlers.copilot.toggleWindow(),
+        () => copilotHotkeyCallback() && ipcHandlers.copilot.pressHelp(),
         { atomic: true }
       );
       windowManager.reconcileNativeKeyListeners();
@@ -2149,6 +2161,12 @@ if (gotSingleInstanceLock) {
       return;
     }
     event.preventDefault();
+    // A meeting still running when the app quits is ended properly: summary, saved memory, recap.
+    try {
+      ipcHandlers?.copilot?.endSession?.();
+    } catch (error) {
+      debugLogger?.warn("Copilot endSession on quit failed", { error: error.message }, "copilot");
+    }
     performSyncTeardown();
     Promise.allSettled([
       sidecarRegistry.shutdownAll(),
@@ -2169,10 +2187,6 @@ function performSyncTeardown() {
   if (authBridgeServer) {
     authBridgeServer.close();
     authBridgeServer = null;
-  }
-  if (cliBridge) {
-    cliBridge.stop().catch(() => {});
-    cliBridge = null;
   }
   if (hotkeyManager) {
     hotkeyManager.unregisterAll();

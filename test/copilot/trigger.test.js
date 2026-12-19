@@ -39,7 +39,7 @@ test("filler and short utterances are skipped but counted", async () => {
   scheduler.noteFinal(sys("see you"));
   await clock.advance(5000);
   assert.equal(runs.length, 0);
-  assert.deepEqual(scheduler.stats.skipped, { filler: 1, too_short: 2 });
+  assert.deepEqual(scheduler.stats.skipped, { filler: 1, too_short: 1, holding: 1 }); // "okay right" is an acknowledgement
 });
 
 test("the user's own speech is judged like anyone else's", async () => {
@@ -124,7 +124,7 @@ test("an unfinished sentence is rechecked with the waited time, then the budget 
     n < 3 ? { kind: "recheck", recheckAfterMs: 800 } : { kind: "wait" }
   );
   scheduler.noteFinal(sys("So what we really need to decide today is whether we"));
-  await clock.advance(DEFAULT_TRIGGER_CONFIG.debounceMs);
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.unfinishedTurnGapMs); // it trails off: the pause wait is longer
   await clock.advance(800);
   await clock.advance(800);
   assert.equal(runs.length, 3);
@@ -159,17 +159,24 @@ test("a deferral keeps the text pending and retries without spending a call or l
   assert.equal(scheduler.stats.deferrals, 1);
 });
 
-test("a speaker still talking (partials) is let finish before D1 is asked", async () => {
+test("listening and thinking run in parallel: a finished line is judged while the speaker goes on", async () => {
   const { clock, runs, scheduler } = make();
   scheduler.noteFinal(sys(LONG));
-  // the same voice keeps going: every partial pushes the call back
-  for (let i = 0; i < 6; i++) {
-    await clock.advance(1000);
+  // the same voice keeps going (partials ~3 a second): the finished line is not held for them to stop
+  for (let i = 0; i < 4; i++) {
+    await clock.advance(300);
     scheduler.notePartial("system");
   }
+  assert.equal(runs.length, 1);
+  assert.equal(scheduler.stats.turnWaits, 0);
+});
+
+test("a line that trails off still waits briefly for the speaker to go on", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("so the changes I expected from the"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.debounceMs + 100);
   assert.equal(runs.length, 0);
-  assert.ok(scheduler.stats.turnWaits > 0);
-  await clock.advance(DEFAULT_TRIGGER_CONFIG.turnGapMs + 100);
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.unfinishedTurnGapMs);
   assert.equal(runs.length, 1);
 });
 
@@ -191,4 +198,54 @@ test("a long monologue is still looked at after maxTurnWaitMs", async () => {
     scheduler.notePartial("system");
   }
   assert.ok(runs.length >= 1);
+});
+
+test("a question is judged within questionTurnGapMs when the speaker stops", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("What is the price for the premium plan?"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.questionDebounceMs + 50);
+  assert.equal(runs.length, 1);
+  assert.ok(DEFAULT_TRIGGER_CONFIG.questionTurnGapMs <= 200, "a question is asked within 200 ms");
+});
+
+test("a monologue with partials every 300 ms is still judged by maxTurnWaitMs", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys(LONG));
+  let firedAt = null;
+  for (let t = 0; t < 12000 && firedAt == null; t += 300) {
+    await clock.advance(300);
+    scheduler.notePartial("system");
+    if (runs.length) firedAt = t + 300;
+  }
+  assert.ok(firedAt != null, "judged during the monologue");
+  assert.ok(firedAt <= DEFAULT_TRIGGER_CONFIG.maxTurnWaitMs + 300, `fired at ${firedAt} ms`);
+});
+
+test("a line that trails off waits for the speaker to go on; the continuation is judged with it", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("We have made some changes I expected from the."));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.debounceMs + 100);
+  assert.equal(runs.length, 0, "a normal pause wait is not enough after a trailing line");
+  scheduler.noteFinal(sys("email that we shared, are those done?"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.questionDebounceMs);
+  assert.equal(runs.length, 1, "the finished thought is judged once, at once");
+});
+
+test("a trailing line with nothing after it is still judged once the longer pause ends", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(sys("The recent policy changes that we made in the"));
+  await clock.advance(DEFAULT_TRIGGER_CONFIG.unfinishedTurnGapMs - 1);
+  assert.equal(runs.length, 0);
+  await clock.advance(1);
+  assert.equal(runs.length, 1);
+});
+
+test("stalling and acknowledging replies never ask D1", async () => {
+  const { clock, runs, scheduler } = make();
+  scheduler.noteFinal(mic("Okay, let me check that for you."));
+  scheduler.noteFinal(mic("Give me a second."));
+  scheduler.noteFinal(mic("Yeah, that makes sense, sounds good."));
+  await clock.advance(5000);
+  assert.equal(runs.length, 0);
+  assert.equal(scheduler.stats.skipped.holding, 3);
 });

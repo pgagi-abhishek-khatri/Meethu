@@ -67,10 +67,15 @@ const registerListener = (channel, handlerFactory) => {
 const copilotCall = (channel, ...args) => ipcRenderer.invoke(`copilot:${channel}`, ...args);
 contextBridge.exposeInMainWorld("copilot", {
   ask: (q) => copilotCall("ask", q),
+  transcribeAudio: (audioData, mimeType) => copilotCall("transcribe-audio", audioData, mimeType),
   rerun: (id) => copilotCall("rerun", id),
+  getIntelligence: () => copilotCall("intelligence-get"),
+  queryIntelligence: (q) => copilotCall("query-intelligence", q),
   cancel: (id) => copilotCall("cancel", id),
   getSettings: () => copilotCall("settings-get"),
   updateSettings: (patch) => copilotCall("settings-update", patch),
+  // { model, apiKey, baseUrl } of the high-effort model, or null when no OpenRouter key is set.
+  deepModelAccess: () => copilotCall("deep-model-access"),
   projects: {
     list: () => copilotCall("projects-list"),
     create: (name) => copilotCall("project-create", name),
@@ -89,19 +94,60 @@ contextBridge.exposeInMainWorld("copilot", {
         Array.from(files, (f) => webUtils.getPathForFile(f)).filter(Boolean)
       ),
     removeFile: (id) => copilotCall("project-remove-file", id),
+    downloadFile: (id) => copilotCall("project-download-file", id),
+    previewFile: (id) => copilotCall("project-preview-file", id),
     reindex: (id) => copilotCall("project-reindex", id), // index a file again (after a failure or a change)
   },
   sessionProject: {
     get: () => copilotCall("session-project-get"),
     set: (id, remember) => copilotCall("session-project", id, remember),
   },
+  screenShare: {
+    status: () => copilotCall("screen-share-status"),
+    setup: () => copilotCall("screen-share-setup"),
+    forget: () => copilotCall("screen-share-forget"),
+  },
   sessions: {
     list: () => copilotCall("sessions-list"),
     count: () => copilotCall("sessions-count"),
     get: (id) => copilotCall("sessions-get", id),
+    byNote: (noteId) => copilotCall("sessions-by-note", noteId),
     remove: (id) => copilotCall("sessions-remove", id),
   },
+  code: {
+    listRepos: (projectId) => copilotCall("code-repos-list", projectId),
+    pickRepo: (projectId) => copilotCall("code-repo-pick", projectId),
+    refreshRepo: (repoDir, projectId) => copilotCall("code-repo-refresh", repoDir, projectId),
+    removeRepo: (id, projectId) => copilotCall("code-repo-remove", id, projectId),
+    analyze: (repoDir, query, topK) => copilotCall("code-analyze", repoDir, query, topK),
+    branches: (repoDir) => copilotCall("code-branches", repoDir),
+    diff: (repoDir, base, head) => copilotCall("code-diff", repoDir, base, head),
+    modules: (repoDir) => copilotCall("code-modules", repoDir),
+    getContextFile: (repoDir) => copilotCall("code-context", repoDir),
+    downloadContextFile: (repoDir) => copilotCall("code-context-download", repoDir),
+    getSummaryBundle: (repoDir) => copilotCall("code-summary-bundle", repoDir),
+    exportSummaryBundle: (repoDir) => copilotCall("code-summary-export", repoDir),
+    readSlices: (repoDir, sliceRequests) => copilotCall("code-read-slices", repoDir, sliceRequests),
+  },
   openWindow: () => copilotCall("window", "open"),
+  closeWindow: () => copilotCall("window", "hide"),
+  isWindowOpen: () => copilotCall("window-is-open"),
+  onWindowState: (callback) => {
+    const listener = (_event, open) => callback(!!open);
+    ipcRenderer.on("copilot:window-state", listener);
+    return () => ipcRenderer.removeListener("copilot:window-state", listener);
+  },
+  onSettingsUpdated: (callback) => {
+    const listener = (_event, settings) => callback(settings);
+    ipcRenderer.on("copilot:settings-updated", listener);
+    return () => ipcRenderer.removeListener("copilot:settings-updated", listener);
+  },
+  openReference: (ref) => copilotCall("open-reference", ref),
+  onOpenReference: (callback) => {
+    const listener = (_event, ref) => callback(ref);
+    ipcRenderer.on("copilot:open-reference", listener);
+    return () => ipcRenderer.removeListener("copilot:open-reference", listener);
+  },
 });
 
 contextBridge.exposeInMainWorld("electronAPI", {
@@ -335,8 +381,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   noteFilesRebuild: () => ipcRenderer.invoke("note-files-rebuild"),
   noteFilesGetDefaultPath: () => ipcRenderer.invoke("note-files-get-default-path"),
   noteFilesPickFolder: () => ipcRenderer.invoke("note-files-pick-folder"),
-  granolaImportPickAndPreview: () => ipcRenderer.invoke("granola-import-pick-and-preview"),
-  granolaImportRun: () => ipcRenderer.invoke("granola-import-run"),
   showNoteFile: (noteId) => ipcRenderer.invoke("show-note-file", noteId),
   showFolderInExplorer: (folderName) => ipcRenderer.invoke("show-folder-in-explorer", folderName),
 
@@ -457,9 +501,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   promptAccessibilityPermission: () => ipcRenderer.invoke("prompt-accessibility-permission"),
   readClipboard: () => ipcRenderer.invoke("read-clipboard"),
   writeClipboard: (text) => ipcRenderer.invoke("write-clipboard", text),
-  copyLeaderboardImage: (dataUrl) => ipcRenderer.invoke("leaderboard-copy-image", dataUrl),
-  saveLeaderboardImage: (dataUrl, suggestedName) =>
-    ipcRenderer.invoke("leaderboard-save-image", dataUrl, suggestedName),
   checkPasteTools: () => ipcRenderer.invoke("check-paste-tools"),
 
   // Voice drafts (chat input recordings)
@@ -870,11 +911,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     (callback) => (_event, data) => callback(data)
   ),
 
-  // Referral stats
-  getReferralStats: () => ipcRenderer.invoke("get-referral-stats"),
-  sendReferralInvite: (email) => ipcRenderer.invoke("send-referral-invite", email),
-  getReferralInvites: () => ipcRenderer.invoke("get-referral-invites"),
-
   // Assembly AI Streaming
   assemblyAiStreamingWarmup: (options) =>
     ipcRenderer.invoke("assemblyai-streaming-warmup", options),
@@ -1002,6 +1038,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   meetingTranscriptionCancel: () => ipcRenderer.invoke("meeting-transcription-cancel"),
   onMeetingTranscriptionSegment: registerListener(
     "meeting-transcription-segment",
+    (callback) => (_event, data) => callback(data)
+  ),
+  // Dev phase: the copilot's live "record suggestion" (shown in the live note).
+  getCopilotSuggestions: (noteId) => ipcRenderer.invoke("get-copilot-suggestions-for-note", noteId),
+  onCopilotSuggestion: registerListener(
+    "copilot-suggestion",
     (callback) => (_event, data) => callback(data)
   ),
   onMeetingSpeakerIdentified: registerListener(

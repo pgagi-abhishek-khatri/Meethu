@@ -1863,24 +1863,6 @@ declare global {
       noteFilesRebuild?: () => Promise<{ success: boolean; error?: string }>;
       noteFilesGetDefaultPath?: () => Promise<string>;
       noteFilesPickFolder?: () => Promise<{ canceled: boolean; path?: string }>;
-      granolaImportPickAndPreview?: () => Promise<{
-        canceled: boolean;
-        success?: boolean;
-        error?: string;
-        fileName?: string;
-        total?: number;
-        newCount?: number;
-        duplicateCount?: number;
-        sampleTitles?: string[];
-        rowIssueCount?: number;
-      }>;
-      granolaImportRun?: () => Promise<{
-        success: boolean;
-        error?: string;
-        imported?: number;
-        skipped?: number;
-        errors?: Array<{ clientNoteId: string; error: string }>;
-      }>;
       showNoteFile?: (noteId: number) => Promise<{ success: boolean }>;
       showFolderInExplorer?: (folderName: string) => Promise<{ success: boolean }>;
 
@@ -2001,11 +1983,6 @@ declare global {
       promptAccessibilityPermission: () => Promise<boolean>;
       readClipboard: () => Promise<string>;
       writeClipboard: (text: string) => Promise<{ success: boolean; xwaylandOnly?: boolean }>;
-      copyLeaderboardImage: (dataUrl: string) => Promise<{ success: boolean; error?: string }>;
-      saveLeaderboardImage: (
-        dataUrl: string,
-        suggestedName: string
-      ) => Promise<{ success: boolean; canceled?: boolean; error?: string }>;
       checkPasteTools: () => Promise<PasteToolsResult>;
 
       // Audio
@@ -2905,46 +2882,6 @@ declare global {
         callback: (data: { audioDuration?: number; text?: string }) => void
       ) => () => void;
 
-      // Referral stats
-      getReferralStats?: () => Promise<{
-        referralCode: string;
-        referralLink: string;
-        totalReferrals: number;
-        completedReferrals: number;
-        pendingReferrals: number;
-        totalMonthsEarned: number;
-        referrals: Array<{
-          id: string;
-          email: string;
-          name: string;
-          status: "pending" | "completed" | "rewarded";
-          created_at: string;
-          first_payment_at: string | null;
-          words_used: number;
-        }>;
-      }>;
-
-      sendReferralInvite?: (email: string) => Promise<{
-        success: boolean;
-        invite: {
-          id: string;
-          recipientEmail: string;
-          status: "sent" | "failed" | "opened" | "converted";
-          sentAt: string;
-        };
-      }>;
-
-      getReferralInvites?: () => Promise<{
-        invites: Array<{
-          id: string;
-          recipientEmail: string;
-          status: "sent" | "failed" | "opened" | "converted";
-          sentAt: string;
-          openedAt?: string;
-          convertedAt?: string;
-        }>;
-      }>;
-
       // Agent Mode
       updateVoiceAgentHotkey?: (hotkey: string) => Promise<{ success: boolean; message?: string }>;
       getVoiceAgentKey?: () => Promise<string>;
@@ -3344,6 +3281,15 @@ declare global {
           timestamp?: number;
         }) => void
       ) => () => void;
+      getCopilotSuggestions?: (noteId: number) => Promise<Array<{ id: number; at: number; text: string }>>;
+      onCopilotSuggestion?: (
+        callback: (data: {
+          id: number;
+          at: number;
+          state: "recording" | "saving" | "saved";
+          text: string;
+        }) => void
+      ) => () => void;
       onMeetingSpeakerIdentified?: (
         callback: (data: {
           speakerId: string;
@@ -3536,6 +3482,7 @@ declare global {
         notifyMeetingDetection: boolean;
         notifyCalendarReminders: boolean;
         meetingProcessDetection: boolean;
+        autoStartOnDetection?: boolean;
       }) => Promise<{ success: boolean }>;
       setSpeakerDiarizationEnabled?: (
         enabled: boolean

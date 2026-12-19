@@ -8,7 +8,6 @@ import { BIDI_VALUE_TOKEN, BidiInterpolatedText } from "./ui/BidiInterpolatedTex
 import { Download, RefreshCw, Loader2, AlertTriangle, Zap } from "./icons";
 import UpgradePrompt from "./UpgradePrompt";
 import PostMigrationOnboarding from "./PostMigrationOnboarding";
-import { RequiredModelsBanner } from "./RequiredModelsBanner";
 import { ConfirmDialog, AlertDialog } from "./ui/dialog";
 import { useDialogs } from "../hooks/useDialogs";
 import { useSignOut } from "../hooks/useSignOut";
@@ -52,19 +51,15 @@ import {
 import ControlPanelSidebar from "./ControlPanelSidebar";
 import ControlPanelTopBar from "./ControlPanelTopBar";
 import { useControlPanelNavItems, type ControlPanelView } from "./controlPanelNav";
-import {
-  DEFAULT_INTEGRATIONS_SECTION,
-  type IntegrationsSection,
-} from "./integrations/integrationsSections";
 import { navigateMeetingNotification } from "./meetingNotificationNavigation";
 import MeetingRecordingMount from "./MeetingRecordingMount";
 import MeetingRecordingPill from "./notes/MeetingRecordingPill";
-import NewNoteMenu from "./notes/NewNoteMenu";
+import HomeView from "./copilot/HomeView";
+import { Video } from "./icons";
 import ProfileMenu from "./ProfileMenu";
 
 import { getCachedPlatform } from "../utils/platform";
 import { isAccessibilitySkipped } from "../utils/permissions";
-import { useGpuBannerAvailability } from "../hooks/useGpuBannerAvailability";
 import { startRecordingForNote, useCreateNote } from "../hooks/useCreateNote";
 import { useSignInCloudNudge } from "../hooks/useSignInCloudNudge";
 import {
@@ -83,7 +78,7 @@ import {
 } from "../helpers/translationChain";
 import { applyChineseScript, resolveChineseScriptTarget } from "../utils/chineseScript";
 import { getAgentName } from "../utils/agentName";
-import HistoryView from "./HistoryView";
+import type { FileReferenceTarget } from "./copilot/copilotApi";
 import BackgroundActionToastListener from "./notes/BackgroundActionToastListener";
 import AssistantNoteUndoListener from "./notes/AssistantNoteUndoListener";
 import { providerErrorToastProps } from "../utils/describeProviderError";
@@ -99,18 +94,16 @@ import {
 
 const platform = getCachedPlatform();
 
-const SIDEBAR_WIDTH_PX = 192;
+const SIDEBAR_WIDTH_PX = 208;
 
 const SettingsModal = React.lazy(() => import("./SettingsModal"));
-const ReferralModal = React.lazy(() => import("./ReferralModal"));
 const PersonalNotesView = React.lazy(() => import("./notes/PersonalNotesView"));
-const InsightsView = React.lazy(() => import("./InsightsView"));
-const DictionaryView = React.lazy(() => import("./DictionaryView"));
-const CopilotPage = React.lazy(() => import("./copilot/CopilotPage"));
-const UploadAudioView = React.lazy(() => import("./notes/UploadAudioView"));
+// const DictionaryView = React.lazy(() => import("./DictionaryView"));
+const CopilotProjectsView = React.lazy(() =>
+  import("./copilot/CopilotSettingsSections").then((m) => ({ default: m.CopilotProjectsView }))
+);
 const IntegrationsView = React.lazy(() => import("./IntegrationsView"));
-const ChatView = React.lazy(() => import("./chat/ChatView"));
-const CommandSearch = React.lazy(() => import("./CommandSearch"));
+// const ChatView = React.lazy(() => import("./chat/ChatView"));
 
 interface ControlPanelProps {
   /** Open the settings modal at this section on mount (e.g. after onboarding). */
@@ -136,19 +129,23 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
   const [aiCTADismissed, setAiCTADismissed] = useState(
     () => localStorage.getItem("aiCTADismissed") === "true"
   );
-  const [showReferrals, setShowReferrals] = useState(false);
   const [invitationToken, setInvitationToken] = useState<string | null>(null);
   const [invitationNotesEntry, setInvitationNotesEntry] = useState<{
     workspaceId: string;
     teamIds: string[];
     spaceIds: string[];
   } | null>(null);
-  const [showSearch, setShowSearch] = useState(false);
   const showDiscarded = useShowDiscarded();
   const [activeView, setActiveView] = useState<ControlPanelView>("home");
-  const [integrationsSection, setIntegrationsSection] = useState<IntegrationsSection>(
-    DEFAULT_INTEGRATIONS_SECTION
-  );
+  const [pendingCopilotRef, setPendingCopilotRef] = useState<FileReferenceTarget | null>(null);
+
+  useEffect(() => {
+    const off = window.copilot?.onOpenReference?.((ref) => {
+      setPendingCopilotRef(ref);
+      setActiveView("projects");
+    });
+    return () => off?.();
+  }, []);
   const navItems = useControlPanelNavItems();
   const {
     collapsed: sidebarCollapsed,
@@ -163,6 +160,8 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
   const activeNoteId = useActiveNoteId();
   const isSidePanelLayout =
     isMeetingMode || (isNarrowWindow && activeView === "personal-notes" && activeNoteId != null);
+  const isRecordingNow = useMeetingRecordingStore((s) => s.isRecording);
+  const isStartingNow = useMeetingRecordingStore((s) => s.isStarting);
   const recordingNoteId = useMeetingRecordingStore((s) => s.recordingNoteId);
   const recordingFolderId = useMeetingRecordingStore((s) => s.recordingFolderId);
   const [meetingRecordingRequest, setMeetingRecordingRequest] = useState<{
@@ -170,9 +169,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
     folderId: number | null;
     event: any;
   } | null>(null);
-  const [gpuBannerDismissed, setGpuBannerDismissed] = useState(
-    () => localStorage.getItem("gpuBannerDismissedUnified") === "true"
-  );
   const updateReadyToastShown = useRef(false);
   const { hotkey } = useHotkey();
   const { toast } = useToast();
@@ -184,13 +180,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
     dismiss: dismissJoinable,
     markRequested,
   } = useJoinableWorkspaces(user?.id ?? null, isSignedIn && !invitationToken);
-  const usage = useUsage();
-  const upsell = decideUpsell({
-    authLoaded,
-    isSignedIn,
-    hasPaidAccess: usage?.hasPaidAccess ?? null,
-    isPastDue: usage?.isPastDue ?? false,
-  });
 
   const {
     status: updateStatus,
@@ -201,18 +190,11 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
     installUpdate,
   } = useUpdater();
 
-  const openTranscriptionSettings = useCallback(() => {
-    setSettingsSection("transcription");
-    setShowSettings(true);
-  }, []);
-  useSignInCloudNudge(isSignedIn, openTranscriptionSettings);
-
   const agentAllowedByPolicy = usePolicyStore(isAgentAllowed);
   const { createNote } = useCreateNote();
-  // The note is created before the view switches so Notes mounts with it already open.
+  // Starting a meeting keeps the user where they are: the copilot window opens and shows it.
   const handleNewNote = useCallback(async () => {
     await createNote();
-    setActiveView("personal-notes");
   }, [createNote]);
   const policyActionsAllowed = usePolicyStore((state) => isPolicyActionAllowed(state));
   useEffect(() => {
@@ -222,30 +204,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
   }, [activeView, agentAllowedByPolicy, policyActionsAllowed]);
   const updateRequiredByOrg = usePolicyStore(isUpdateRequiredByOrg);
   const policyMinAppVersion = usePolicyStore((s) => s.policy?.minAppVersion ?? null);
-
-  // Policy-effective, because the settings pane the GPU banner links to renders
-  // the clamped mode — see eligibleGpuOffers.
-  const policySnapshot = usePolicySnapshot();
-  const gpuBannerSettings = useSettingsStore(
-    useShallow((settings) => {
-      const effective = selectPolicyEffectiveSettings(settings, policySnapshot);
-      return {
-        useLocalWhisper: effective.useLocalWhisper,
-        localTranscriptionProvider: effective.localTranscriptionProvider,
-        useCleanupModel: effective.useCleanupModel,
-        cleanupMode: effective.cleanupMode,
-        useDictationAgent: effective.useDictationAgent,
-        dictationAgentMode: effective.dictationAgentMode,
-      };
-    })
-  );
-  const gpuAccelAvailable = useGpuBannerAvailability({
-    settings: gpuBannerSettings,
-    agentAllowedByPolicy,
-    dismissed: gpuBannerDismissed,
-    settingsOpen: showSettings,
-    platform,
-  });
 
   const {
     confirmDialog,
@@ -301,10 +259,7 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const mod = platform === "darwin" ? e.metaKey : e.ctrlKey;
-      if (mod && e.key === "k") {
-        e.preventDefault();
-        setShowSearch(true);
-      } else if (mod && e.key === ",") {
+      if (mod && e.key === ",") {
         e.preventDefault();
         setShowSettings(true);
       }
@@ -349,18 +304,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
       dispose?.();
     };
   }, [toast, t]);
-
-  useEffect(() => {
-    if (!usage?.isPastDue) return;
-    if (sessionStorage.getItem("pastDueNotified")) return;
-    sessionStorage.setItem("pastDueNotified", "true");
-    toast({
-      title: t("controlPanel.billing.pastDueTitle"),
-      description: t("controlPanel.billing.pastDueDescription"),
-      variant: "destructive",
-      duration: 8000,
-    });
-  }, [usage?.isPastDue, toast, t]);
 
   useEffect(() => {
     const unsubscribe = window.electronAPI?.onWorkspaceInvitationToken?.((token) => {
@@ -976,12 +919,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
         </Suspense>
       )}
 
-      {showReferrals && (
-        <Suspense fallback={null}>
-          <ReferralModal open={showReferrals} onOpenChange={setShowReferrals} />
-        </Suspense>
-      )}
-
       <AcceptInvitationModal
         token={invitationToken}
         onClose={() => setInvitationToken(null)}
@@ -998,28 +935,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
         onRequested={markRequested}
         onJoined={() => setActiveView("personal-notes")}
       />
-
-      {/* Always mounted so the palette chunk is warm and Radix can play its exit animation. */}
-      <Suspense fallback={null}>
-        <CommandSearch
-          open={showSearch}
-          onOpenChange={setShowSearch}
-          transcriptions={history}
-          onNoteSelect={(id, folderId, spaceId) => {
-            if (folderId != null) setActiveFolderId(folderId);
-            else if (spaceId != null) navigateToContainer(spaceId, null);
-            setActiveNoteId(id);
-            setActiveView("personal-notes");
-          }}
-          onContainerSelect={(spaceId, folderId) => {
-            navigateToContainer(spaceId, folderId);
-            setActiveView("personal-notes");
-          }}
-          onTranscriptSelect={() => {
-            setActiveView("home");
-          }}
-        />
-      </Suspense>
 
       <div className="flex flex-1 overflow-hidden relative">
         <div
@@ -1046,14 +961,6 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
               setSettingsSection(undefined);
               setShowSettings(true);
             }}
-            onOpenReferrals={() => setShowReferrals(true)}
-            onUpgrade={() => {
-              setSettingsSection("plansBilling");
-              setShowSettings(true);
-            }}
-            isOverLimit={usage?.isOverLimit ?? false}
-            isSignedIn={isSignedIn}
-            upsell={upsell}
             updateAction={
               !updateStatus.isDevelopment &&
               (updateStatus.updateAvailable ||
@@ -1081,21 +988,25 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
               onToggleSidebar={toggleSidebar}
               onToggleMouseEnter={sidebarCollapsed ? showSidebarPeek : undefined}
               onToggleMouseLeave={sidebarCollapsed ? leaveSidebarToggle : undefined}
-              onOpenSearch={() => setShowSearch(true)}
               isSidePanelLayout={isSidePanelLayout}
               onExitSidePanel={handleExitSidePanel}
               actions={
                 <div className="flex items-center gap-2">
-                  <NewNoteMenu
-                    onNewNote={handleNewNote}
-                    onNewChat={agentAllowedByPolicy ? () => setActiveView("chat") : undefined}
-                  />
+                  <Button
+                    size="sm"
+                    onClick={() => handleNewNote()}
+                    loading={isStartingNow}
+                    disabled={isRecordingNow}
+                    className="h-8 gap-1.5 px-3 text-xs font-medium"
+                  >
+                    <Video size={14} />
+                    {isRecordingNow ? "Recording" : isStartingNow ? "Starting…" : "Start meeting"}
+                  </Button>
                   <ProfileMenu
                     onOpenSettings={(section) => {
                       setSettingsSection(section);
                       setShowSettings(true);
                     }}
-                    onOpenReferrals={() => setShowReferrals(true)}
                     onSignOut={requestSignOut}
                   />
                 </div>
@@ -1126,115 +1037,16 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
                   </div>
                 </div>
               )}
-              <RequiredModelsBanner />
-              {usage?.isPastDue && activeView === "home" && (
-                <div className={cn(PAGE_CONTENT_WIDTH_CLASS, "px-6 mb-3")}>
-                  <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 p-3">
-                    <div className="flex items-start gap-3">
-                      <div className="shrink-0 w-8 h-8 rounded-md bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center">
-                        <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-amber-900 dark:text-amber-200 mb-0.5">
-                          {t("controlPanel.billing.pastDueTitle")}
-                        </p>
-                        <p className="text-xs text-amber-700 dark:text-amber-300/80 mb-2">
-                          {t("controlPanel.billing.bannerDescription", {
-                            limit: usage.limit.toLocaleString(),
-                          })}
-                        </p>
-                        <Button
-                          variant="default"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => {
-                            setSettingsSection("account");
-                            setShowSettings(true);
-                          }}
-                        >
-                          {t("controlPanel.billing.updatePayment")}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {(gpuAccelAvailable.transcription || gpuAccelAvailable.intelligence) &&
-                activeView === "home" &&
-                !gpuBannerDismissed && (
-                  <div className={cn(PAGE_CONTENT_WIDTH_CLASS, "px-6 mb-3")}>
-                    <div className="rounded-lg border border-primary/20 dark:border-primary/15 bg-primary/5 p-3">
-                      <div className="flex items-start gap-3">
-                        <div className="shrink-0 w-8 h-8 rounded-md bg-primary/10 dark:bg-primary/15 flex items-center justify-center">
-                          <Zap size={16} className="text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-foreground mb-0.5">
-                            {t("controlPanel.gpu.bannerTitle")}
-                          </p>
-                          <p className="text-xs text-muted-foreground mb-2">
-                            {t("controlPanel.gpu.bannerDescription")}
-                          </p>
-                          <div className="flex items-center gap-3">
-                            <Button
-                              variant="default"
-                              size="sm"
-                              className="h-7 text-xs"
-                              onClick={() => {
-                                setSettingsSection(
-                                  gpuAccelAvailable.transcription
-                                    ? "transcription"
-                                    : gpuAccelAvailable.intelligence === "dictationAgent"
-                                      ? "dictationAgent"
-                                      : "intelligence"
-                                );
-                                setShowSettings(true);
-                              }}
-                            >
-                              {t("controlPanel.gpu.enableButton")}
-                            </Button>
-                            <button
-                              onClick={() => {
-                                setGpuBannerDismissed(true);
-                                localStorage.setItem("gpuBannerDismissedUnified", "true");
-                              }}
-                              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                              {t("controlPanel.gpu.dismissButton")}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
               {activeView === "home" && (
-                <HistoryView
-                  history={history}
-                  isLoading={isLoading}
-                  hotkey={hotkey}
-                  aiCTADismissed={aiCTADismissed}
-                  setAiCTADismissed={setAiCTADismissed}
-                  useCleanupModel={useCleanupModel}
-                  copyToClipboard={copyToClipboard}
-                  deleteTranscription={deleteTranscription}
-                  clearAllTranscriptions={clearAllTranscriptions}
-                  onShowAudioInFolder={showAudioInFolder}
-                  onRetryTranscription={retryTranscription}
-                  showDiscarded={showDiscarded}
-                  onToggleDiscarded={toggleShowDiscarded}
-                  userName={user?.name}
+                <HomeView
                   onOpenSettings={(section) => {
                     setSettingsSection(section);
                     setShowSettings(true);
                   }}
-                  onOpenIntegrations={() => {
-                    setIntegrationsSection("calendars");
-                    setActiveView("integrations");
-                  }}
+                  onNavigate={setActiveView}
                 />
               )}
-              {activeView === "insights" && (
+              {/* {activeView === "insights" && (
                 <Suspense fallback={null}>
                   <InsightsView
                     onSignIn={() => {
@@ -1248,7 +1060,7 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
                 <Suspense fallback={null}>
                   <ChatView />
                 </Suspense>
-              )}
+              )} */}
               {activeView === "personal-notes" && (
                 <Suspense fallback={null}>
                   <PersonalNotesView
@@ -1263,42 +1075,22 @@ export default function ControlPanel({ initialSettingsSection }: ControlPanelPro
                   />
                 </Suspense>
               )}
-              {activeView === "dictionary" && (
+              {/* {activeView === "dictionary" && (
                 <Suspense fallback={null}>
                   <DictionaryView />
                 </Suspense>
-              )}
-              {activeView === "copilot" && (
+              )} */}
+              {activeView === "projects" && (
                 <Suspense fallback={null}>
-                  <CopilotPage />
-                </Suspense>
-              )}
-              {activeView === "upload" && policyActionsAllowed && (
-                <Suspense fallback={null}>
-                  <UploadAudioView
-                    onNoteCreated={(noteId, folderId) => {
-                      setActiveNoteId(noteId);
-                      if (folderId) setActiveFolderId(folderId);
-                      setActiveView("personal-notes");
-                    }}
-                    onOpenSettings={(section) => {
-                      setSettingsSection(section);
-                      setShowSettings(true);
-                    }}
+                  <CopilotProjectsView
+                    pendingRef={pendingCopilotRef}
+                    onClearPendingRef={() => setPendingCopilotRef(null)}
                   />
                 </Suspense>
               )}
               {activeView === "integrations" && (
                 <Suspense fallback={null}>
-                  <IntegrationsView
-                    isPaid={usage?.hasPaidAccessOptimistic ?? false}
-                    onUpgrade={() => {
-                      setSettingsSection("plansBilling");
-                      setShowSettings(true);
-                    }}
-                    section={integrationsSection}
-                    onSectionChange={setIntegrationsSection}
-                  />
+                  <IntegrationsView />
                 </Suspense>
               )}
             </div>

@@ -20,7 +20,6 @@ import { syncPendingAnalytics } from "./AnalyticsService.js";
 import { DictionaryService, type CloudDictionaryEntry } from "./DictionaryService.js";
 import { SnippetService, type CloudSnippetEntry } from "./SnippetService.js";
 import { CloudApiError, isAuthContextError } from "./cloudApi.js";
-import { LeaderboardService } from "./LeaderboardService";
 import {
   assertAuthGenerationCurrent,
   getAuthRequestContextSnapshot,
@@ -35,7 +34,6 @@ import {
 } from "../lib/teamSpacesCapability";
 import { readIsSubscribed, subscribeIsSubscribed } from "../lib/subscriptionFlag";
 import { readNoteConflictIds } from "../lib/noteConflictRegistry";
-import { pendingLeaderboardLeaveDeservesPriority } from "../lib/pendingLeaderboardLeave";
 import {
   cloudBackupResumed,
   effectiveLocalHistoryEnabled,
@@ -594,16 +592,7 @@ export class SyncService {
       reason === "start" &&
       this.canSyncTeamSpaces() &&
       localStorage.getItem("teamSpacesCapability.probedAt") == null;
-    // A leaderboard opt-out is a user-requested account mutation, not ambient
-    // sync work. Retry it on the next trigger even when an otherwise idle
-    // collaboration-only pass has backed off. That priority is spent after a
-    // few undelivered attempts: an opt-out that can never land keeps being
-    // retried, but stops disabling the throttle, the in-flight guard and the
-    // ambient backoff for the life of the install.
-    const sessionUserId = getAuthRequestContextSnapshot().sessionUserId;
-    const pendingLeaderboardLeave =
-      sessionUserId != null && pendingLeaderboardLeaveDeservesPriority(sessionUserId);
-    const bypassThrottle = waitForLock || firstTeamSpacesProbe || pendingLeaderboardLeave;
+    const bypassThrottle = waitForLock || firstTeamSpacesProbe;
     if (
       !bypassThrottle &&
       (this.syncing || Date.now() - this.lastCompletedSyncAt() < AUTO_SYNC_THROTTLE_MS)
@@ -2373,21 +2362,6 @@ export class SyncService {
     const accountId = getAuthRequestContextSnapshot().sessionUserId;
     const authGeneration = getValidatedAuthGeneration();
     if (!accountId || authGeneration == null) return false;
-    const participationContext = { userId: accountId, authGeneration };
-    // A leaderboard opt-out outlives the window that made it, so every pass
-    // retries the one this account is still waiting for. It only ever leaves,
-    // and nothing below depends on whether it has landed, so it runs beside
-    // the pass rather than ahead of it: this method executes under
-    // SYNC_ALL_LOCK and cloud requests carry no timeout, so awaiting it here
-    // let one hung PATCH hold every window's sync behind the lock.
-    void LeaderboardService.flushPendingLeave(participationContext).catch((error: unknown) => {
-      // The account changing mid-queue is expected; the gate below sees it too.
-      if (!isAuthContextError(error)) {
-        console.error("Retrying the leaderboard leave failed:", error);
-      }
-    });
-    // Participation controls roster visibility, not analytics consent. A
-    // missing or failed participation route must never interrupt Insights Sync.
     const uploadRequested = consent.analytics;
     let uploadAllowed = false;
     const verifyUploadAllowed = async (): Promise<boolean> => {

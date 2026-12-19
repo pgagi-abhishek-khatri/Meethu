@@ -57,4 +57,35 @@ function rulesFromEvent(event) {
   return title ? [{ kind: "title", pattern: title }] : [];
 }
 
-module.exports = { matchProject, rulesFromEvent };
+// No calendar rule matched: guess the project from what is being said. projects = [{ id, name, files: [{ name,
+// summary }] }]. Content words of the transcript are scored against each project's name, file names and file
+// summaries. A project is only suggested when it clearly leads (>= 2x the next, and >= 5 shared words). Pure.
+const STOP = new Set(
+  "about above after again also because been before being between both could does doing done each even from have having here into just like make many more most much only other over said same should some such than that their them then there these they this those through very want well were what when where which while will with would your yeah okay right think know going thing things need really actually basically".split(
+    " "
+  )
+);
+const wordsOf = (text) =>
+  new Set(
+    String(text ?? "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !STOP.has(w))
+  );
+
+function matchFromTranscript(segments, projects) {
+  const heard = wordsOf((segments ?? []).map((s) => s.text).join(" "));
+  const scored = (projects ?? []).map((p) => {
+    const vocab = wordsOf(
+      [p.name, ...(p.files ?? []).flatMap((f) => [f.name, f.summary])].join(" ")
+    );
+    const shared = [...heard].filter((w) => vocab.has(w));
+    return { id: p.id, name: p.name, score: shared.length, shared };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const [best, next] = scored;
+  if (!best || best.score < 5 || (next && best.score < next.score * 2)) return null;
+  return { id: best.id, name: best.name, score: best.score, shared: best.shared.slice(0, 12) };
+}
+
+module.exports = { matchProject, rulesFromEvent, matchFromTranscript };

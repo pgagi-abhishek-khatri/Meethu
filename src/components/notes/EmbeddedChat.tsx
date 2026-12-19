@@ -5,7 +5,7 @@ import { cn } from "../lib/utils";
 import { ChatMessages } from "../chat/ChatMessages";
 import { ChatInput } from "../chat/ChatInput";
 import type { SlashCommand } from "../chat/slashCommands";
-import { BrandMarkIcon } from "../dictation/BrandMarkIcon";
+import MeethuMark from "../ui/MeethuMark";
 import type { Message, AgentState } from "../chat/types";
 import { setActiveNoteId, setActiveFolderId } from "../../stores/noteStore";
 import type { ContainerConversationItem } from "../../hooks/useContainerChat";
@@ -126,8 +126,10 @@ export default function EmbeddedChat({
               messages={messages}
               emptyState={
                 <div className="flex h-full min-h-40 select-none items-center justify-center">
-                  <BrandMarkIcon
+                  <MeethuMark
                     size={72}
+                    state="listen"
+                    faint
                     className="text-foreground/10 drop-shadow-sm dark:text-foreground/15"
                   />
                 </div>

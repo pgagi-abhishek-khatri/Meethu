@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { BrandMarkIcon } from "../dictation/BrandMarkIcon";
+import MeethuMark from "../ui/MeethuMark";
 import { Check, FileText, Video } from "../icons";
 
 const STARTER_PROMPTS = [
@@ -20,8 +20,10 @@ export function NewChatEmptyState({
   const { t } = useTranslation();
   return (
     <div className="grid h-full min-h-min grid-rows-[minmax(1rem,1fr)_auto_minmax(min-content,1fr)] justify-items-center px-4 pb-[var(--chat-composer-inset,5rem)] text-center">
-      <BrandMarkIcon
+      <MeethuMark
         size={64}
+        state="listen"
+        faint
         className="row-start-2 text-foreground/15 dark:text-muted-foreground/35"
       />
       {showSuggestions && (

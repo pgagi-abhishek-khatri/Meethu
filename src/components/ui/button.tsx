@@ -3,6 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "../lib/utils";
+import { Loader2 } from "../icons";
 import { BRAND_GLASS_SURFACE } from "./gradientCircle";
 
 const buttonVariants = cva(
@@ -122,25 +123,70 @@ const buttonVariants = cva(
   }
 );
 
+// `loading` shows a spinner in place of the leading icon and blocks clicks without greying the label.
+// An onClick that returns a promise gets the same treatment until it settles, so `onClick={() => save()}`
+// is enough; `() => void save()` discards the promise and needs `loading` instead.
 function Button({
   className,
   variant,
   size,
   asChild = false,
+  loading = false,
+  onClick,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    loading?: boolean;
   }) {
+  const [pending, setPending] = React.useState(false);
+  const mounted = React.useRef(true);
+  const inFlight = React.useRef(false); // sync guard: state lags one render behind a fast double click
+  // Set on every mount: StrictMode (dev) unmounts and remounts once, which would leave it false for good
+  // and the spinner stuck after the click's promise settles.
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => void (mounted.current = false);
+  }, []);
+  const busy = loading || pending;
   const Comp = asChild ? Slot : "button";
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (busy || inFlight.current) return e.preventDefault();
+    const result = (onClick as ((e: React.MouseEvent<HTMLButtonElement>) => unknown) | undefined)?.(e);
+    if (result instanceof Promise) {
+      inFlight.current = true;
+      setPending(true);
+      const done = () => {
+        inFlight.current = false;
+        if (mounted.current) setPending(false);
+      };
+      result.then(done, done);
+    }
+  };
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant ?? "default"}
-      className={cn(buttonVariants({ variant, size, className }))}
+      aria-busy={busy || undefined}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        busy && "cursor-progress [&>svg:not([data-spinner])]:hidden"
+      )}
+      onClick={asChild ? onClick : handleClick}
       {...props}
-    />
+    >
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {busy && <Loader2 data-spinner className="animate-spin" />}
+          {children}
+        </>
+      )}
+    </Comp>
   );
 }
 

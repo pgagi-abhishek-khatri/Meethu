@@ -21,7 +21,9 @@ function resolveOverlayWindowType({ role, platform, linuxSession }) {
     return "notification";
   }
 
-  if (linuxSession.isKde || (role === "main" && usesGnomeOverlayPolicy(linuxSession))) {
+  // The copilot is a user-moved window: "toolbar" makes compositors (compiz, mutter) treat it as a
+  // utility surface with no move/decoration/effect handling. Always-on-top comes from setupAlwaysOnTop.
+  if (role === "copilot" || linuxSession.isKde || (role === "main" && usesGnomeOverlayPolicy(linuxSession))) {
     return "normal";
   }
   return "toolbar";
@@ -372,11 +374,16 @@ class WindowPositionUtil {
       }
     } else if (process.platform === "win32") {
       window.setAlwaysOnTop(true, "pop-up-menu");
-    } else if (usesGnomeOverlayPolicy(linuxSession)) {
-      window.setAlwaysOnTop(true, "floating");
     } else {
-      // KDE XWayland and other Linux — "screen-saver" is the strongest z-level
-      window.setAlwaysOnTop(true, "screen-saver");
+      if (usesGnomeOverlayPolicy(linuxSession)) {
+        window.setAlwaysOnTop(true, "floating");
+      } else {
+        // KDE XWayland and other Linux — "screen-saver" is the strongest z-level
+        window.setAlwaysOnTop(true, "screen-saver");
+      }
+      if (typeof window.setVisibleOnAllWorkspaces === "function") {
+        window.setVisibleOnAllWorkspaces(true);
+      }
     }
   }
 }
@@ -396,4 +403,5 @@ module.exports = {
   WINDOW_SIZES,
   WindowPositionUtil,
   resolveOverlayWindowType,
+  linuxSession,
 };

@@ -1,58 +1,37 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePolicyStore } from "../stores/policyStore";
-import {
-  Sliders,
-  Mic,
-  Brain,
-  UserCircle,
-  Wrench,
-  Keyboard,
-  CreditCard,
-  Shield,
-  ShieldCheck,
-  Users,
-  SquareSparkle,
-} from "./icons";
+import { Sliders, UserCircle, Wrench, Keyboard, Shield, ShieldCheck, Sparkles } from "./icons";
 import SidebarModal, { type SidebarItem } from "./ui/SidebarModal";
 import SettingsPage, { AccountAvatar, SettingsSectionType } from "./SettingsPage";
 import { useAuth } from "../hooks/useAuth";
 
 export type { SettingsSectionType };
 
-// The old AI Models sidebar had four items (transcription, meetings,
-// intelligence, agentMode) — they now collapse into two: speechToText + llms.
-// Legacy deep-links land on the matching sub-tab via LEGACY_SUB_TAB.
-// "dictationAgent" (the Home GPU banner) and "noteFormatting" (a note action's
-// error toast) are live deep-links, not legacy aliases.
+// Sections that no longer exist map to the nearest remaining one, so older
+// deep links (ControlPanel, ProfileMenu, main-process events) keep working.
 const SECTION_ALIASES: Record<string, SettingsSectionType> = {
-  aiModels: "llms",
-  agentConfig: "llms",
-  agentMode: "llms",
-  dictationAgent: "llms",
-  intelligence: "llms",
-  meetings: "llms",
-  noteFormatting: "llms",
-  prompts: "llms",
-  transcription: "speechToText",
-  uploadTranscription: "speechToText",
+  plansBilling: "account",
+  workspace: "account",
+  toneStyle: "general",
+  speechToText: "copilot",
+  llms: "copilot",
+  copilotAudio: "copilot",
+  copilotBehaviour: "copilot",
+  aiModels: "copilot",
+  agentConfig: "copilot",
+  agentMode: "copilot",
+  dictationAgent: "copilot",
+  intelligence: "copilot",
+  meetings: "copilot",
+  noteFormatting: "copilot",
+  prompts: "copilot",
+  transcription: "copilot",
+  uploadTranscription: "copilot",
   softwareUpdates: "system",
   privacy: "privacyData",
   permissions: "privacyData",
   developer: "system",
-};
-
-const LEGACY_SUB_TAB: Record<string, string> = {
-  transcription: "dictation",
-  uploadTranscription: "upload",
-  dictationAgent: "dictationAgent",
-  meetings: "noteFormatting",
-  noteFormatting: "noteFormatting",
-  intelligence: "dictationCleanup",
-  agentMode: "chatIntelligence",
-  agentConfig: "chatIntelligence",
-  aiModels: "dictationCleanup",
-  prompts: "dictationCleanup",
 };
 
 interface SettingsModalProps {
@@ -69,77 +48,49 @@ export default function SettingsModal({ open, onOpenChange, initialSection }: Se
     const items: SidebarItem<SettingsSectionType>[] = [
       {
         id: "account",
-        label: t("settingsModal.sections.account.label"),
+        label: "Profile",
         icon: UserCircle,
-        description: t("settingsModal.sections.account.description"),
-        group: t("settingsModal.groups.account"),
-      },
-      {
-        id: "plansBilling",
-        label: t("settingsModal.sections.plansBilling.label"),
-        icon: CreditCard,
-        description: t("settingsModal.sections.plansBilling.description"),
-        group: t("settingsModal.groups.account"),
-      },
-      {
-        id: "workspace" as const,
-        label: t("settingsModal.sections.workspace.label"),
-        icon: Users,
-        description: t("settingsModal.sections.workspace.description"),
-        group: t("settingsModal.groups.account"),
+        description: "Your account and sign-in",
+        group: "Account",
       },
       {
         id: "general",
-        label: t("settingsModal.sections.general.label"),
+        label: "Preferences",
         icon: Sliders,
-        description: t("settingsModal.sections.general.description"),
-        group: t("settingsModal.groups.app"),
+        description: "Theme, language, startup, notifications and microphone",
+        group: "App",
       },
       {
         id: "hotkeys",
-        label: t("settingsModal.sections.hotkeys.label"),
+        label: "Hotkeys",
         icon: Keyboard,
-        description: t("settingsModal.sections.hotkeys.description"),
-        group: t("settingsModal.groups.app"),
+        description: "Start a meeting and show or hide the copilot",
+        group: "App",
       },
       {
-        id: "toneStyle",
-        label: t("settingsModal.sections.toneStyle.label"),
-        icon: SquareSparkle,
-        description: t("settingsModal.sections.toneStyle.description"),
-        group: t("settingsModal.groups.app"),
-      },
-      {
-        id: "speechToText",
-        label: t("settingsModal.sections.speechToText.label"),
-        icon: Mic,
-        description: t("settingsModal.sections.speechToText.description"),
-        group: t("settingsModal.groups.aiModels"),
-      },
-      {
-        id: "llms",
-        label: t("settingsModal.sections.llms.label"),
-        icon: Brain,
-        description: t("settingsModal.sections.llms.description"),
-        group: t("settingsModal.groups.aiModels"),
+        id: "copilot",
+        label: "Copilot",
+        icon: Sparkles,
+        description: "Models, API key, meeting transcription, window and behaviour",
+        group: "Copilot",
       },
       {
         id: "privacyData",
-        label: t("settingsModal.sections.privacyData.label"),
+        label: "Privacy & data",
         icon: Shield,
-        description: t("settingsModal.sections.privacyData.description"),
-        group: t("settingsModal.groups.system"),
+        description: "What stays on this computer, recordings and permissions",
+        group: "System",
       },
       {
         id: "system",
-        label: t("settingsModal.sections.system.label"),
+        label: "System",
         icon: Wrench,
-        description: t("settingsModal.sections.system.description"),
-        group: t("settingsModal.groups.system"),
+        description: "Updates, logs, reset and about Meethu",
+        group: "System",
       },
     ];
-    return isSignedIn ? items : items.filter((item) => item.id !== "workspace");
-  }, [t, isSignedIn]);
+    return items;
+  }, []);
 
   const resolveSection = (section: string | undefined): SettingsSectionType => {
     if (!section) return "account";
@@ -149,24 +100,14 @@ export default function SettingsModal({ open, onOpenChange, initialSection }: Se
   const [activeSection, setActiveSection] = React.useState<SettingsSectionType>(() =>
     resolveSection(initialSection)
   );
-  const [initialSubTab, setInitialSubTab] = useState<string | undefined>(() =>
-    initialSection ? LEGACY_SUB_TAB[initialSection] : undefined
-  );
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open && !prevOpen && initialSection) {
     setPrevOpen(open);
     setActiveSection(resolveSection(initialSection));
-    setInitialSubTab(LEGACY_SUB_TAB[initialSection]);
   } else if (open !== prevOpen) {
     setPrevOpen(open);
-    if (!open) setInitialSubTab(undefined);
   }
-
-  const handleSectionChange = (section: SettingsSectionType, subTab?: string) => {
-    setActiveSection(section);
-    setInitialSubTab(subTab);
-  };
 
   return (
     <SidebarModal<SettingsSectionType>
@@ -175,7 +116,7 @@ export default function SettingsModal({ open, onOpenChange, initialSection }: Se
       title={t("settingsModal.title")}
       sidebarItems={sidebarItems}
       activeSection={activeSection}
-      onSectionChange={handleSectionChange}
+      onSectionChange={setActiveSection}
       header={
         isSignedIn && user ? (
           <div className="flex flex-col items-center gap-2 pb-2 text-center">
@@ -201,11 +142,7 @@ export default function SettingsModal({ open, onOpenChange, initialSection }: Se
           : undefined
       }
     >
-      <SettingsPage
-        activeSection={activeSection}
-        onNavigateToSection={handleSectionChange}
-        initialSubTab={initialSubTab}
-      />
+      <SettingsPage activeSection={activeSection} />
     </SidebarModal>
   );
 }

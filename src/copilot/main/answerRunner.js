@@ -3,6 +3,30 @@
 // every call can be cancelled.
 const { buildAnswerMessages } = require("../core/answer/contextPack");
 const { parseAnswer } = require("../core/answer/parseAnswer");
+const { dropUserPromises } = require("../core/answer/userPromises");
+const {
+  ensureSentenceCompletion,
+  ensureQuestionCompletion,
+} = require("../core/answer/sentenceCompletion");
+
+// True while a proactive answer could still be a SKIP: nothing yet, or a prefix of "SKIP" ("S", "SK", "SKI").
+// Text that starts with SKIP itself is caught by parseAnswer.
+const maybeSkip = (text) => {
+  const head = String(text ?? "")
+    .trimStart()
+    .slice(0, 4)
+    .toUpperCase();
+  return head.length < 4 && "SKIP".startsWith(head);
+};
+
+// The numbered passage headers the prompt carried: "[S2 · other.md · Refund]" -> { S2: "other.md · Refund" }.
+function passageRefsOf(messages) {
+  const c = messages?.[1]?.content;
+  const text = String(Array.isArray(c) ? (c.find((x) => x.type === "text")?.text ?? "") : (c ?? ""));
+  const refs = {};
+  for (const m of text.matchAll(/(?:^|\n)\[(S\d+) · ([^\]\n]+)\]/g)) refs[m[1]] = m[2];
+  return refs;
+}
 
 function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
   // job: { id, deliverable, tier, web, proactive, focus, context: {meeting, summary, transcript, contextSeconds, thread} }
@@ -19,16 +43,30 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
       auto: job.auto,
       deep: job.deep,
       of: job.of,
+      attachmentName: job.attachmentName,
+      ...(job.replaces ? { replaces: job.replaces } : {}), // an update of that card: shown in its place
     };
-    // A proactive card may turn out to be a SKIP, so it appears only once its first words are known
-    // (a web card shows "searching" at once: its wait is long and the user should see work happening).
+    // Every card shows at once, so the user sees the copilot working; a proactive one that turns out to be a SKIP
+    // stays as a one-line "skipped: <reason>" (its text never streams while it could still be "SKIP").
     let started = false;
+    let streamed = false; // answer text has reached the window
+    let firstVisibleMs = null; // when the answer's first words reached the window (latency report)
+    let files = job.attachmentName ? [job.attachmentName] : [];
+    let fileRefs = [];
     const start = () => {
       if (started) return;
       started = true;
-      emit({ type: "card_start", ...base, focus: job.focus });
+      emit({
+        type: "card_start",
+        ...base,
+        focus: job.focus,
+        attachmentName: job.attachmentName,
+        files: files.length ? files : job.attachmentName ? [job.attachmentName] : [],
+        ...(fileRefs.length ? { fileRefs } : {}),
+      });
     };
-    if (!job.proactive || job.web) start();
+    // A fact-check of what the USER said aloud stays invisible unless it finds something wrong.
+    if (!job.silentSkip) start();
     // `prepare` (the project search) runs first and adds `passages`; the build and the model call follow.
     const build = (extra = {}) =>
       buildAnswerMessages({
@@ -41,61 +79,145 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
         ...job.context,
         ...extra,
       });
-    let files = [];
+    let grounding = null; // where the answer came from (set by `prepare`): shown in the card's evidence drawer
+    let passageRefs = {}; // "S1" -> "plans.md · p.1": what each numbered passage in the prompt was
+    const GLANCE = new Set(["quick_answer", "explanation", "talking_points", "closing", "verify", "help"]);
+    const glanceOpt = { get glance() { return GLANCE.has(deliverable); } };
+    let deliverable = job.deliverable; // `prepare` may turn a card the files cannot answer into gap questions
     let cancelled = false;
     let settled = false;
     // Without a search the model is called at once (synchronously); with one, after the passages are found.
+    // A screen note and screenshot (`job.getScreen`, async) are read just before the model call, so a slow
+    // search never leaves the answer with a picture that is older than it has to be.
     const go = (extra) => {
+      if (!job.getScreen) return goWith(extra, null);
+      let sc;
+      try {
+        sc = job.getScreen();
+      } catch (error) {
+        sc = null;
+      }
+      // A plain note is ready now (the model is called at once); a screenshot is awaited.
+      return typeof sc?.then === "function"
+        ? sc.catch(() => null).then((screen) => goWith(extra, screen))
+        : goWith(extra, sc);
+    };
+    const goWith = (extra, screen) => {
       {
         if (cancelled) return null;
-        files = extra?.files ?? [];
+        const extraFiles = extra?.files ?? [];
+        files = Array.from(
+          new Set([...(job.attachmentName ? [job.attachmentName] : []), ...extraFiles])
+        );
+        fileRefs = Array.isArray(extra?.fileRefs) ? extra.fileRefs : [];
+        if (extra?.deliverable) deliverable = extra.deliverable;
+        grounding = extra?.grounding ?? null;
+        const messages = build({
+          passages: extra?.passages ?? "",
+          meetingMemory: extra?.meetingMemory ?? "",
+          deliverable,
+          caveat: extra?.caveat ?? "",
+          screen: screen?.text ?? "",
+          screenImage: !!screen?.image,
+        });
+        if (screen?.image)
+          messages[1] = {
+            ...messages[1],
+            content: [
+              { type: "text", text: messages[1].content },
+              { type: "image_url", image_url: { url: screen.image } },
+            ],
+          };
+        passageRefs = passageRefsOf(messages);
         return model({
-          messages: build({ passages: extra?.passages ?? "" }),
+          messages,
           tier: job.tier,
           web: job.web,
           model: job.model,
           signal: ctl.signal,
           onDelta: (text) => {
             if (cancelled) return;
-            const a = parseAnswer(text);
+            const a = parseAnswer(text, glanceOpt);
             if (a.skip) return; // the call is finished off below
-            // A proactive card is shown only when it is done (it may still turn out a SKIP). Asked cards stream.
-            if (job.proactive) return;
+            // A proactive card streams as soon as its first words show it is not a SKIP (a late SKIP removes it,
+            // see below). Waiting for the whole answer used to hide every card until it was finished.
+            // (Also for a web card that is already shown: "SK" on its way to "SKIP" is never displayed.)
+            if (job.proactive && maybeSkip(text)) return;
             start();
-            emit({ type: "card_update", id: job.id, ...a });
+            if (!streamed) {
+              streamed = true;
+              firstVisibleMs = now() - t0;
+            }
+            emit({
+              type: "card_update",
+              id: job.id,
+              ...a,
+              attachmentName: job.attachmentName,
+              files,
+              ...(fileRefs.length ? { fileRefs } : {}),
+            });
           },
         })
           .then(async (r) => {
             settled = true;
             if (cancelled) return null;
-            const a = parseAnswer(r.text);
-            // Cut off by the token cap: an unfinished card is worse than none when nobody asked for it.
-            if (r.finishReason === "length" && job.proactive) {
+            const a = parseAnswer(r.text, glanceOpt);
+            // Cut off by the token cap: an unfinished card is worse than none when nobody asked for it, unless the
+            // user is already reading it (it streamed): then it stays, marked truncated.
+            if (r.finishReason === "length" && job.proactive && !streamed) {
               emit({ type: "card_skip", id: job.id, reason: "truncated", shown: started });
               return { skipped: true, reason: "truncated" };
             }
             if (job.proactive && a.skip) {
-              emit({ type: "card_skip", id: job.id, reason: a.reason, shown: started });
+              emit({
+                type: "card_skip",
+                id: job.id,
+                reason: a.reason,
+                shown: started,
+                ...(job.silentSkip ? { silent: true } : {}),
+              });
               return { skipped: true, reason: a.reason };
             }
             start();
+            const body = ensureSentenceCompletion(dropUserPromises(a.body));
+            const followups = (a.followups ?? []).map(ensureQuestionCompletion).filter(Boolean);
+            const gaps = (a.gaps ?? []).map(ensureQuestionCompletion).filter(Boolean);
             const card = {
               id: job.id,
               title: a.title,
-              body: a.body,
-              followups: a.followups ?? [],
-              confidence: a.confidence ?? "low", // an asked card with no label is not trusted
+              body,
+              followups,
+              gaps,
+              // An asked card with no label is not trusted; "high" needs a source (web result or project passage), not
+              // the model's own say-so: ungrounded cards claimed "high" on invented pricing details.
+              confidence:
+                a.confidence === "high" && !(r.sources?.length || files?.length || fileRefs.length)
+                  ? "medium"
+                  : (a.confidence ?? "low"),
               truncated: r.finishReason === "length",
               sources: r.sources,
+              ...(a.need ? { need: a.need } : {}),
+              ...(a.bulletSources ? { bulletSources: a.bulletSources } : {}),
+              ...(Object.keys(passageRefs).length ? { passageRefs } : {}),
+              ...(grounding ? { grounding } : {}),
               timing: {
                 firstTokenMs: r.firstTokenMs,
                 totalMs: r.totalMs,
                 sinceTriggerMs: now() - t0,
+                firstVisibleMs: firstVisibleMs ?? now() - t0,
               },
               usage: r.usage,
               files, // which project files the answer was given passages from
+              ...(fileRefs.length ? { fileRefs } : {}),
+              attachmentName: job.attachmentName,
+              ...(deliverable !== job.deliverable ? { deliverable } : {}),
             };
-            if (!a.body) {
+            // Every line was an invented promise: nothing honest to show for a moment nobody asked about.
+            if (a.body && !body && job.proactive) {
+              emit({ type: "card_skip", id: job.id, reason: "ungrounded", shown: started });
+              return { skipped: true, reason: "ungrounded" };
+            }
+            if (!a.body || !body) {
               emit({
                 type: "card_error",
                 id: job.id,
@@ -116,7 +238,7 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
               id: job.id,
               proactive: job.proactive,
               code: e.code ?? "error",
-              message: e.message,
+              message: e.cause_code ? `${e.message} (${e.cause_code})` : e.message,
             });
             return { error: e.code ?? "error" };
           });
@@ -131,11 +253,12 @@ function createAnswerRunner({ model, emit = () => {}, now = Date.now }) {
     return {
       id: job.id,
       done,
-      cancel() {
+      // replacedBy: an update is taking its place, so the window keeps the card where it is until then.
+      cancel({ replacedBy = null } = {}) {
         if (cancelled || settled) return; // a finished card is not cancelled
         cancelled = true;
         ctl.abort();
-        emit({ type: "card_cancel", id: job.id });
+        emit({ type: "card_cancel", id: job.id, ...(replacedBy ? { replacedBy: true } : {}) });
       },
     };
   }

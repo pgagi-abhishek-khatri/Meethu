@@ -38,7 +38,7 @@ function fakeMain() {
   return fn;
 }
 
-function setup({ events = [], env = { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0" } } = {}) {
+function setup({ events = [], env = { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRITER: "0", COPILOT_SCREEN: "0" } } = {}) {
   const handlers = new Map();
   const listeners = new Map();
   const sent = [];
@@ -50,9 +50,20 @@ function setup({ events = [], env = { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRI
       }
       constructor() {
         windowCalls.push("create");
-        this.webContents = { send: (c, p) => sent.push([c, p]), isDestroyed: () => false };
+        this.webContents = { send: (c, p) => sent.push([c, p]), isDestroyed: () => false, on() {} };
       }
       setMenuBarVisibility() {}
+      // the methods window.js calls on the real BrowserWindow
+      setResizable() {}
+      setMinimumSize() {}
+      setBounds() {}
+      setOpacity() {}
+      setPosition() {}
+      getPosition() {
+        return [0, 0];
+      }
+      focus() {}
+      close() {}
       once() {}
       on() {}
       isDestroyed() {
@@ -74,6 +85,7 @@ function setup({ events = [], env = { OPENROUTER_API_KEY: "k", COPILOT_QUERY_WRI
       }
     },
     screen: {
+      getCursorScreenPoint: () => ({ x: 10, y: 10 }),
       getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
       getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
     },
@@ -129,7 +141,11 @@ test(
     sent.length = 0;
     listeners.get("copilot:ready")();
     const replay = sent.map(([, e]) => e.type);
-    assert.equal(replay[0], "session");
+    assert.equal(replay[0], "replay");
+    assert.equal(sent[0][1].active, true);
+    assert.equal(replay[1], "session");
+    assert.equal(replay.at(-1), "replay");
+    assert.equal(sent.at(-1)[1].active, false);
     assert.ok(replay.includes("segment") && replay.includes("card_done"));
     assert.ok(!replay.includes("partial"));
 
@@ -140,9 +156,9 @@ test(
 
 test("settings go through IPC, the key is never returned, and projects work", sqlite, async () => {
   const { invoke } = setup();
-  const view = await invoke("settings-update", { quiet: "chatty", apiKey: "secret-123" });
+  const view = await invoke("settings-update", { quiet: "chatty", apiKey: "sk-or-secret-123" });
   assert.equal(view.quiet, "chatty");
-  assert.equal(JSON.stringify(view).includes("secret-123"), false);
+  assert.equal(JSON.stringify(view).includes("sk-or-secret-123"), false);
   const pid = await invoke("project-create", "Acme");
   await invoke("project-active", pid, true);
   assert.equal((await invoke("projects-list"))[0].active, true);
@@ -152,7 +168,7 @@ test("settings go through IPC, the key is never returned, and projects work", sq
 test("typed asks with a custom thread, cancel and close", sqlite, async () => {
   const { invoke, main, copilot } = setup();
   const t = await invoke("thread-create", "Pricing");
-  const j = await invoke("ask", { text: "price?", threadId: t });
+  const j = await invoke("ask", { text: "What is the price?", threadId: t });
   await invoke("cancel", j);
   await invoke("thread-close", t);
   main.calls.at(-1).finish?.();
@@ -207,6 +223,7 @@ test("picking a project by hand is remembered as a calendar rule", sqlite, async
   };
   const { copilot, invoke } = setup({ events: [event] });
   const pid = await invoke("project-create", "Board");
+  await invoke("project-active", pid, false); // not ticked, so nothing carries it into the meeting
   copilot.begin();
   assert.equal((await invoke("session-project-get")).projectId, null);
   const v = await invoke("session-project", pid, true);
@@ -216,6 +233,27 @@ test("picking a project by hand is remembered as a calendar rule", sqlite, async
     ["Board call"]
   );
   assert.equal((await invoke("session-project", null, false)).projectId, null);
+});
+
+test("a suggestion starts on a clean line: words said before Suggest stay in the meeting", sqlite, async () => {
+  const { copilot, invoke } = setup();
+  copilot.begin();
+  copilot.micPartial("we should talk about pricing"); // in flight when Suggest is pressed
+  const started = await invoke("suggestion-start");
+  assert.equal(started.ok, true);
+  assert.equal(copilot.micPartial("we should talk about pricing the card should show"), true);
+  assert.deepEqual(copilot.routeMicFinal("we should talk about pricing the card should show"), {
+    meetingText: "we should talk about pricing",
+  });
+  await invoke("suggestion-stop");
+  await new Promise((r) => setTimeout(r, 2700));
+  assert.deepEqual(
+    copilot.suggestionsForNote(1),
+    [] // no note linked in this fake: the saved row is read through the store instead
+  );
+  const sid = copilot.store.listSessions()[0].id;
+  assert.equal(copilot.store.listSuggestions(sid)[0].text, "the card should show");
+  assert.equal(copilot.routeMicFinal("next meeting line"), null); // closed: everything is the meeting's again
 });
 
 test("window mode requests reach the window", sqlite, async () => {
@@ -271,9 +309,56 @@ test("with a key but file search off, the reason says so", sqlite, async () => {
   assert.match((await invoke("projects-list"))[0].files[0].error, /search is off/);
 });
 
+test("code files cut off mid-indexing are also resumed on startup", sqlite, async () => {
+  const { copilot, invoke } = setup({ env: { COPILOT_QUERY_WRITER: "0" } });
+  const pid = await invoke("project-create", "Acme");
+  const f = copilot.store.projects.addFileRow(pid, "C:/x/app.ts", "app.ts");
+  copilot.store.rag.setFile(f.id, { status: "indexing", stage: "Indexing 4 code blocks" });
+  assert.equal(copilot.resumeIndexing(), 1);
+  const row = (await invoke("projects-list"))[0].files[0];
+  assert.equal(row.status, "error");
+  assert.equal(copilot.resumeIndexing(), 0);
+});
+
 test("the meeting count is the real total, past the list's 50", sqlite, async () => {
   const { copilot, invoke } = setup();
   for (let i = 0; i < 55; i++) copilot.store.startSession(`s${i}`, `Meeting ${i}`);
   assert.equal((await invoke("sessions-list")).length, 50);
   assert.equal(await invoke("sessions-count"), 55);
+});
+
+test(
+  "with no OpenRouter key the window still opens and says the key is missing",
+  sqlite,
+  async () => {
+    const { copilot, sent, listeners, windowCalls } = setup({
+      env: { COPILOT_QUERY_WRITER: "0" },
+    });
+    copilot.begin();
+    assert.deepEqual(windowCalls, ["create"], "the meeting is not silently ignored");
+    const problems = () =>
+      sent.filter(([c, e]) => c === "copilot:event" && e.type === "problem").map(([, e]) => e.kind);
+    // The transcript still reaches the window and the saved meeting.
+    copilot.onFinal({
+      text: "Hello there, can you hear me?",
+      source: "system",
+      timestamp: Date.now(),
+    });
+    await tick();
+
+    // The window loads after the start event; its ready replay carries the warning and the transcript.
+    sent.length = 0;
+    listeners.get("copilot:ready")();
+    assert.deepEqual(problems(), ["no_key"]);
+    assert.ok(sent.some(([, e]) => e?.type === "segment"));
+    copilot.endSession();
+  }
+);
+
+test("a failing begin is logged, never thrown into the meeting pipeline", sqlite, () => {
+  const { copilot } = setup();
+  copilot.engine.begin = () => {
+    throw new Error("boom");
+  };
+  assert.doesNotThrow(() => copilot.begin());
 });

@@ -88,7 +88,7 @@ test("owner loss during startup tears down after the deferred start settles", as
 
   await startPromise;
   await stopCompleted.promise;
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(captureActive, false);
   assert.equal(countdownVisible, false);
@@ -123,7 +123,7 @@ for (const ownerLossEvent of ["destroyed", "render-process-gone"]) {
     });
     ownerWebContents.emit(ownerLossEvent, {}, { reason: "crashed" });
     await stopCompleted.promise;
-    await Promise.resolve();
+    await new Promise((resolve) => setImmediate(resolve));
 
     assert.equal(captureActive, false);
     assert.equal(countdownVisible, false);
@@ -153,7 +153,7 @@ test("a main-frame navigation of the owner tears down the session; same-document
 
   ownerWebContents.emit("did-start-navigation", { isMainFrame: true, isSameDocument: false });
   await stopCompleted.promise;
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(stopCalls, 1);
   assert.equal(ownerWebContents.listenerCount("did-start-navigation"), 0);
@@ -242,4 +242,104 @@ test("a replacement start waits for a deferred accepted stop to finish", async (
   await Promise.resolve();
   assert.deepEqual(stops, ["meeting-1"]);
   assert.equal(activeCaptureSessionId, "meeting-2");
+});
+
+test("onStarted runs only after a successful start, never after a failed one", async () => {
+  const started = [];
+  const lifecycle = createMeetingTranscriptionLifecycle({
+    start: async ({ sessionId }) =>
+      sessionId === "bad"
+        ? { success: false, error: "No Soniox API key configured" }
+        : { success: true, sessionId },
+    stop: async () => ({ success: true }),
+    onStarted: (sessionId) => started.push(sessionId),
+  });
+
+  const failed = await lifecycle.startSession({
+    sessionId: "bad",
+    ownerWebContents: createOwnerWebContents(),
+    options: {},
+  });
+  assert.equal(failed.success, false);
+  assert.deepEqual(started, [], "a failed start must not begin the copilot");
+
+  await lifecycle.startSession({
+    sessionId: "good",
+    ownerWebContents: createOwnerWebContents(),
+    options: {},
+  });
+  assert.deepEqual(started, ["good"]);
+});
+
+test("a retired session's stop finishes before the new session's onStarted", async () => {
+  const events = [];
+  const owner = createOwnerWebContents();
+  const lifecycle = createMeetingTranscriptionLifecycle({
+    start: async ({ sessionId }) => ({ success: true, sessionId }),
+    stop: async (sessionId) => {
+      await new Promise((r) => setTimeout(r, 5));
+      events.push(`stop:${sessionId}`); // the copilot's endSession runs here
+      return { success: true };
+    },
+    onStarted: (sessionId) => events.push(`begin:${sessionId}`),
+  });
+
+  await lifecycle.startSession({ sessionId: "old", ownerWebContents: owner, options: {} });
+  // The same renderer reloads and starts again: the old session is retired first.
+  await lifecycle.startSession({ sessionId: "new", ownerWebContents: owner, options: {} });
+
+  assert.deepEqual(events, ["begin:old", "stop:old", "begin:new"]);
+});
+
+test("a start that never settles times out, releases the host and lets the next meeting start", async () => {
+  const timeouts = [];
+  const lifecycle = createMeetingTranscriptionLifecycle({
+    startTimeoutMs: 20,
+    start: ({ sessionId }) =>
+      sessionId === "hung" ? new Promise(() => {}) : Promise.resolve({ success: true }),
+    stop: async () => ({ success: true }),
+    onTimeout: (kind, sessionId) => timeouts.push(`${kind}:${sessionId}`),
+  });
+
+  const hung = await lifecycle.startSession({
+    sessionId: "hung",
+    ownerWebContents: createOwnerWebContents(),
+    options: {},
+  });
+  assert.equal(hung.success, false);
+  assert.equal(hung.reason, "timeout");
+
+  const next = await lifecycle.startSession({
+    sessionId: "next",
+    ownerWebContents: createOwnerWebContents(),
+    options: {},
+  });
+  assert.equal(next.success, true);
+  assert.deepEqual(timeouts, ["start:hung"]);
+});
+
+test("a stop that never settles times out instead of blocking the queue", async () => {
+  const timeouts = [];
+  const lifecycle = createMeetingTranscriptionLifecycle({
+    stopTimeoutMs: 20,
+    start: async () => ({ success: true }),
+    stop: () => new Promise(() => {}),
+    onTimeout: (kind, sessionId) => timeouts.push(`${kind}:${sessionId}`),
+  });
+
+  await lifecycle.startSession({
+    sessionId: "m1",
+    ownerWebContents: createOwnerWebContents(),
+    options: {},
+  });
+  const stopped = await lifecycle.stopSession("m1");
+  assert.equal(stopped.reason, "timeout");
+
+  const again = await lifecycle.startSession({
+    sessionId: "m2",
+    ownerWebContents: createOwnerWebContents(),
+    options: {},
+  });
+  assert.equal(again.success, true);
+  assert.deepEqual(timeouts, ["stop:m1"]);
 });

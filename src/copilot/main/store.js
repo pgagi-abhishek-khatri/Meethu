@@ -1,3 +1,6 @@
+const path = require("path");
+const { createRagStore } = require("../rag/ragStore");
+
 // The copilot's own SQLite file (userData/copilot.db): meetings, their transcript, threads and cards,
 // and the user's project folders. Separate from the notes database on purpose, so the copilot never
 // touches existing tables or migrations. Synchronous (better-sqlite3); every call is small.
@@ -19,6 +22,9 @@ CREATE TABLE IF NOT EXISTS copilot_cards (
   timing_json TEXT, created_at INTEGER, feedback TEXT,
   PRIMARY KEY (session_id, job_id)
 );
+CREATE TABLE IF NOT EXISTS copilot_suggestions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, at INTEGER NOT NULL, text TEXT
+);
 CREATE TABLE IF NOT EXISTS copilot_projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 0, created_at INTEGER
 );
@@ -28,9 +34,21 @@ CREATE TABLE IF NOT EXISTS copilot_project_rules (
 CREATE TABLE IF NOT EXISTS copilot_project_files (
   id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL, path TEXT NOT NULL, name TEXT NOT NULL, added_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS copilot_meeting_memory (
+  session_id TEXT PRIMARY KEY, project_id INTEGER, updated_at INTEGER, summary TEXT,
+  decisions_json TEXT, commitments_json TEXT, requirements_json TEXT, open_issues_json TEXT, topics_json TEXT
+);
+CREATE TABLE IF NOT EXISTS copilot_meeting_chunks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, project_id INTEGER, ord INTEGER NOT NULL,
+  speaker TEXT, text TEXT NOT NULL, start_at INTEGER, end_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS copilot_meeting_chunks_session ON copilot_meeting_chunks(session_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS copilot_meeting_chunks_fts USING fts5(text, tokenize = 'unicode61 remove_diacritics 2');
+CREATE TABLE IF NOT EXISTS copilot_code_repos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER, path TEXT NOT NULL, name TEXT NOT NULL, last_indexed_at INTEGER, stats_json TEXT,
+  UNIQUE(project_id, path)
+);
 `;
-
-const { createRagStore } = require("../rag/ragStore");
 
 function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.now }) {
   const db = new Database(dbPath);
@@ -47,8 +65,36 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   };
   addColumn("copilot_sessions", "project_id", "INTEGER");
+  addColumn("copilot_sessions", "note_id", "INTEGER"); // the Notes-section note this meeting was recorded in
   addColumn("copilot_projects", "instructions", "TEXT");
   addColumn("copilot_projects", "plan", "TEXT");
+  const repoCols = db.prepare("PRAGMA table_info(copilot_code_repos)").all();
+  const hasRepoProjectId = repoCols.some((c) => c.name === "project_id");
+  const hasLegacyPathUnique = db
+    .prepare("PRAGMA index_list(copilot_code_repos)")
+    .all()
+    .some((idx) => {
+      if (!idx.unique || idx.partial) return false;
+      const cols = db.prepare(`PRAGMA index_info("${String(idx.name).replace(/"/g, '""')}")`).all();
+      return cols.length === 1 && cols[0].name === "path";
+    });
+  if (!hasRepoProjectId || hasLegacyPathUnique) {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE copilot_code_repos_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER, path TEXT NOT NULL, name TEXT NOT NULL, last_indexed_at INTEGER, stats_json TEXT,
+          UNIQUE(project_id, path)
+        );
+        INSERT INTO copilot_code_repos_new (id, project_id, path, name, last_indexed_at, stats_json)
+        SELECT id, ${hasRepoProjectId ? "project_id" : "NULL"}, path, name, last_indexed_at, stats_json FROM copilot_code_repos;
+        DROP TABLE copilot_code_repos;
+        ALTER TABLE copilot_code_repos_new RENAME TO copilot_code_repos;
+      `);
+    })();
+  }
+  db.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_code_repos_global_path ON copilot_code_repos(path) WHERE project_id IS NULL"
+  );
   const rag = createRagStore(db, { addColumn, now });
 
   const q = {
@@ -72,6 +118,10 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     ),
     setSessionProject: db.prepare("UPDATE copilot_sessions SET project_id = ? WHERE id = ?"),
     setSessionTitle: db.prepare("UPDATE copilot_sessions SET title = ? WHERE id = ?"),
+    setSessionNote: db.prepare("UPDATE copilot_sessions SET note_id = ? WHERE id = ?"),
+    sessionIdForNote: db.prepare(
+      "SELECT id FROM copilot_sessions WHERE note_id = ? ORDER BY started_at DESC LIMIT 1"
+    ),
     projectRow: db.prepare(
       "SELECT id, name, instructions, plan FROM copilot_projects WHERE id = ?"
     ),
@@ -95,6 +145,13 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
        FROM copilot_sessions s ORDER BY s.started_at DESC LIMIT ?`
     ),
     session: db.prepare("SELECT * FROM copilot_sessions WHERE id = ?"),
+    addSuggestion: db.prepare(
+      "INSERT INTO copilot_suggestions (session_id, at, text) VALUES (?, ?, '')"
+    ),
+    setSuggestionText: db.prepare("UPDATE copilot_suggestions SET text = ? WHERE id = ?"),
+    suggestions: db.prepare(
+      "SELECT id, at, text FROM copilot_suggestions WHERE session_id = ? ORDER BY at, id"
+    ),
     sessionCount: db.prepare("SELECT COUNT(*) AS n FROM copilot_sessions"),
     segments: db.prepare(
       "SELECT seq, source, speaker, text, at FROM copilot_segments WHERE session_id = ? ORDER BY seq"
@@ -109,6 +166,7 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
       "DELETE FROM copilot_cards WHERE session_id = ?",
       "DELETE FROM copilot_threads WHERE session_id = ?",
       "DELETE FROM copilot_segments WHERE session_id = ?",
+      "DELETE FROM copilot_suggestions WHERE session_id = ?",
       "DELETE FROM copilot_sessions WHERE id = ?",
     ].map((sql) => db.prepare(sql)),
     projects: db.prepare(
@@ -130,6 +188,40 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
       `SELECT f.id, f.project_id, f.path, f.name, f.status FROM copilot_project_files f JOIN copilot_projects p ON p.id = f.project_id
        WHERE p.active = 1 ORDER BY f.id`
     ),
+    codeReposAll: db.prepare(
+      "SELECT id, project_id, path, name, last_indexed_at, stats_json FROM copilot_code_repos ORDER BY id DESC"
+    ),
+    codeReposGlobal: db.prepare(
+      "SELECT id, project_id, path, name, last_indexed_at, stats_json FROM copilot_code_repos WHERE project_id IS NULL ORDER BY id DESC"
+    ),
+    codeReposByProject: db.prepare(
+      "SELECT id, project_id, path, name, last_indexed_at, stats_json FROM copilot_code_repos WHERE project_id = ? ORDER BY id DESC"
+    ),
+    upsertGlobalCodeRepo: db.prepare(
+      `INSERT INTO copilot_code_repos (project_id, path, name, last_indexed_at, stats_json)
+       VALUES (NULL, ?, ?, ?, ?)
+       ON CONFLICT(path) WHERE project_id IS NULL DO UPDATE SET
+         name = excluded.name,
+         last_indexed_at = excluded.last_indexed_at,
+         stats_json = excluded.stats_json`
+    ),
+    upsertProjectCodeRepo: db.prepare(
+      `INSERT INTO copilot_code_repos (project_id, path, name, last_indexed_at, stats_json)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(project_id, path) DO UPDATE SET
+         name = excluded.name,
+         last_indexed_at = excluded.last_indexed_at,
+         stats_json = excluded.stats_json`
+    ),
+    removeCodeRepo: db.prepare("DELETE FROM copilot_code_repos WHERE id = ?"),
+    removeGlobalCodeRepo: db.prepare(
+      "DELETE FROM copilot_code_repos WHERE id = ? AND project_id IS NULL"
+    ),
+    removeProjectCodeRepo: db.prepare(
+      "DELETE FROM copilot_code_repos WHERE id = ? AND project_id = ?"
+    ),
+    projectCodeRepoPaths: db.prepare("SELECT path FROM copilot_code_repos WHERE project_id = ?"),
+    removeProjectCodeRepos: db.prepare("DELETE FROM copilot_code_repos WHERE project_id = ?"),
   };
 
   const parse = (json, fallback) => {
@@ -140,10 +232,160 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
     }
   };
 
+  const mapCodeRepo = (r) => ({
+    id: r.id,
+    projectId: r.project_id ?? null,
+    path: r.path,
+    name: r.name,
+    lastIndexedAt: r.last_indexed_at ?? null,
+    stats: parse(r.stats_json, null),
+  });
+
+  const removeCodeReposByProject = (projectId) => {
+    const pid = Number(projectId);
+    if (!Number.isFinite(pid)) return [];
+    const paths = q.projectCodeRepoPaths.all(pid).map((r) => r.path);
+    q.removeProjectCodeRepos.run(pid);
+    return paths;
+  };
+
+  // What earlier meetings left behind (core/memory/meetingIntelligence.js): a structured ledger per meeting and
+  // speaker-attributed transcript windows with a keyword index. Lives here, in copilot.db, never in the notes database.
+  const FTS_STOP = new Set(
+    "the and for are but not you your what which when where why how does did this that with from about have has was were will can last time previous earlier meeting call".split(
+      " "
+    )
+  );
+  const ftsMatch = (text) => {
+    const terms = [
+      ...new Set(
+        (
+          String(text ?? "")
+            .toLowerCase()
+            .match(/[\p{L}\p{N}]{3,}/gu) ?? []
+        ).filter((w) => !FTS_STOP.has(w))
+      ),
+    ].slice(0, 12);
+    return terms.map((t) => `"${t}"`).join(" OR ");
+  };
+  const ledgerRow = (r, sameProject) => ({
+    sessionId: r.session_id,
+    title: r.title ?? "Meeting",
+    startedAt: r.started_at,
+    projectId: r.project_id ?? null,
+    sameProject,
+    summary: r.summary ?? "",
+    decisions: parse(r.decisions_json, []),
+    commitments: parse(r.commitments_json, []),
+    requirements: parse(r.requirements_json, []),
+    openIssues: parse(r.open_issues_json, []),
+    topics: parse(r.topics_json, []),
+  });
+  const MEMORY_SELECT = `SELECT m.*, s.title, s.started_at FROM copilot_meeting_memory m JOIN copilot_sessions s ON s.id = m.session_id`;
+  const memory = {
+    save(sessionId, ledger, { projectId = null } = {}) {
+      db.prepare(
+        `INSERT OR REPLACE INTO copilot_meeting_memory
+         (session_id, project_id, updated_at, summary, decisions_json, commitments_json, requirements_json, open_issues_json, topics_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        sessionId,
+        projectId,
+        now(),
+        String(ledger.summary ?? ""),
+        JSON.stringify(ledger.decisions ?? []),
+        JSON.stringify(ledger.commitments ?? []),
+        JSON.stringify(ledger.requirements ?? []),
+        JSON.stringify(ledger.openIssues ?? []),
+        JSON.stringify(ledger.topics ?? [])
+      );
+    },
+    // The newest `limit` meetings that have a ledger. With a project, its own meetings come first and the others fill
+    // the rest, marked sameProject: false so a caller can say which is which.
+    recent({ limit = 10, projectId = null, excludeSessionId = null } = {}) {
+      const skip = excludeSessionId ?? "";
+      const rows = db
+        .prepare(`${MEMORY_SELECT} WHERE m.session_id != ? ORDER BY s.started_at DESC LIMIT ?`)
+        .all(skip, Math.max(1, limit * 3));
+      const same = (r) => projectId != null && r.project_id === projectId;
+      const ordered =
+        projectId == null ? rows : [...rows.filter(same), ...rows.filter((r) => !same(r))];
+      return ordered.slice(0, limit).map((r) => ledgerRow(r, projectId == null ? true : same(r)));
+    },
+    indexChunks(sessionId, projectId, chunks) {
+      db.transaction(() => {
+        memory.dropChunks(sessionId);
+        const ins = db.prepare(
+          "INSERT INTO copilot_meeting_chunks (session_id, project_id, ord, speaker, text, start_at, end_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        );
+        const fts = db.prepare(
+          "INSERT INTO copilot_meeting_chunks_fts (rowid, text) VALUES (?, ?)"
+        );
+        for (const c of chunks ?? []) {
+          const id = Number(
+            ins.run(
+              sessionId,
+              projectId ?? null,
+              c.ord,
+              c.speaker ?? null,
+              c.text,
+              c.startAt ?? null,
+              c.endAt ?? null
+            ).lastInsertRowid
+          );
+          fts.run(id, c.text);
+        }
+      })();
+    },
+    dropChunks(sessionId) {
+      const ids = db
+        .prepare("SELECT id FROM copilot_meeting_chunks WHERE session_id = ?")
+        .all(sessionId);
+      const del = db.prepare("DELETE FROM copilot_meeting_chunks_fts WHERE rowid = ?");
+      ids.forEach(({ id }) => del.run(id));
+      db.prepare("DELETE FROM copilot_meeting_chunks WHERE session_id = ?").run(sessionId);
+    },
+    // Keyword search over transcript windows, only inside the meetings given (the last 10 the caller chose).
+    search({ query, sessionIds = [], limit = 4 } = {}) {
+      const match = ftsMatch(query);
+      if (!match || !sessionIds.length) return [];
+      return db
+        .prepare(
+          `SELECT c.session_id AS sessionId, c.text, c.speaker, s.title, s.started_at AS startedAt
+           FROM copilot_meeting_chunks_fts f
+           JOIN copilot_meeting_chunks c ON c.id = f.rowid
+           JOIN copilot_sessions s ON s.id = c.session_id
+           WHERE copilot_meeting_chunks_fts MATCH ? AND c.session_id IN (SELECT value FROM json_each(?))
+           ORDER BY rank LIMIT ?`
+        )
+        .all(match, JSON.stringify(sessionIds), limit);
+    },
+    // Ended meetings that have a transcript but no ledger yet (recorded before memory existed, or a save that failed).
+    missing(limit = 10) {
+      return db
+        .prepare(
+          `SELECT s.id FROM copilot_sessions s
+           WHERE s.ended_at IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM copilot_meeting_memory m WHERE m.session_id = s.id)
+             AND EXISTS (SELECT 1 FROM copilot_segments g WHERE g.session_id = s.id)
+           ORDER BY s.started_at DESC LIMIT ?`
+        )
+        .all(limit)
+        .map((r) => r.id);
+    },
+    forget(sessionId) {
+      memory.dropChunks(sessionId);
+      db.prepare("DELETE FROM copilot_meeting_memory WHERE session_id = ?").run(sessionId);
+    },
+  };
+
   return {
+    memory,
     startSession: (id, title) => q.startSession.run(id, now(), title ?? null),
     endSession: (id, summary) => q.endSession.run(now(), summary ?? null, id),
     setSummary: (id, summary) => q.setSummary.run(summary, id),
+    setSessionNote: (id, noteId) => q.setSessionNote.run(noteId ?? null, id),
+    sessionIdForNote: (noteId) => q.sessionIdForNote.get(noteId)?.id ?? null,
     setSessionProject: (id, projectId) => q.setSessionProject.run(projectId ?? null, id),
     setSessionTitle: (id, title) => q.setSessionTitle.run(String(title).slice(0, 120), id),
     addSegment: (sessionId, seg) =>
@@ -175,6 +417,12 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
         timing_json: c.timing ? JSON.stringify(c.timing) : null,
         created_at: c.createdAt ?? now(),
       }),
+    // Dev-phase "record suggestion": the row is made (time only) when the button is pressed, its text is
+    // filled in once the speech is transcribed. Analysis joins it to segments and cards by time.
+    addSuggestion: (sessionId) => Number(q.addSuggestion.run(sessionId, now()).lastInsertRowid),
+    setSuggestionText: (id, text) => q.setSuggestionText.run(String(text ?? ""), id),
+    listSuggestions: (sessionId) =>
+      q.suggestions.all(sessionId),
     setFeedback: (sessionId, jobId, feedback) => q.feedback.run(feedback ?? null, sessionId, jobId),
     listSessions: (limit = 50) => q.sessions.all(limit),
     countSessions: () => q.sessionCount.get().n, // the list stops at its limit; the page shows the real total
@@ -199,13 +447,25 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
           status: c.status,
           timing: parse(c.timing_json, null),
           feedback: c.feedback,
+          createdAt: c.created_at,
         })),
       };
     },
-    deleteSession: (id) => db.transaction(() => q.deleteSession.forEach((st) => st.run(id)))(),
-    // Meetings that never ended (the app closed mid-meeting) are closed at start-up.
+    deleteSession: (id) =>
+      db.transaction(() => {
+        memory.forget(id);
+        q.deleteSession.forEach((st) => st.run(id));
+      })(),
+    // Meetings that never ended (the app closed mid-meeting) are closed at start-up, at their last line, so the
+    // meeting list shows a real length and memory backfill (ended meetings only) picks them up.
     closeOpenSessions: () =>
-      db.prepare("UPDATE copilot_sessions SET ended_at = started_at WHERE ended_at IS NULL").run(),
+      db
+        .prepare(
+          `UPDATE copilot_sessions SET ended_at = COALESCE(
+             (SELECT MAX(at) FROM copilot_segments g WHERE g.session_id = copilot_sessions.id), started_at)
+           WHERE ended_at IS NULL`
+        )
+        .run(),
     // Retention: forget meetings older than `days` (0 = keep forever).
     prune(days) {
       if (!days) return 0;
@@ -289,6 +549,7 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
               .forEach((f) => rag.removeFile(f.id, id)),
             q.removeProjectFiles.run(id),
             q.removeProjectRules.run(id),
+            removeCodeReposByProject(id),
             q.removeProject.run(id)
           )
         )(),
@@ -310,6 +571,58 @@ function openStore({ dbPath, Database = require("better-sqlite3"), now = Date.no
         return { id, project_id: projectId, path: filePath, name };
       },
     },
+    codeRepos: {
+      list(projectId) {
+        if (projectId === undefined) return q.codeReposAll.all().map(mapCodeRepo);
+        if (projectId === null) return q.codeReposGlobal.all().map(mapCodeRepo);
+        const pid = Number(projectId);
+        if (!Number.isFinite(pid)) return [];
+        return q.codeReposByProject.all(pid).map(mapCodeRepo);
+      },
+      listAll: () => q.codeReposAll.all().map(mapCodeRepo),
+      listForProjects(projectIds) {
+        if (!Array.isArray(projectIds) || !projectIds.length) return [];
+        const ids = [...new Set(projectIds.map(Number).filter(Number.isFinite))];
+        if (!ids.length) return [];
+        const seen = new Set();
+        const out = [];
+        for (const pid of ids) {
+          for (const r of q.codeReposByProject.all(pid)) {
+            const key = path.resolve(r.path);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push(mapCodeRepo(r));
+          }
+        }
+        return out;
+      },
+      upsert(repoPath, name, stats = null, projectId = null) {
+        const cleanPath = String(repoPath || "").trim();
+        const cleanName = String(name || "").trim() || "Repository";
+        if (!cleanPath) return null;
+        const pid = projectId == null ? null : Number(projectId);
+        if (pid != null && !Number.isFinite(pid)) return null;
+        const statsJson = stats ? JSON.stringify(stats) : null;
+        const ts = now();
+        if (pid == null) {
+          q.upsertGlobalCodeRepo.run(cleanPath, cleanName, ts, statsJson);
+          return this.list(null).find((r) => r.path === cleanPath) || null;
+        }
+        q.upsertProjectCodeRepo.run(pid, cleanPath, cleanName, ts, statsJson);
+        return this.list(pid).find((r) => r.path === cleanPath) || null;
+      },
+      remove(id, projectId = undefined) {
+        const rid = Number(id);
+        if (!Number.isFinite(rid)) return { changes: 0 };
+        if (projectId === undefined) return q.removeCodeRepo.run(rid);
+        if (projectId === null) return q.removeGlobalCodeRepo.run(rid);
+        const pid = Number(projectId);
+        if (!Number.isFinite(pid)) return { changes: 0 };
+        return q.removeProjectCodeRepo.run(rid, pid);
+      },
+      removeByProject: (projectId) => removeCodeReposByProject(projectId),
+    },
+    db,
     rag,
     close: () => db.close(),
   };

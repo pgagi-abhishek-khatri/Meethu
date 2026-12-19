@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { playStartCue, playStopCue } from "../utils/dictationCues";
 import { getSettings, selectResolvedMeetingTranscription } from "./settingsStore";
 import { useStreamingProvidersStore } from "./streamingProvidersStore";
 import { getMeetingStreamingTranscriptionProviders } from "../models/ModelRegistry";
@@ -55,6 +56,7 @@ import {
   teardownFailedMeetingRecordingSetup,
 } from "../helpers/meetingRecordingSession";
 import { persistFinalTranscriptAroundStop } from "../helpers/meetingTranscriptPersistence";
+import { markMeetingSummaryPending } from "../utils/pendingMeetingSummary";
 
 export interface TranscriptSegment {
   id: string;
@@ -69,6 +71,8 @@ export interface TranscriptSegment {
   speakerStatus?: TranscriptSpeakerStatus;
   speakerLocked?: boolean;
   speakerLockSource?: TranscriptSpeakerLockSource;
+  /** Dev phase: a copilot suggestion shown in the transcript by time; never stored in the note. */
+  suggestion?: boolean;
 }
 
 export const SIDE_PANEL_BREAKPOINT_PX = 1024;
@@ -89,6 +93,8 @@ interface RecentSystemSpeaker {
 
 interface MeetingRecordingState {
   isRecording: boolean;
+  /** True from the Start click until the recording is really running (or failed), so buttons can show a spinner. */
+  isStarting: boolean;
   isTranscribing: boolean;
   recordingNoteId: number | null;
   recordingNoteTitle: string | null;
@@ -471,6 +477,7 @@ let recordingNoteDeleted = false;
 
 export const useMeetingRecordingStore = create<MeetingRecordingState>()(() => ({
   isRecording: false,
+  isStarting: false,
   isTranscribing: false,
   recordingNoteId: null,
   recordingNoteTitle: null,
@@ -823,6 +830,17 @@ export interface StartRecordingArgs {
 // Resolves false only when workspace policy refuses the recording; every other
 // outcome (including setup failures, which are reported through the store) is
 // "accepted" so callers don't roll back UI they didn't own.
+// Nothing in meeting setup may leave the Start button spinning: past the limit it gives up.
+const withTimeout = <T>(p: Promise<T>, ms: number, onTimeout: () => T | Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([
+    p,
+    new Promise<T>((resolve, reject) => {
+      timer = setTimeout(() => Promise.resolve(onTimeout()).then(resolve, reject), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+};
+
 export async function startRecording(args: StartRecordingArgs): Promise<boolean> {
   if (isRecordingFlag || isStartingFlag) return true;
   if (!isTranscriptionContextAllowed(usePolicyStore.getState(), getSettings(), "meeting")) {
@@ -832,806 +850,826 @@ export async function startRecording(args: StartRecordingArgs): Promise<boolean>
   }
 
   const sessionId = createMeetingRecordingSessionId();
-  await meetingRecordingStartCoordinator.runStart(sessionId, async (startOperation) => {
-    if (isRecordingFlag || isStartingFlag) return;
+  useMeetingRecordingStore.setState({ isStarting: true });
+  // Never leave the Start buttons spinning if a start step is stuck: main caps its own at 45 s.
+  const startingWatchdog = setTimeout(
+    () => useMeetingRecordingStore.setState({ isStarting: false }),
+    60_000
+  );
+  void playStartCue(); // before the mic opens, so it stays out of the transcript
+  await meetingRecordingStartCoordinator
+    .runStart(sessionId, async (startOperation) => {
+      if (isRecordingFlag || isStartingFlag) return;
 
-    await meetingRecordingStopBarrier.waitForPendingStop();
-    if (!startOperation.isCurrent() || isRecordingFlag || isStartingFlag) return;
-    isStartingFlag = true;
-    activeRecordingSessionId = sessionId;
-    const isCurrentStart = () =>
-      startOperation.isCurrent() && activeRecordingSessionId === sessionId;
+      await meetingRecordingStopBarrier.waitForPendingStop();
+      if (!startOperation.isCurrent() || isRecordingFlag || isStartingFlag) return;
+      isStartingFlag = true;
+      activeRecordingSessionId = sessionId;
+      const isCurrentStart = () =>
+        startOperation.isCurrent() && activeRecordingSessionId === sessionId;
 
-    const initialEnabled =
-      args.diarizationEnabled ??
-      (getSettings() as { speakerDiarizationEnabled?: boolean }).speakerDiarizationEnabled ??
-      true;
-    const initialCount = Math.max(
-      1,
-      Math.min(MAX_SPEAKER_COUNT, args.expectedCount ?? DEFAULT_EXPECTED_SPEAKER_COUNT)
-    );
+      const initialEnabled =
+        args.diarizationEnabled ??
+        (getSettings() as { speakerDiarizationEnabled?: boolean }).speakerDiarizationEnabled ??
+        true;
+      const initialCount = Math.max(
+        1,
+        Math.min(MAX_SPEAKER_COUNT, args.expectedCount ?? DEFAULT_EXPECTED_SPEAKER_COUNT)
+      );
 
-    logger.info("Meeting transcription starting...", {}, "meeting");
-    const seed = args.seedSegments ?? [];
-    const locks = new Map<string, string>();
-    let maxSpeakerIndex = -1;
-    for (const s of seed) {
-      const idx = getSpeakerNumericIndex(s.speaker);
-      if (idx != null && idx > maxSpeakerIndex) maxSpeakerIndex = idx;
-      if (s.speakerLocked && s.speaker && s.speakerName) {
-        locks.set(s.speaker, s.speakerName);
-      }
-    }
-
-    segmentsRefValue = seed;
-    sessionSeedLength = seed.length;
-    speakerIdentifications = [];
-    sessionSpeakerIndexBase = maxSpeakerIndex + 1;
-    nextPlaceholderSpeakerIndex = sessionSpeakerIndexBase;
-    recentSystemSpeaker = null;
-    speakerLocks = locks;
-    systemPartialSpeakerIdValue = null;
-    sessionSystemAudioActive = false;
-    recordingNoteDeleted = false;
-
-    useMeetingRecordingStore.setState({
-      isRecording: true,
-      isTranscribing: true,
-      recordingNoteId: args.noteId,
-      recordingNoteTitle: args.noteTitle,
-      recordingFolderId: args.folderId,
-      recordingStartedAt: Date.now(),
-      sessionDiarizationEnabled: initialEnabled,
-      sessionExpectedCount: initialCount,
-      userTouchedStepper: resolveInitialSpeakerCountOverride(
-        args.expectedCount,
-        args.expectedCountIsExplicit
-      ),
-      segments: seed,
-      transcript: buildTranscriptText(seed),
-      micPartial: "",
-      systemPartial: "",
-      systemPartialSpeakerId: null,
-      systemPartialSpeakerName: null,
-      diarizationSessionId: null,
-      completedDiarization: null,
-      error: null,
-      systemAudioSilentWarning: false,
-      systemAudioInterrupted: null,
-      micCaptureStatus: "inactive",
-    });
-
-    isRecordingFlag = true;
-    let systemAudioAvailabilityResolved = false;
-    let pendingSystemAudioInterruption: MeetingSystemAudioInterruption | null = null;
-    const publishSystemAudioInterruption = (data: MeetingSystemAudioInterruption): void => {
-      logger.warn("Meeting system audio was interrupted", data, "meeting");
-      useMeetingRecordingStore.setState((state) => ({
-        systemAudioInterrupted: {
-          recovering: data.recovering === true,
-          reason: data.reason,
-        },
-        systemAudioInterruptedNonce: state.systemAudioInterruptedNonce + 1,
-      }));
-    };
-    let setupMicResult: MediaStream | null = null;
-    let setupSystemCaptureResult: { stream: MediaStream | null; error: Error | null } = {
-      stream: null,
-      error: null,
-    };
-    const releaseSession = () => {
-      if (activeRecordingSessionId === sessionId) activeRecordingSessionId = null;
-    };
-    const stopScopedMainOnce = () =>
-      startOperation.stopMainOnce(async () => {
-        await window.electronAPI?.meetingTranscriptionStop?.(sessionId).catch(() => undefined);
-      });
-    const teardownStart = async () => {
-      stopMediaStream(setupMicResult);
-      stopMediaStream(setupSystemCaptureResult.stream);
-      setupMicResult = null;
-      setupSystemCaptureResult = { stream: null, error: null };
-      isRecordingFlag = false;
-      isStartingFlag = false;
-      await teardownFailedMeetingRecordingSetup({
-        stopBarrier: meetingRecordingStopBarrier,
-        cleanup,
-        stopMain: stopScopedMainOnce,
-        releaseSession,
-      });
-    };
-
-    try {
-      // Main capture can fail while microphone permission is still pending.
-      // Keep its latest report until setup establishes whether this session
-      // actually has system audio, including a possible mic-only fallback.
-      const interruptedCleanup = window.electronAPI?.onMeetingSystemAudioInterrupted?.((data) => {
-        if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
-        if (!systemAudioAvailabilityResolved) {
-          pendingSystemAudioInterruption = data;
-        } else if (sessionSystemAudioActive) {
-          publishSystemAudioInterruption(data);
-        }
-      });
-      const resumedCleanup = window.electronAPI?.onMeetingSystemAudioResumed?.(() => {
-        if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
-        if (pendingSystemAudioInterruption?.reason === "gone_quiet") {
-          pendingSystemAudioInterruption = null;
-        }
-        if (useMeetingRecordingStore.getState().systemAudioInterrupted?.reason === "gone_quiet") {
-          useMeetingRecordingStore.setState({ systemAudioInterrupted: null });
-        }
-      });
-      ipcCleanups.push(() => {
-        pendingSystemAudioInterruption = null;
-        interruptedCleanup?.();
-        resumedCleanup?.();
-      });
-
-      if (preparePromise) {
-        logger.debug("Waiting for in-flight prepare to finish...", {}, "meeting");
-        await preparePromise;
-        if (!isCurrentStart()) {
-          await teardownStart();
-          return;
+      logger.info("Meeting transcription starting...", {}, "meeting");
+      const seed = args.seedSegments ?? [];
+      const locks = new Map<string, string>();
+      let maxSpeakerIndex = -1;
+      for (const s of seed) {
+        const idx = getSpeakerNumericIndex(s.speaker);
+        if (idx != null && idx > maxSpeakerIndex) maxSpeakerIndex = idx;
+        if (s.speakerLocked && s.speaker && s.speakerName) {
+          locks.set(s.speaker, s.speakerName);
         }
       }
 
-      const startTime = performance.now();
-      const initialSystemAudioAccess =
-        (await (window.electronAPI?.checkSystemAudioAccess?.() ??
-          Promise.resolve(DEFAULT_SYSTEM_AUDIO_ACCESS))) ?? getFallbackSystemAudioAccess();
-      if (!isCurrentStart()) {
-        await teardownStart();
-        return;
-      }
-      const { initialSystemAudioStrategy, initialDisplayCaptureStrategy, systemCapturePromise } =
-        prepareMeetingSystemAudioCapture(initialSystemAudioAccess);
+      segmentsRefValue = seed;
+      sessionSeedLength = seed.length;
+      speakerIdentifications = [];
+      sessionSpeakerIndexBase = maxSpeakerIndex + 1;
+      nextPlaceholderSpeakerIndex = sessionSpeakerIndexBase;
+      recentSystemSpeaker = null;
+      speakerLocks = locks;
+      systemPartialSpeakerIdValue = null;
+      sessionSystemAudioActive = false;
+      recordingNoteDeleted = false;
 
-      startOperation.markMainStartAttempted();
-      const mainStartPromise = window.electronAPI?.meetingTranscriptionStart?.({
-        ...getMeetingTranscriptionOptions(),
-        noteId: args.noteId ?? null,
-        sessionId,
-        autoEndEligible: args.autoEndEligible,
-        aecEnabled: getSettings().meetingAecEnabled,
-        speakerIndexBase: sessionSpeakerIndexBase,
+      useMeetingRecordingStore.setState({
+        isRecording: true,
+        isTranscribing: true,
+        recordingNoteId: args.noteId,
+        recordingNoteTitle: args.noteTitle,
+        recordingFolderId: args.folderId,
+        recordingStartedAt: Date.now(),
+        sessionDiarizationEnabled: initialEnabled,
+        sessionExpectedCount: initialCount,
+        userTouchedStepper: resolveInitialSpeakerCountOverride(
+          args.expectedCount,
+          args.expectedCountIsExplicit
+        ),
+        segments: seed,
+        transcript: buildTranscriptText(seed),
+        micPartial: "",
+        systemPartial: "",
+        systemPartialSpeakerId: null,
+        systemPartialSpeakerName: null,
+        diarizationSessionId: null,
+        completedDiarization: null,
+        error: null,
+        systemAudioSilentWarning: false,
+        systemAudioInterrupted: null,
+        micCaptureStatus: "inactive",
       });
-      const micCapturePromise = getMeetingMicConstraints().then(async (constraints) => {
-        if (!isCurrentStart()) return null;
-        try {
-          return await navigator.mediaDevices.getUserMedia(constraints);
-        } catch (err) {
-          const hasExactDevice =
-            typeof constraints.audio === "object" &&
-            constraints.audio !== null &&
-            "deviceId" in constraints.audio;
-          if (hasExactDevice && isCurrentStart()) {
-            try {
-              const fallbackStream = await navigator.mediaDevices.getUserMedia({
-                audio: MEETING_MIC_PRIMARY_AUDIO_CONSTRAINTS,
-              });
-              logger.info(
-                "Meeting mic capture recovered using default device",
-                { error: (err as Error).message },
-                "meeting"
-              );
-              return fallbackStream;
-            } catch (fallbackErr) {
-              logger.error(
-                "Meeting mic capture failed, continuing with system audio only",
-                { error: (fallbackErr as Error).message },
-                "meeting"
-              );
-              return null;
-            }
-          }
-          logger.error(
-            "Meeting mic capture failed, continuing with system audio only",
-            { error: (err as Error).message, constraints },
-            "meeting"
-          );
-          return null;
-        }
-      });
-      const [startOutcome, micOutcome, systemCaptureOutcome] = await Promise.allSettled([
-        mainStartPromise,
-        micCapturePromise,
-        systemCapturePromise,
-      ] as const);
 
-      if (micOutcome.status === "fulfilled") setupMicResult = micOutcome.value;
-      if (systemCaptureOutcome.status === "fulfilled") {
-        setupSystemCaptureResult = systemCaptureOutcome.value;
-      }
-      if (startOutcome.status === "rejected") throw startOutcome.reason;
-      if (micOutcome.status === "rejected") throw micOutcome.reason;
-      if (systemCaptureOutcome.status === "rejected") throw systemCaptureOutcome.reason;
-
-      const startResult = startOutcome.value;
-      const micResult = setupMicResult;
-      const initialSystemCaptureResult = setupSystemCaptureResult;
-      let systemCaptureResult = initialSystemCaptureResult;
-
-      const streamsMs = performance.now() - startTime;
-      if (!isCurrentStart()) {
-        logger.info("Meeting transcription aborted during setup (stop called)", {}, "meeting");
-        await teardownStart();
-        return;
-      }
-
-      if (!startResult?.success) {
-        logger.error(
-          "Meeting transcription IPC start failed",
-          { error: startResult?.error, code: startResult?.code },
-          "meeting"
-        );
-        const needsSignIn =
-          startResult?.code === "AUTH_EXPIRED" || startResult?.code === "AUTH_REQUIRED";
-        reportMeetingError(
-          needsSignIn
-            ? "signInRequired"
-            : startResult?.error || "Failed to start meeting transcription",
-          { isRecording: false, isTranscribing: false }
-        );
-        stopMediaStream(micResult);
-        stopMediaStream(systemCaptureResult.stream);
+      isRecordingFlag = true;
+      let systemAudioAvailabilityResolved = false;
+      let pendingSystemAudioInterruption: MeetingSystemAudioInterruption | null = null;
+      const publishSystemAudioInterruption = (data: MeetingSystemAudioInterruption): void => {
+        logger.warn("Meeting system audio was interrupted", data, "meeting");
+        useMeetingRecordingStore.setState((state) => ({
+          systemAudioInterrupted: {
+            recovering: data.recovering === true,
+            reason: data.reason,
+          },
+          systemAudioInterruptedNonce: state.systemAudioInterruptedNonce + 1,
+        }));
+      };
+      let setupMicResult: MediaStream | null = null;
+      let setupSystemCaptureResult: { stream: MediaStream | null; error: Error | null } = {
+        stream: null,
+        error: null,
+      };
+      const releaseSession = () => {
+        if (activeRecordingSessionId === sessionId) activeRecordingSessionId = null;
+      };
+      const stopScopedMainOnce = () =>
+        startOperation.stopMainOnce(async () => {
+          await window.electronAPI?.meetingTranscriptionStop?.(sessionId).catch(() => undefined);
+        });
+      const teardownStart = async () => {
+        stopMediaStream(setupMicResult);
+        stopMediaStream(setupSystemCaptureResult.stream);
         setupMicResult = null;
         setupSystemCaptureResult = { stream: null, error: null };
         isRecordingFlag = false;
         isStartingFlag = false;
-        await cleanup();
-        releaseSession();
-        return;
-      }
-      adoptSpeakerIndexBase(startResult.speakerIndexBase);
-      const systemAudioMode = startResult.systemAudioMode || initialSystemAudioAccess.mode;
-      const systemAudioStrategy = startResult.systemAudioStrategy || initialSystemAudioStrategy;
-      systemCaptureResult = await ensureRendererSystemAudioCapture({
-        initialDisplayCaptureStrategy,
-        systemAudioStrategy,
-        systemCaptureResult,
-      });
-      setupSystemCaptureResult = systemCaptureResult;
-      if (!isCurrentStart()) {
-        await teardownStart();
-        return;
-      }
-      const systemAudioHandledInMain =
-        systemAudioMode !== "unsupported" && !isRendererSystemAudioStrategy(systemAudioStrategy);
-      if (systemAudioHandledInMain && systemCaptureResult.stream) {
-        stopMediaStream(systemCaptureResult.stream);
-        systemCaptureResult = { stream: null, error: null };
-        setupSystemCaptureResult = systemCaptureResult;
-      }
-      const systemCaptureError = systemAudioHandledInMain ? null : systemCaptureResult.error;
+        await teardownFailedMeetingRecordingSetup({
+          stopBarrier: meetingRecordingStopBarrier,
+          cleanup,
+          stopMain: stopScopedMainOnce,
+          releaseSession,
+        });
+      };
 
-      if (!micResult && (systemAudioHandledInMain || systemCaptureResult.stream)) {
-        reportMeetingError("Microphone capture failed. Continuing with system audio only.");
-      }
+      try {
+        // Main capture can fail while microphone permission is still pending.
+        // Keep its latest report until setup establishes whether this session
+        // actually has system audio, including a possible mic-only fallback.
+        const interruptedCleanup = window.electronAPI?.onMeetingSystemAudioInterrupted?.((data) => {
+          if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
+          if (!systemAudioAvailabilityResolved) {
+            pendingSystemAudioInterruption = data;
+          } else if (sessionSystemAudioActive) {
+            publishSystemAudioInterruption(data);
+          }
+        });
+        const resumedCleanup = window.electronAPI?.onMeetingSystemAudioResumed?.(() => {
+          if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
+          if (pendingSystemAudioInterruption?.reason === "gone_quiet") {
+            pendingSystemAudioInterruption = null;
+          }
+          if (useMeetingRecordingStore.getState().systemAudioInterrupted?.reason === "gone_quiet") {
+            useMeetingRecordingStore.setState({ systemAudioInterrupted: null });
+          }
+        });
+        ipcCleanups.push(() => {
+          pendingSystemAudioInterruption = null;
+          interruptedCleanup?.();
+          resumedCleanup?.();
+        });
 
-      if (!micResult && !systemCaptureResult.stream && !systemAudioHandledInMain) {
-        logger.error("Meeting transcription has no available audio source", {}, "meeting");
-        reportMeetingError(
-          systemAudioMode === "unsupported"
-            ? "No microphone is available and system audio capture is unsupported on this device."
-            : systemCaptureError?.message ||
-                "No microphone is available and system audio capture could not be started.",
-          { isRecording: false, isTranscribing: false }
-        );
-        await teardownStart();
-        return;
-      }
+        if (preparePromise) {
+          logger.debug("Waiting for in-flight prepare to finish...", {}, "meeting");
+          await preparePromise;
+          if (!isCurrentStart()) {
+            await teardownStart();
+            return;
+          }
+        }
 
-      const segmentCleanup = window.electronAPI?.onMeetingTranscriptionSegment?.(
-        (data: MeetingSegmentEvent) => {
-          if (activeRecordingSessionId !== sessionId) return;
-          const current = useMeetingRecordingStore.getState();
-          const reduction = reduceMeetingSegmentEvent(
-            {
-              segments: current.segments,
-              micPartial: current.micPartial,
-              systemPartial: current.systemPartial,
-            },
-            data,
-            {
-              mintSegmentId: () => `seg-${++segmentCounter}`,
-              // Must not call setState: `current.segments` was snapshotted before this runs and the
-              // reduction inserts into that snapshot. Reads of segmentsRefValue (assignProvisionalSpeaker)
-              // still see the previous segments, exactly as before the reducer extraction.
-              decorateFinal: (rawSegment) => {
-                let decorated = rawSegment;
-                for (let i = speakerIdentifications.length - 1; i >= 0; i -= 1) {
-                  decorated = applySpeakerIdentification(decorated, speakerIdentifications[i]);
-                }
-                const provisional = assignProvisionalSpeaker(decorated);
-                reserveSpeakerIndex(provisional.speaker);
-                const lockedName = provisional.speaker
-                  ? speakerLocks.get(provisional.speaker)
-                  : undefined;
-                return lockedName
-                  ? lockTranscriptSpeaker(provisional, {
-                      speakerName: lockedName,
-                      speakerIsPlaceholder: false,
-                      suggestedName: undefined,
-                      suggestedProfileId: undefined,
-                    })
-                  : provisional;
-              },
+        const startTime = performance.now();
+        const initialSystemAudioAccess =
+          (await (window.electronAPI?.checkSystemAudioAccess?.() ??
+            Promise.resolve(DEFAULT_SYSTEM_AUDIO_ACCESS))) ?? getFallbackSystemAudioAccess();
+        if (!isCurrentStart()) {
+          await teardownStart();
+          return;
+        }
+        const { initialSystemAudioStrategy, initialDisplayCaptureStrategy, systemCapturePromise } =
+          prepareMeetingSystemAudioCapture(initialSystemAudioAccess);
+
+        startOperation.markMainStartAttempted();
+        const mainStartPromise = window.electronAPI?.meetingTranscriptionStart?.({
+          ...getMeetingTranscriptionOptions(),
+          noteId: args.noteId ?? null,
+          sessionId,
+          autoEndEligible: args.autoEndEligible,
+          aecEnabled: getSettings().meetingAecEnabled,
+          speakerIndexBase: sessionSpeakerIndexBase,
+        });
+        const micCapturePromise = getMeetingMicConstraints().then(async (constraints) => {
+          if (!isCurrentStart()) return null;
+          try {
+            return await navigator.mediaDevices.getUserMedia(constraints);
+          } catch (err) {
+            const hasExactDevice =
+              typeof constraints.audio === "object" &&
+              constraints.audio !== null &&
+              "deviceId" in constraints.audio;
+            if (hasExactDevice && isCurrentStart()) {
+              try {
+                const fallbackStream = await navigator.mediaDevices.getUserMedia({
+                  audio: MEETING_MIC_PRIMARY_AUDIO_CONSTRAINTS,
+                });
+                logger.info(
+                  "Meeting mic capture recovered using default device",
+                  { error: (err as Error).message },
+                  "meeting"
+                );
+                return fallbackStream;
+              } catch (fallbackErr) {
+                logger.error(
+                  "Meeting mic capture failed, continuing with system audio only",
+                  { error: (fallbackErr as Error).message },
+                  "meeting"
+                );
+                return null;
+              }
             }
-          );
+            logger.error(
+              "Meeting mic capture failed, continuing with system audio only",
+              { error: (err as Error).message, constraints },
+              "meeting"
+            );
+            return null;
+          }
+        });
+        const [startOutcome, micOutcome, systemCaptureOutcome] = await Promise.allSettled([
+          mainStartPromise &&
+            withTimeout(mainStartPromise, 25000, () => {
+              throw new Error("Starting took too long. Check your connection and try again.");
+            }),
+          withTimeout(micCapturePromise, 30000, () => null),
+          withTimeout(systemCapturePromise, 20000, () => ({
+            stream: null,
+            error: new Error("System audio did not start in time."),
+          })),
+        ] as const);
 
-          if (reduction.kind === "retract") {
+        if (micOutcome.status === "fulfilled") setupMicResult = micOutcome.value;
+        if (systemCaptureOutcome.status === "fulfilled") {
+          setupSystemCaptureResult = systemCaptureOutcome.value;
+        }
+        if (startOutcome.status === "rejected") throw startOutcome.reason;
+        if (micOutcome.status === "rejected") throw micOutcome.reason;
+        if (systemCaptureOutcome.status === "rejected") throw systemCaptureOutcome.reason;
+
+        const startResult = startOutcome.value;
+        const micResult = setupMicResult;
+        const initialSystemCaptureResult = setupSystemCaptureResult;
+        let systemCaptureResult = initialSystemCaptureResult;
+
+        const streamsMs = performance.now() - startTime;
+        if (!isCurrentStart()) {
+          logger.info("Meeting transcription aborted during setup (stop called)", {}, "meeting");
+          await teardownStart();
+          return;
+        }
+
+        if (!startResult?.success) {
+          logger.error(
+            "Meeting transcription IPC start failed",
+            { error: startResult?.error, code: startResult?.code },
+            "meeting"
+          );
+          const needsSignIn =
+            startResult?.code === "AUTH_EXPIRED" || startResult?.code === "AUTH_REQUIRED";
+          reportMeetingError(
+            needsSignIn
+              ? "signInRequired"
+              : startResult?.error || "Failed to start meeting transcription",
+            { isRecording: false, isTranscribing: false }
+          );
+          stopMediaStream(micResult);
+          stopMediaStream(systemCaptureResult.stream);
+          setupMicResult = null;
+          setupSystemCaptureResult = { stream: null, error: null };
+          isRecordingFlag = false;
+          isStartingFlag = false;
+          await cleanup();
+          releaseSession();
+          return;
+        }
+        adoptSpeakerIndexBase(startResult.speakerIndexBase);
+        const systemAudioMode = startResult.systemAudioMode || initialSystemAudioAccess.mode;
+        const systemAudioStrategy = startResult.systemAudioStrategy || initialSystemAudioStrategy;
+        systemCaptureResult = await ensureRendererSystemAudioCapture({
+          initialDisplayCaptureStrategy,
+          systemAudioStrategy,
+          systemCaptureResult,
+        });
+        setupSystemCaptureResult = systemCaptureResult;
+        if (!isCurrentStart()) {
+          await teardownStart();
+          return;
+        }
+        const systemAudioHandledInMain =
+          systemAudioMode !== "unsupported" && !isRendererSystemAudioStrategy(systemAudioStrategy);
+        if (systemAudioHandledInMain && systemCaptureResult.stream) {
+          stopMediaStream(systemCaptureResult.stream);
+          systemCaptureResult = { stream: null, error: null };
+          setupSystemCaptureResult = systemCaptureResult;
+        }
+        const systemCaptureError = systemAudioHandledInMain ? null : systemCaptureResult.error;
+
+        if (!micResult && (systemAudioHandledInMain || systemCaptureResult.stream)) {
+          reportMeetingError("Microphone capture failed. Continuing with system audio only.");
+        }
+
+        if (!micResult && !systemCaptureResult.stream && !systemAudioHandledInMain) {
+          logger.error("Meeting transcription has no available audio source", {}, "meeting");
+          reportMeetingError(
+            systemAudioMode === "unsupported"
+              ? "No microphone is available and system audio capture is unsupported on this device."
+              : systemCaptureError?.message ||
+                  "No microphone is available and system audio capture could not be started.",
+            { isRecording: false, isTranscribing: false }
+          );
+          await teardownStart();
+          return;
+        }
+
+        const segmentCleanup = window.electronAPI?.onMeetingTranscriptionSegment?.(
+          (data: MeetingSegmentEvent) => {
+            if (activeRecordingSessionId !== sessionId) return;
+            const current = useMeetingRecordingStore.getState();
+            const reduction = reduceMeetingSegmentEvent(
+              {
+                segments: current.segments,
+                micPartial: current.micPartial,
+                systemPartial: current.systemPartial,
+              },
+              data,
+              {
+                mintSegmentId: () => `seg-${++segmentCounter}`,
+                // Must not call setState: `current.segments` was snapshotted before this runs and the
+                // reduction inserts into that snapshot. Reads of segmentsRefValue (assignProvisionalSpeaker)
+                // still see the previous segments, exactly as before the reducer extraction.
+                decorateFinal: (rawSegment) => {
+                  let decorated = rawSegment;
+                  for (let i = speakerIdentifications.length - 1; i >= 0; i -= 1) {
+                    decorated = applySpeakerIdentification(decorated, speakerIdentifications[i]);
+                  }
+                  const provisional = assignProvisionalSpeaker(decorated);
+                  reserveSpeakerIndex(provisional.speaker);
+                  const lockedName = provisional.speaker
+                    ? speakerLocks.get(provisional.speaker)
+                    : undefined;
+                  return lockedName
+                    ? lockTranscriptSpeaker(provisional, {
+                        speakerName: lockedName,
+                        speakerIsPlaceholder: false,
+                        suggestedName: undefined,
+                        suggestedProfileId: undefined,
+                      })
+                    : provisional;
+                },
+              }
+            );
+
+            if (reduction.kind === "retract") {
+              segmentsRefValue = reduction.state.segments;
+              useMeetingRecordingStore.setState({
+                segments: reduction.state.segments,
+                transcript: buildTranscriptText(reduction.state.segments),
+              });
+              return;
+            }
+
+            if (reduction.kind === "partial") {
+              if (reduction.source === "mic") {
+                useMeetingRecordingStore.setState({ micPartial: reduction.state.micPartial });
+              } else {
+                useMeetingRecordingStore.setState({ systemPartial: reduction.state.systemPartial });
+                if (!systemPartialSpeakerIdValue) {
+                  // Reuse the recent system speaker before minting — the partial id is
+                  // cleared after every final, so always minting spawned one per utterance.
+                  const carried = getRecentSystemSpeaker(Date.now());
+                  setSystemPartialSpeakerIdentity(
+                    carried?.speakerId ?? mintPlaceholderSpeakerId(),
+                    carried?.speakerName ?? null
+                  );
+                }
+              }
+              return;
+            }
+
+            const seg = reduction.inserted;
             segmentsRefValue = reduction.state.segments;
+            // Only the cleared partial goes in the payload (spreading both partial fields would add a
+            // key the pre-reducer code never wrote), so derive it from the inserted segment's source.
+            const partialPatch = seg.source === "mic" ? { micPartial: "" } : { systemPartial: "" };
             useMeetingRecordingStore.setState({
               segments: reduction.state.segments,
               transcript: buildTranscriptText(reduction.state.segments),
+              ...partialPatch,
             });
-            return;
-          }
-
-          if (reduction.kind === "partial") {
-            if (reduction.source === "mic") {
-              useMeetingRecordingStore.setState({ micPartial: reduction.state.micPartial });
-            } else {
-              useMeetingRecordingStore.setState({ systemPartial: reduction.state.systemPartial });
-              if (!systemPartialSpeakerIdValue) {
-                // Reuse the recent system speaker before minting — the partial id is
-                // cleared after every final, so always minting spawned one per utterance.
-                const carried = getRecentSystemSpeaker(Date.now());
-                setSystemPartialSpeakerIdentity(
-                  carried?.speakerId ?? mintPlaceholderSpeakerId(),
-                  carried?.speakerName ?? null
-                );
-              }
+            if (seg.source === "system" && seg.speaker) {
+              rememberSystemSpeaker(
+                seg.speaker,
+                seg.speakerName ?? null,
+                !!seg.speakerIsPlaceholder,
+                seg.timestamp ?? Date.now()
+              );
             }
-            return;
-          }
-
-          const seg = reduction.inserted;
-          segmentsRefValue = reduction.state.segments;
-          // Only the cleared partial goes in the payload (spreading both partial fields would add a
-          // key the pre-reducer code never wrote), so derive it from the inserted segment's source.
-          const partialPatch = seg.source === "mic" ? { micPartial: "" } : { systemPartial: "" };
-          useMeetingRecordingStore.setState({
-            segments: reduction.state.segments,
-            transcript: buildTranscriptText(reduction.state.segments),
-            ...partialPatch,
-          });
-          if (seg.source === "system" && seg.speaker) {
-            rememberSystemSpeaker(
-              seg.speaker,
-              seg.speakerName ?? null,
-              !!seg.speakerIsPlaceholder,
-              seg.timestamp ?? Date.now()
-            );
-          }
-          if (seg.source === "system") {
-            setSystemPartialSpeakerIdentity(null, null);
-          }
-        }
-      );
-      if (segmentCleanup) ipcCleanups.push(segmentCleanup);
-
-      const speakerCleanup = window.electronAPI?.onMeetingSpeakerIdentified?.((data) => {
-        if (activeRecordingSessionId !== sessionId) return;
-        reserveSpeakerIndex(data.speakerId);
-        setSystemPartialSpeakerIdentity(data.speakerId, data.displayName ?? null);
-        rememberSystemSpeaker(data.speakerId, data.displayName ?? null, false, data.endTime);
-        speakerIdentifications = [
-          ...speakerIdentifications.filter(
-            (id) => id.endTime >= data.endTime - SPEAKER_IDENTIFICATION_RETENTION_MS
-          ),
-          data,
-        ];
-        const next = useMeetingRecordingStore
-          .getState()
-          .segments.map((segment) => applySpeakerIdentification(segment, data));
-        segmentsRefValue = next;
-        useMeetingRecordingStore.setState({ segments: next });
-      });
-      if (speakerCleanup) ipcCleanups.push(speakerCleanup);
-
-      const mergeCleanup = window.electronAPI?.onMeetingSpeakersMerged?.((merges) => {
-        if (activeRecordingSessionId !== sessionId) return;
-        let next = useMeetingRecordingStore.getState().segments;
-        for (const { keep, remove, displayName } of merges) {
-          next = next.map((seg) => {
-            if (seg.speaker !== remove) return seg;
-            // Locked segments keep their user-set name but must still move to the
-            // kept cluster: the removed id no longer exists in the identifier, so
-            // later merges and renames would never reach a segment left on it.
-            if (seg.speakerLocked) {
-              return normalizeTranscriptSegment({ ...seg, speaker: keep });
+            if (seg.source === "system") {
+              setSystemPartialSpeakerIdentity(null, null);
             }
-            return normalizeTranscriptSegment({
-              ...seg,
-              speaker: keep,
-              speakerName: displayName ?? seg.speakerName,
-            });
-          });
-        }
-        segmentsRefValue = next;
-        useMeetingRecordingStore.setState({ segments: next });
-
-        for (const { keep, remove, displayName } of merges) {
-          if (recentSystemSpeaker?.speakerId === remove) {
-            recentSystemSpeaker.speakerId = keep;
-            if (displayName) recentSystemSpeaker.speakerName = displayName;
           }
-
-          for (const id of speakerIdentifications) {
-            if (id.speakerId === remove) id.speakerId = keep;
-          }
-
-          const lockedName = speakerLocks.get(remove);
-          if (lockedName) {
-            speakerLocks.set(keep, lockedName);
-            speakerLocks.delete(remove);
-          }
-        }
-      });
-      if (mergeCleanup) ipcCleanups.push(mergeCleanup);
-
-      const errorCleanup = window.electronAPI?.onMeetingTranscriptionError?.((err) => {
-        if (activeRecordingSessionId !== sessionId) return;
-        reportMeetingError(err);
-        logger.error("Meeting transcription stream error", { error: err }, "meeting");
-      });
-      if (errorCleanup) ipcCleanups.push(errorCleanup);
-
-      const fatalErrorCleanup = window.electronAPI?.onMeetingTranscriptionFatalError?.((err) => {
-        if (activeRecordingSessionId !== sessionId) return;
-        reportMeetingError(err);
-        logger.error(
-          "Meeting transcription stopped after connection loss",
-          { error: err },
-          "meeting"
         );
-        if (isRecordingFlag) void stopRecording(sessionId);
-      });
-      if (fatalErrorCleanup) ipcCleanups.push(fatalErrorCleanup);
+        if (segmentCleanup) ipcCleanups.push(segmentCleanup);
 
-      // One-shot from main (~45s in) when the system tap has streamed only
-      // silence; main never emits it for mic-only sessions, but gate on this
-      // session's own system-audio state anyway.
-      const systemAudioSilentCleanup = window.electronAPI?.onMeetingSystemAudioSilent?.((data) => {
-        if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
-        if (!sessionSystemAudioActive) return;
-        if (useMeetingRecordingStore.getState().systemAudioSilentWarning) return;
-        logger.warn(
-          "Meeting system audio has produced only silence",
-          { systemAudioStrategy: data?.systemAudioStrategy },
-          "meeting"
-        );
-        useMeetingRecordingStore.setState({ systemAudioSilentWarning: true });
-      });
-      if (systemAudioSilentCleanup) ipcCleanups.push(systemAudioSilentCleanup);
-
-      // Main re-derives the expected count when participants are added mid-meeting
-      // (never for a count set explicitly via the stepper — main skips those).
-      const speakerConfigCleanup = window.electronAPI?.onMeetingSessionSpeakerConfigUpdated?.(
-        (config) => {
+        const speakerCleanup = window.electronAPI?.onMeetingSpeakerIdentified?.((data) => {
           if (activeRecordingSessionId !== sessionId) return;
-          const clamped = Math.max(1, Math.min(MAX_SPEAKER_COUNT, config.expectedCount));
-          useMeetingRecordingStore.setState({ sessionExpectedCount: clamped });
-        }
-      );
-      if (speakerConfigCleanup) ipcCleanups.push(speakerConfigCleanup);
+          reserveSpeakerIndex(data.speakerId);
+          setSystemPartialSpeakerIdentity(data.speakerId, data.displayName ?? null);
+          rememberSystemSpeaker(data.speakerId, data.displayName ?? null, false, data.endTime);
+          speakerIdentifications = [
+            ...speakerIdentifications.filter(
+              (id) => id.endTime >= data.endTime - SPEAKER_IDENTIFICATION_RETENTION_MS
+            ),
+            data,
+          ];
+          const next = useMeetingRecordingStore
+            .getState()
+            .segments.map((segment) => applySpeakerIdentification(segment, data));
+          segmentsRefValue = next;
+          useMeetingRecordingStore.setState({ segments: next });
+        });
+        if (speakerCleanup) ipcCleanups.push(speakerCleanup);
 
-      if (startResult.oneOnOneAttendee) {
-        const synthetic: SpeakerIdentification = {
-          // Main's live identifier mints the session's first cluster at the base too.
-          speakerId: `speaker_${sessionSpeakerIndexBase}`,
-          displayName: startResult.oneOnOneAttendee.displayName,
-          startTime: 0,
-          endTime: Number.MAX_SAFE_INTEGER,
-        };
-        reserveSpeakerIndex(synthetic.speakerId);
-        setSystemPartialSpeakerIdentity(synthetic.speakerId, synthetic.displayName);
-        rememberSystemSpeaker(synthetic.speakerId, synthetic.displayName, false, Date.now());
-        speakerIdentifications.push(synthetic);
-      }
+        const mergeCleanup = window.electronAPI?.onMeetingSpeakersMerged?.((merges) => {
+          if (activeRecordingSessionId !== sessionId) return;
+          let next = useMeetingRecordingStore.getState().segments;
+          for (const { keep, remove, displayName } of merges) {
+            next = next.map((seg) => {
+              if (seg.speaker !== remove) return seg;
+              // Locked segments keep their user-set name but must still move to the
+              // kept cluster: the removed id no longer exists in the identifier, so
+              // later merges and renames would never reach a segment left on it.
+              if (seg.speakerLocked) {
+                return normalizeTranscriptSegment({ ...seg, speaker: keep });
+              }
+              return normalizeTranscriptSegment({
+                ...seg,
+                speaker: keep,
+                speakerName: displayName ?? seg.speakerName,
+              });
+            });
+          }
+          segmentsRefValue = next;
+          useMeetingRecordingStore.setState({ segments: next });
 
-      const pendingMicChunks: ArrayBuffer[] = [];
-      const pendingSystemChunks: ArrayBuffer[] = [];
-      let socketReady = false;
-
-      let micPipelinePromise: Promise<void> | null = null;
-      if (micResult) {
-        micStream = micResult;
-        setupMicResult = null;
-        // The denoiser's models run at 48 kHz (the PCM worklet brings the audio back to 24 kHz). It is off while
-        // the native echo canceller is on, which needs the raw mic, and when the setting is off.
-        const denoiseWanted =
-          getSettings().meetingDenoiseEnabled && !getSettings().meetingAecEnabled;
-        const ctx = new AudioContext({ sampleRate: denoiseWanted ? DENOISE_SAMPLE_RATE : 24000 });
-        micContext = ctx;
-        await detachFromOutputDevice(ctx);
-        if (denoiseWanted) {
-          micDenoiser = await createMicDenoiser(ctx);
-          logger.info("Meeting mic denoiser", { active: !!micDenoiser }, "meeting");
-        }
-        if (!isCurrentStart()) {
-          await teardownStart();
-          return;
-        }
-
-        micPipelinePromise = createAudioPipeline({
-          stream: micResult,
-          context: ctx,
-          denoiser: micDenoiser,
-          onChunk: (chunk) => {
-            if (!isRecordingFlag || activeRecordingSessionId !== sessionId) return;
-            if (socketReady) {
-              window.electronAPI?.meetingTranscriptionSend?.(chunk, "mic");
-              return;
+          for (const { keep, remove, displayName } of merges) {
+            if (recentSystemSpeaker?.speakerId === remove) {
+              recentSystemSpeaker.speakerId = keep;
+              if (displayName) recentSystemSpeaker.speakerName = displayName;
             }
-            pendingMicChunks.push(chunk.slice(0));
-          },
-        }).then(async ({ source, processor }) => {
+
+            for (const id of speakerIdentifications) {
+              if (id.speakerId === remove) id.speakerId = keep;
+            }
+
+            const lockedName = speakerLocks.get(remove);
+            if (lockedName) {
+              speakerLocks.set(keep, lockedName);
+              speakerLocks.delete(remove);
+            }
+          }
+        });
+        if (mergeCleanup) ipcCleanups.push(mergeCleanup);
+
+        const errorCleanup = window.electronAPI?.onMeetingTranscriptionError?.((err) => {
+          if (activeRecordingSessionId !== sessionId) return;
+          reportMeetingError(err);
+          logger.error("Meeting transcription stream error", { error: err }, "meeting");
+        });
+        if (errorCleanup) ipcCleanups.push(errorCleanup);
+
+        const fatalErrorCleanup = window.electronAPI?.onMeetingTranscriptionFatalError?.((err) => {
+          if (activeRecordingSessionId !== sessionId) return;
+          reportMeetingError(err);
+          logger.error(
+            "Meeting transcription stopped after connection loss",
+            { error: err },
+            "meeting"
+          );
+          if (isRecordingFlag) void stopRecording(sessionId);
+        });
+        if (fatalErrorCleanup) ipcCleanups.push(fatalErrorCleanup);
+
+        // One-shot from main (~45s in) when the system tap has streamed only
+        // silence; main never emits it for mic-only sessions, but gate on this
+        // session's own system-audio state anyway.
+        const systemAudioSilentCleanup = window.electronAPI?.onMeetingSystemAudioSilent?.(
+          (data) => {
+            if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
+            if (!sessionSystemAudioActive) return;
+            if (useMeetingRecordingStore.getState().systemAudioSilentWarning) return;
+            logger.warn(
+              "Meeting system audio has produced only silence",
+              { systemAudioStrategy: data?.systemAudioStrategy },
+              "meeting"
+            );
+            useMeetingRecordingStore.setState({ systemAudioSilentWarning: true });
+          }
+        );
+        if (systemAudioSilentCleanup) ipcCleanups.push(systemAudioSilentCleanup);
+
+        // Main re-derives the expected count when participants are added mid-meeting
+        // (never for a count set explicitly via the stepper — main skips those).
+        const speakerConfigCleanup = window.electronAPI?.onMeetingSessionSpeakerConfigUpdated?.(
+          (config) => {
+            if (activeRecordingSessionId !== sessionId) return;
+            const clamped = Math.max(1, Math.min(MAX_SPEAKER_COUNT, config.expectedCount));
+            useMeetingRecordingStore.setState({ sessionExpectedCount: clamped });
+          }
+        );
+        if (speakerConfigCleanup) ipcCleanups.push(speakerConfigCleanup);
+
+        if (startResult.oneOnOneAttendee) {
+          const synthetic: SpeakerIdentification = {
+            // Main's live identifier mints the session's first cluster at the base too.
+            speakerId: `speaker_${sessionSpeakerIndexBase}`,
+            displayName: startResult.oneOnOneAttendee.displayName,
+            startTime: 0,
+            endTime: Number.MAX_SAFE_INTEGER,
+          };
+          reserveSpeakerIndex(synthetic.speakerId);
+          setSystemPartialSpeakerIdentity(synthetic.speakerId, synthetic.displayName);
+          rememberSystemSpeaker(synthetic.speakerId, synthetic.displayName, false, Date.now());
+          speakerIdentifications.push(synthetic);
+        }
+
+        const pendingMicChunks: ArrayBuffer[] = [];
+        const pendingSystemChunks: ArrayBuffer[] = [];
+        let socketReady = false;
+
+        let micPipelinePromise: Promise<void> | null = null;
+        if (micResult) {
+          micStream = micResult;
+          setupMicResult = null;
+          // The denoiser's models run at 48 kHz (the PCM worklet brings the audio back to 24 kHz). It is off while
+          // the native echo canceller is on, which needs the raw mic, and when the setting is off.
+          const denoiseWanted =
+            getSettings().meetingDenoiseEnabled && !getSettings().meetingAecEnabled;
+          const ctx = new AudioContext({ sampleRate: denoiseWanted ? DENOISE_SAMPLE_RATE : 24000 });
+          micContext = ctx;
+          await detachFromOutputDevice(ctx);
+          if (denoiseWanted) {
+            micDenoiser = await createMicDenoiser(ctx);
+            logger.info("Meeting mic denoiser", { active: !!micDenoiser }, "meeting");
+          }
           if (!isCurrentStart()) {
-            source.disconnect();
-            await flushAndDisconnectProcessor(processor);
+            await teardownStart();
             return;
           }
-          micSource = source;
-          micProcessor = processor;
 
-          // AnalyserNode must reach the destination for Chrome's pull-based
-          // renderer to update its internal buffer; route through a muted gain.
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 256;
-          analyser.smoothingTimeConstant = 0.4;
-          const analyserSink = ctx.createGain();
-          analyserSink.gain.value = 0;
-          source.connect(analyser);
-          analyser.connect(analyserSink);
-          analyserSink.connect(ctx.destination);
-          micAnalyser = analyser;
-
-          const micTrack = micResult.getAudioTracks()[0];
-          logger.info(
-            "Mic capture started for meeting transcription",
-            {
-              label: micTrack?.label,
-              settings: micTrack?.getSettings(),
+          micPipelinePromise = createAudioPipeline({
+            stream: micResult,
+            context: ctx,
+            denoiser: micDenoiser,
+            onChunk: (chunk) => {
+              if (!isRecordingFlag || activeRecordingSessionId !== sessionId) return;
+              if (socketReady) {
+                window.electronAPI?.meetingTranscriptionSend?.(chunk, "mic");
+                return;
+              }
+              pendingMicChunks.push(chunk.slice(0));
             },
-            "meeting"
-          );
-        });
-      }
-
-      if (micPipelinePromise) {
-        await micPipelinePromise;
-        if (!isCurrentStart()) {
-          await teardownStart();
-          return;
-        }
-        micRecovery = new ActiveMicRecoveryController({
-          mediaDevices: navigator.mediaDevices,
-          acquire: async (reason) => {
-            try {
-              return await navigator.mediaDevices.getUserMedia(
-                await getMeetingMicConstraints(
-                  reason === "devicechange" || reason === "devicechange-ended"
-                )
-              );
-            } catch {
-              return navigator.mediaDevices.getUserMedia({
-                audio: MEETING_MIC_PRIMARY_AUDIO_CONSTRAINTS,
-              });
-            }
-          },
-          onStatusChange: (status) => {
-            if (activeRecordingSessionId !== sessionId) return;
-            useMeetingRecordingStore.setState({
-              micCaptureStatus: status,
-              ...(status === "active" ? {} : { currentMicLevel: 0 }),
-            });
-          },
-          onRecovered: async (replacement, previous) => {
-            if (
-              !isRecordingFlag ||
-              activeRecordingSessionId !== sessionId ||
-              !micContext ||
-              !micProcessor
-            ) {
-              throw new Error("Meeting recording is no longer active");
-            }
-            const nextSource = micContext.createMediaStreamSource(replacement);
-            nextSource.connect(micDenoiser ? micDenoiser.input : micProcessor);
-            if (micAnalyser) nextSource.connect(micAnalyser);
-            micSource?.disconnect();
-            previous?.getTracks().forEach((track) => track.stop());
-            micSource = nextSource;
-            micStream = replacement;
-            logger.info("Meeting microphone capture recovered", {}, "meeting");
-          },
-        });
-        await micRecovery.start(micStream, {
-          followDefault: followsSystemDefaultMic(getSettings()),
-        });
-        if (!isCurrentStart()) {
-          await teardownStart();
-          return;
-        }
-      }
-
-      // Builds the renderer-side capture graph for the system channel. Shared
-      // by the initial start and by the mid-session takeover registered below.
-      const attachRendererSystemAudio = async (stream: MediaStream) => {
-        systemStream = stream;
-        const ctx = new AudioContext({ sampleRate: 24000 });
-        systemContext = ctx;
-        await detachFromOutputDevice(ctx);
-        const { source, processor } = await createAudioPipeline({
-          stream,
-          context: ctx,
-          onChunk: (chunk) => {
-            if (!isRecordingFlag || activeRecordingSessionId !== sessionId) return;
-            if (socketReady) {
-              window.electronAPI?.meetingTranscriptionSend?.(chunk, "system");
+          }).then(async ({ source, processor }) => {
+            if (!isCurrentStart()) {
+              source.disconnect();
+              await flushAndDisconnectProcessor(processor);
               return;
             }
-            pendingSystemChunks.push(chunk.slice(0));
-          },
-        });
-        systemSource = source;
-        systemProcessor = processor;
-      };
+            micSource = source;
+            micProcessor = processor;
 
-      if (systemCaptureResult.stream) {
-        setupSystemCaptureResult = { stream: null, error: null };
-        await attachRendererSystemAudio(systemCaptureResult.stream);
-        if (!isCurrentStart()) {
-          await teardownStart();
-          return;
+            // AnalyserNode must reach the destination for Chrome's pull-based
+            // renderer to update its internal buffer; route through a muted gain.
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.4;
+            const analyserSink = ctx.createGain();
+            analyserSink.gain.value = 0;
+            source.connect(analyser);
+            analyser.connect(analyserSink);
+            analyserSink.connect(ctx.destination);
+            micAnalyser = analyser;
+
+            const micTrack = micResult.getAudioTracks()[0];
+            logger.info(
+              "Mic capture started for meeting transcription",
+              {
+                label: micTrack?.label,
+                settings: micTrack?.getSettings(),
+              },
+              "meeting"
+            );
+          });
         }
-      } else if (systemCaptureError) {
-        if (systemAudioStrategy === "loopback") {
-          logger.warn(
-            "System audio loopback failed, continuing with mic only",
-            { error: systemCaptureError.message },
-            "meeting"
-          );
-          if (micResult) {
-            reportMeetingError("System audio capture failed. Continuing with microphone only.");
+
+        if (micPipelinePromise) {
+          await micPipelinePromise;
+          if (!isCurrentStart()) {
+            await teardownStart();
+            return;
+          }
+          micRecovery = new ActiveMicRecoveryController({
+            mediaDevices: navigator.mediaDevices,
+            acquire: async (reason) => {
+              try {
+                return await navigator.mediaDevices.getUserMedia(
+                  await getMeetingMicConstraints(
+                    reason === "devicechange" || reason === "devicechange-ended"
+                  )
+                );
+              } catch {
+                return navigator.mediaDevices.getUserMedia({
+                  audio: MEETING_MIC_PRIMARY_AUDIO_CONSTRAINTS,
+                });
+              }
+            },
+            onStatusChange: (status) => {
+              if (activeRecordingSessionId !== sessionId) return;
+              useMeetingRecordingStore.setState({
+                micCaptureStatus: status,
+                ...(status === "active" ? {} : { currentMicLevel: 0 }),
+              });
+            },
+            onRecovered: async (replacement, previous) => {
+              if (
+                !isRecordingFlag ||
+                activeRecordingSessionId !== sessionId ||
+                !micContext ||
+                !micProcessor
+              ) {
+                throw new Error("Meeting recording is no longer active");
+              }
+              const nextSource = micContext.createMediaStreamSource(replacement);
+              nextSource.connect(micDenoiser ? micDenoiser.input : micProcessor);
+              if (micAnalyser) nextSource.connect(micAnalyser);
+              micSource?.disconnect();
+              previous?.getTracks().forEach((track) => track.stop());
+              micSource = nextSource;
+              micStream = replacement;
+              logger.info("Meeting microphone capture recovered", {}, "meeting");
+            },
+          });
+          await micRecovery.start(micStream, {
+            followDefault: followsSystemDefaultMic(getSettings()),
+          });
+          if (!isCurrentStart()) {
+            await teardownStart();
+            return;
           }
         }
-      }
 
-      // Main sends this when a native helper reports it is capturing silence
-      // while audio is really playing, which activation success cannot detect.
-      // Main keeps the helper until this loopback hears audio the helper misses.
-      if (systemAudioHandledInMain) {
-        const degradedCleanup = window.electronAPI?.onMeetingSystemAudioDegraded?.(() => {
-          if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
-          if (systemStream) return;
-          void (async () => {
-            const reportTakeoverFailure = (error: Error | null) => {
-              logger.warn(
-                "Renderer loopback takeover failed after native system audio went silent",
-                { error: error?.message },
-                "meeting"
-              );
-              publishSystemAudioInterruption({
-                systemAudioStrategy: "loopback",
-                reason: "loopback_takeover_failed",
-                recovering: false,
-              });
-              sessionSystemAudioActive = false;
-              void window.electronAPI
-                ?.meetingTranscriptionSetSystemAudioAvailable?.(sessionId, false)
-                .catch(() => undefined);
-            };
-            const takeover = await requestSystemAudioDisplayStream(
-              getDisplayCaptureModeForStrategy("loopback")
-            );
-            if (activeRecordingSessionId !== sessionId || !isRecordingFlag || systemStream) {
-              stopMediaStream(takeover.stream);
-              return;
-            }
-            if (!takeover.stream) {
-              reportTakeoverFailure(takeover.error);
-              return;
-            }
-            try {
-              await attachRendererSystemAudio(takeover.stream);
-              logger.info("Renderer loopback started beside native system audio", {}, "meeting");
-            } catch (error) {
-              // A stop mid-attach also lands here, and its cleanup owns the graph.
-              if (activeRecordingSessionId === sessionId && isRecordingFlag) {
-                reportTakeoverFailure(error as Error);
-                await releaseSystemAudioCapture();
+        // Builds the renderer-side capture graph for the system channel. Shared
+        // by the initial start and by the mid-session takeover registered below.
+        const attachRendererSystemAudio = async (stream: MediaStream) => {
+          systemStream = stream;
+          const ctx = new AudioContext({ sampleRate: 24000 });
+          systemContext = ctx;
+          await detachFromOutputDevice(ctx);
+          const { source, processor } = await createAudioPipeline({
+            stream,
+            context: ctx,
+            onChunk: (chunk) => {
+              if (!isRecordingFlag || activeRecordingSessionId !== sessionId) return;
+              if (socketReady) {
+                window.electronAPI?.meetingTranscriptionSend?.(chunk, "system");
+                return;
               }
+              pendingSystemChunks.push(chunk.slice(0));
+            },
+          });
+          systemSource = source;
+          systemProcessor = processor;
+        };
+
+        if (systemCaptureResult.stream) {
+          setupSystemCaptureResult = { stream: null, error: null };
+          await attachRendererSystemAudio(systemCaptureResult.stream);
+          if (!isCurrentStart()) {
+            await teardownStart();
+            return;
+          }
+        } else if (systemCaptureError) {
+          if (systemAudioStrategy === "loopback") {
+            logger.warn(
+              "System audio loopback failed, continuing with mic only",
+              { error: systemCaptureError.message },
+              "meeting"
+            );
+            if (micResult) {
+              reportMeetingError("System audio capture failed. Continuing with microphone only.");
             }
-          })();
-        });
-        if (degradedCleanup) ipcCleanups.push(degradedCleanup);
-      }
+          }
+        }
 
-      if (!isCurrentStart()) {
-        logger.info(
-          "Meeting transcription aborted during pipeline setup (stop called)",
-          {},
-          "meeting"
-        );
-        await teardownStart();
-        return;
-      }
+        // Main sends this when a native helper reports it is capturing silence
+        // while audio is really playing, which activation success cannot detect.
+        // Main keeps the helper until this loopback hears audio the helper misses.
+        if (systemAudioHandledInMain) {
+          const degradedCleanup = window.electronAPI?.onMeetingSystemAudioDegraded?.(() => {
+            if (activeRecordingSessionId !== sessionId || !isRecordingFlag) return;
+            if (systemStream) return;
+            void (async () => {
+              const reportTakeoverFailure = (error: Error | null) => {
+                logger.warn(
+                  "Renderer loopback takeover failed after native system audio went silent",
+                  { error: error?.message },
+                  "meeting"
+                );
+                publishSystemAudioInterruption({
+                  systemAudioStrategy: "loopback",
+                  reason: "loopback_takeover_failed",
+                  recovering: false,
+                });
+                sessionSystemAudioActive = false;
+                void window.electronAPI
+                  ?.meetingTranscriptionSetSystemAudioAvailable?.(sessionId, false)
+                  .catch(() => undefined);
+              };
+              const takeover = await requestSystemAudioDisplayStream(
+                getDisplayCaptureModeForStrategy("loopback")
+              );
+              if (activeRecordingSessionId !== sessionId || !isRecordingFlag || systemStream) {
+                stopMediaStream(takeover.stream);
+                return;
+              }
+              if (!takeover.stream) {
+                reportTakeoverFailure(takeover.error);
+                return;
+              }
+              try {
+                await attachRendererSystemAudio(takeover.stream);
+                logger.info("Renderer loopback started beside native system audio", {}, "meeting");
+              } catch (error) {
+                // A stop mid-attach also lands here, and its cleanup owns the graph.
+                if (activeRecordingSessionId === sessionId && isRecordingFlag) {
+                  reportTakeoverFailure(error as Error);
+                  await releaseSystemAudioCapture();
+                }
+              }
+            })();
+          });
+          if (degradedCleanup) ipcCleanups.push(degradedCleanup);
+        }
 
-      const systemAudioAvailable = systemAudioHandledInMain || systemStream !== null;
-      sessionSystemAudioActive = systemAudioAvailable;
-      systemAudioAvailabilityResolved = true;
-      if (systemAudioAvailable && pendingSystemAudioInterruption) {
-        publishSystemAudioInterruption(pendingSystemAudioInterruption);
-      }
-      pendingSystemAudioInterruption = null;
-      try {
-        const availabilityResult =
-          await window.electronAPI?.meetingTranscriptionSetSystemAudioAvailable?.(
-            sessionId,
-            systemAudioAvailable
+        if (!isCurrentStart()) {
+          logger.info(
+            "Meeting transcription aborted during pipeline setup (stop called)",
+            {},
+            "meeting"
           );
-        if (availabilityResult && !availabilityResult.success) {
+          await teardownStart();
+          return;
+        }
+
+        const systemAudioAvailable = systemAudioHandledInMain || systemStream !== null;
+        sessionSystemAudioActive = systemAudioAvailable;
+        systemAudioAvailabilityResolved = true;
+        if (systemAudioAvailable && pendingSystemAudioInterruption) {
+          publishSystemAudioInterruption(pendingSystemAudioInterruption);
+        }
+        pendingSystemAudioInterruption = null;
+        try {
+          const availabilityResult =
+            await window.electronAPI?.meetingTranscriptionSetSystemAudioAvailable?.(
+              sessionId,
+              systemAudioAvailable
+            );
+          if (availabilityResult && !availabilityResult.success) {
+            logger.warn(
+              "Meeting auto-end system-audio confirmation was rejected",
+              { sessionId, reason: availabilityResult.reason },
+              "meeting"
+            );
+          }
+        } catch (error) {
+          // Recording remains usable; auto-end stays disabled for this session.
           logger.warn(
-            "Meeting auto-end system-audio confirmation was rejected",
-            { sessionId, reason: availabilityResult.reason },
+            "Meeting auto-end system-audio confirmation failed",
+            { sessionId, error: (error as Error).message },
             "meeting"
           );
         }
-      } catch (error) {
-        // Recording remains usable; auto-end stays disabled for this session.
-        logger.warn(
-          "Meeting auto-end system-audio confirmation failed",
-          { sessionId, error: (error as Error).message },
+
+        if (!isCurrentStart()) {
+          await teardownStart();
+          return;
+        }
+
+        startOperation.markCommitted();
+        isStartingFlag = false;
+        socketReady = true;
+
+        for (const chunk of pendingMicChunks) {
+          window.electronAPI?.meetingTranscriptionSend?.(chunk, "mic");
+        }
+        for (const chunk of pendingSystemChunks) {
+          window.electronAPI?.meetingTranscriptionSend?.(chunk, "system");
+        }
+
+        const totalMs = performance.now() - startTime;
+        logger.info(
+          "Meeting transcription started successfully",
+          {
+            systemAudioMode,
+            systemAudioStrategy,
+            bufferedChunks: pendingMicChunks.length,
+            bufferedSystemChunks: pendingSystemChunks.length,
+            streamsMs: Math.round(streamsMs),
+            totalMs: Math.round(totalMs),
+            wasPrepared: isPrepared,
+          },
           "meeting"
         );
-      }
-
-      if (!isCurrentStart()) {
+      } catch (err) {
+        logger.error(
+          "Meeting transcription setup failed",
+          { error: (err as Error).message },
+          "meeting"
+        );
+        reportMeetingError((err as Error).message, { isRecording: false, isTranscribing: false });
+        isRecordingFlag = false;
+        isStartingFlag = false;
         await teardownStart();
-        return;
       }
-
-      startOperation.markCommitted();
-      isStartingFlag = false;
-      socketReady = true;
-
-      for (const chunk of pendingMicChunks) {
-        window.electronAPI?.meetingTranscriptionSend?.(chunk, "mic");
-      }
-      for (const chunk of pendingSystemChunks) {
-        window.electronAPI?.meetingTranscriptionSend?.(chunk, "system");
-      }
-
-      const totalMs = performance.now() - startTime;
-      logger.info(
-        "Meeting transcription started successfully",
-        {
-          systemAudioMode,
-          systemAudioStrategy,
-          bufferedChunks: pendingMicChunks.length,
-          bufferedSystemChunks: pendingSystemChunks.length,
-          streamsMs: Math.round(streamsMs),
-          totalMs: Math.round(totalMs),
-          wasPrepared: isPrepared,
-        },
-        "meeting"
-      );
-    } catch (err) {
-      logger.error(
-        "Meeting transcription setup failed",
-        { error: (err as Error).message },
-        "meeting"
-      );
-      reportMeetingError((err as Error).message, { isRecording: false, isTranscribing: false });
-      isRecordingFlag = false;
-      isStartingFlag = false;
-      await teardownStart();
-    }
-  });
+    })
+    .finally(() => {
+      clearTimeout(startingWatchdog);
+      useMeetingRecordingStore.setState({ isStarting: false });
+    });
   return true;
 }
 
@@ -1714,12 +1752,15 @@ export async function stopRecording(expectedSessionId?: string): Promise<StopRec
     isRecordingFlag = false;
     isStartingFlag = false;
     useMeetingRecordingStore.setState({ isRecording: false, isTranscribing: false });
+    setTimeout(() => void playStopCue(), 500); // after capture has closed
 
     // Persist here, not in a notes-view effect: an auto-end stop can fire while
     // that view is unmounted, and any view-scoped saver dies with it. (Delayed
     // diarization results are persisted by the module-level listener below.)
     const { recordingNoteId, segments: finalSegments } = useMeetingRecordingStore.getState();
     const hasNewSegments = finalSegments.length > sessionSeedLength;
+    // A meeting that captured speech gets its AI summary as soon as its note shows the transcript.
+    if (recordingNoteId != null && hasNewSegments) markMeetingSummaryPending(recordingNoteId);
     let stopTranscript = "";
     const persistTranscript = async (transcript: string) => {
       if (recordingNoteId == null) return;

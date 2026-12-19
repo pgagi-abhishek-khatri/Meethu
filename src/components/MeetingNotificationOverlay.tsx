@@ -17,6 +17,7 @@ import type {
   MeetingSurfaceState,
 } from "../types/electron";
 import { MeetingNotificationCard } from "./MeetingNotificationCard";
+import { playPromptCue } from "../utils/dictationCues";
 import { MeetingNotificationFolderPicker } from "./MeetingNotificationFolderPicker";
 import { meetingFolderLabel } from "./meetingFolderLabel";
 import { Check, ChevronDown } from "./icons";
@@ -119,6 +120,12 @@ export default function MeetingNotificationOverlay(): ReactElement {
     [loadContext]
   );
   useEffect(() => () => feedbackTimers.current.forEach(clearTimeout), []);
+  // A soft chirp for calendar prompts only: a "detected" prompt means the mic is already in use,
+  // so the user is probably on a call and a sound from the speakers would leak into it.
+  useEffect(() => {
+    const variant = dataRef.current?.variant;
+    if (isVisible && variant && variant !== "detected") void playPromptCue();
+  }, [isVisible]);
   useEffect(() => {
     const offClose = window.electronAPI.onMeetingNotificationSurfaceClosed?.((state) => {
       layoutRevision.current = Math.max(layoutRevision.current, state.revision);

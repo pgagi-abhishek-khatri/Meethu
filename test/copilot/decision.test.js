@@ -78,16 +78,25 @@ test("one call asks few questions; relation only when a card or analysis could c
   const base = Object.keys(d.buildQuestions(ctx()).questions);
   assert.deepEqual(base.sort(), [
     "act",
+    "answerable",
     "asked_of_assistant",
     "chatter",
     "complete",
+    "gap",
     "kind",
     "needs_web",
   ]);
   const withCard = d.buildQuestions(ctx({ hasCards: true })).questions;
   assert.ok("relation" in withCard);
+  assert.ok("already_answered" in withCard);
+  assert.ok(!("already_answered" in d.buildQuestions(ctx()).questions));
   const job = d.buildQuestions(ctx({ running: [{ id: "j1", topic: "GDP of France" }] })).questions;
-  assert.deepEqual(Object.keys(job.relation.criteria), ["new", "covered", "replace_j1"]);
+  assert.deepEqual(Object.keys(job.relation.criteria), ["new", "covered", "reply", "replace_j1"]);
+  // a card shown a moment ago can be redone too
+  const shown = d.buildQuestions(
+    ctx({ updatable: [{ id: "j2", topic: "Refund window" }] })
+  ).questions;
+  assert.deepEqual(Object.keys(shown.relation.criteria), ["new", "covered", "reply", "replace_j2"]);
 });
 
 test("questions drop disabled capabilities and kinds", () => {
@@ -118,12 +127,12 @@ test("a clear need runs; small talk waits", () => {
 });
 
 test("the quiet level moves the bar", () => {
-  const a = answers({ act: 0.4 });
+  const a = answers({ act: 0.5 });
   assert.equal(run(a, ctx({ settings: { ...d.DEFAULT_SETTINGS, quiet: "normal" } })).kind, "run");
   assert.equal(run(a, ctx({ settings: { ...d.DEFAULT_SETTINGS, quiet: "quiet" } })).kind, "wait");
   // chatter discounts substance: 0.9 x (1 - 0.8) is under the normal bar
   assert.equal(run(answers({ act: 0.9, chatter: N(0.8) })).kind, "wait");
-  const low = answers({ act: 0.2 });
+  const low = answers({ act: 0.3 });
   assert.equal(run(low, ctx({ settings: { ...d.DEFAULT_SETTINGS, quiet: "chatty" } })).kind, "run");
 });
 
@@ -187,6 +196,31 @@ test("inside the cooldown with a job running only a request or a change counts",
   assert.equal(run({ ...none, asked_of_assistant: N(0.95) }, c).trigger, "explicit");
 });
 
+test("already_answered skips; not answerable waits; a missing fact never turns into questions back; explicit ignores them", () => {
+  const withCard = ctx({ hasCards: true });
+  const skip = run(answers({ already_answered: N(0.8) }), withCard);
+  assert.equal(skip.kind, "skip");
+  assert.ok(skip.reasons.includes("already_answered 80%"));
+  const wait = run(answers({ act: 0.4, answerable: N(0.2) }));
+  assert.equal(wait.kind, "wait");
+  assert.ok(wait.reasons.includes("not_answerable"));
+  const gap = run(answers({ act: 0.6, answerable: N(0.3), gap: N(0.7) }));
+  assert.equal(gap.kind, "run");
+  assert.notEqual(
+    gap.deliverable,
+    "gap_questions",
+    "it is answered with what is known, not asked back"
+  );
+  const c = ctx({ userInNew: true, hasCards: true });
+  const exp = run(
+    answers({ asked_of_assistant: N(0.95), already_answered: N(0.9), answerable: N(0.1) }),
+    c
+  );
+  assert.equal(exp.kind, "run");
+  assert.equal(exp.trigger, "explicit");
+  assert.equal(run(answers({ act: 0.6 })).kind, "run"); // missing new answers are neutral
+});
+
 test("an unfinished sentence is rechecked for a bounded time", () => {
   const half = answers({ act: 0.7, complete: N(0.1) });
   const waiting = ctx({ signals: { endpoint: false, waitedMs: 0 } });
@@ -235,13 +269,12 @@ test("decide: exactly one call, with the whole state, run decision carries laten
   assert.ok(client.calls[0].state.new_text.length);
 });
 
-test("decide: a failed decision still makes a card", async () => {
+test("decide: a failed decision makes no unprompted card, an explicit one still runs", async () => {
   const out = await d.decide({
     input: input(),
     client: one(Object.assign(new Error("x"), { code: "timeout" })),
   });
-  assert.equal(out.kind, "run");
-  assert.equal(out.trigger, "proactive");
+  assert.equal(out.kind, "wait");
   assert.match(out.reasons[0], /decision_unavailable:timeout/);
   assert.equal(d.fallbackDecision(true, "http").trigger, "explicit");
 });
@@ -255,8 +288,8 @@ test("decide: a failed decision keeps the rules that need no D1 answer", async (
     assert.equal(out.kind, "wait", `status ${status}`);
     assert.ok(out.reasons.includes("key_refused"));
   }
-  // a 5xx is transient: the moment still gets a card
-  assert.equal((await d.decide({ input: input(), client: fail(500) })).kind, "run");
+  // a 5xx is transient, but still no unjudged card
+  assert.equal((await d.decide({ input: input(), client: fail(500) })).kind, "wait");
   // an analysis running: only D1 can tell whether the words replace it, so no second card on top
   const running = await d.decide({
     input: input({ running: [{ id: "j1", topic: "GDP" }] }),
@@ -278,7 +311,7 @@ test("decide: a failed decision keeps the rules that need no D1 answer", async (
     }),
     client: fail(null),
   });
-  assert.equal(own.kind, "run");
+  assert.equal(own.kind, "wait"); // no unjudged card either way
   // an explicit request is never held
   assert.equal(d.fallbackDecision(true, "http", { running: [{}] }, 401).kind, "run");
 });
@@ -342,20 +375,26 @@ test("state is bounded: a long meeting is the last ~20 lines plus the summary", 
 });
 
 // ------------------------------------------------------------ screenshot
-test("screenshot check fails closed on sensitivity, irrelevance and bad answers", () => {
-  const ok = d.interpretScreenshotCheck({ image_relevant: N(0.9), image_sensitive: N(0.05) });
-  assert.equal(ok.attach, true);
-  assert.equal(
-    d.interpretScreenshotCheck({ image_relevant: N(0.9), image_sensitive: N(0.6) }).attach,
-    false
-  );
-  assert.equal(
-    d.interpretScreenshotCheck({ image_relevant: N(0.3), image_sensitive: N(0.0) }).attach,
-    false
-  );
-  assert.equal(d.interpretScreenshotCheck({}).attach, false);
-  const req = d.buildScreenshotCheck(input(), "data:image/jpeg;base64,AAA", CFG);
+test("screen judge fails closed on bad answers and maps sensitivity, relevance and pace", () => {
+  const ok = d.interpretScreenJudge({
+    relevant: N(0.9),
+    sensitive: N(0.05),
+    pace: { type: "choice", choice: "fast" },
+    help: N(0.2),
+  });
+  assert.deepEqual([ok.relevant, ok.sensitive, ok.pace, ok.help], [true, false, "fast", 0.2]);
+  assert.equal(d.interpretScreenJudge({ relevant: N(0.9), sensitive: N(0.6) }).sensitive, true);
+  assert.equal(d.interpretScreenJudge({ relevant: N(0.3), sensitive: N(0) }).relevant, false);
+  assert.equal(d.interpretScreenJudge({ relevant: N(0.9), sensitive: N(0) }).pace, "slow"); // no pace: slow
+  assert.equal(d.interpretScreenJudge({}), null);
+  const req = d.buildScreenJudge(input(), "data:image/jpeg;base64,AAA", CFG, "last look 10s ago");
   assert.deepEqual(req.images, ["data:image/jpeg;base64,AAA"]);
+  assert.equal(req.state.screen, "last look 10s ago");
+  assert.deepEqual(Object.keys(req.questions), ["relevant", "sensitive", "pace", "help"]);
+  const look = d.buildLookCheck(input(), CFG);
+  assert.deepEqual(Object.keys(look.questions), ["look"]);
+  assert.equal(d.interpretLookCheck({ look: N(0.7) }), 0.7);
+  assert.equal(d.interpretLookCheck({}), null);
 });
 
 // ------------------------------------------------------------ client
@@ -411,4 +450,76 @@ test("client sends the documented request and maps errors", async () => {
       ),
   });
   await assert.rejects(slow.systemOne({}), (e) => e.code === "timeout");
+});
+
+test("the decider gives up after the configured 1.5 s instead of holding a card for 5 s", async () => {
+  const { DEFAULT_DECISION_CONFIG } = require("../../src/copilot/core/decision/config");
+  assert.ok(DEFAULT_DECISION_CONFIG.timeoutMs <= 1500, "measured p90 is ~965 ms");
+  // A call that never answers is aborted at the timeout (the engine then takes the fallback decision).
+  const hanging = (url, init) =>
+    new Promise((_, reject) =>
+      init.signal.addEventListener("abort", () =>
+        reject(Object.assign(new Error("aborted"), { name: "AbortError" }))
+      )
+    );
+  const client = d.createLiquidClient({
+    apiKey: "k",
+    url: "x",
+    model: "d1",
+    timeoutMs: DEFAULT_DECISION_CONFIG.timeoutMs,
+    fetchImpl: hanging,
+  });
+  const t0 = Date.now();
+  await assert.rejects(client.systemOne({ state: {}, questions: {} }));
+  const took = Date.now() - t0;
+  assert.ok(
+    took >= DEFAULT_DECISION_CONFIG.timeoutMs - 50 && took < 2000,
+    `gave up after ${took} ms`
+  );
+});
+
+test("a card shown a moment ago is redone when the speaker finishes the ask; a reply or stalling changes nothing", () => {
+  const shown = ctx({
+    updatable: [{ id: "j7", topic: "Are the email changes done" }],
+    signals: { endpoint: true, sinceLastCardMs: 20000 },
+  });
+  const keys = ["new", "covered", "reply", "replace_j7"];
+  const redo = run(answers({ act: 0.2, relation: C("replace_j7", keys, 0.9) }), shown);
+  assert.equal(redo.kind, "run");
+  assert.equal(redo.cancelJobId, "j7", "the shown card is redone, whatever the words score alone");
+  const reply = run(answers({ act: 0.9, relation: C("reply", keys, 0.9) }), shown);
+  assert.equal(reply.kind, "wait");
+  assert.match(reply.reasons.join(" "), /reply/);
+  assert.equal(reply.cancelJobId, undefined);
+});
+
+test("an unfinished sentence (endpoint false) is rechecked instead of carded half-way", () => {
+  const c = ctx({ signals: { endpoint: false, waitedMs: 0 } });
+  const r = run(answers({ complete: N(0.2) }), c);
+  assert.equal(r.kind, "recheck");
+  // the wait is bounded: past maxWaitForCompleteMs it is judged as it stands
+  const late = ctx({ signals: { endpoint: false, waitedMs: CFG.maxWaitForCompleteMs } });
+  assert.equal(run(answers({ complete: N(0.2) }), late).kind, "run");
+});
+
+test("a real question is never dropped as 'not answerable'; a statement still is", () => {
+  const notShort = answers({ answerable: N(0.1), gap: N(0.1) });
+  assert.equal(run(notShort, ctx()).kind, "wait");
+  const asked = run(notShort, ctx({ questionInNew: true }));
+  assert.equal(asked.kind, "run");
+  assert.notEqual(
+    asked.deliverable,
+    "gap_questions",
+    "it is answered, not turned into questions back"
+  );
+});
+
+test("naming the copilot makes what the USER says next an outright request, whatever the model scores", () => {
+  const c = ctx({ userInNew: true, addressed: true, signals: { endpoint: true, sinceLastCardMs: 500 } });
+  const out = run(answers({ act: 0.03, asked_of_assistant: N(0.2) }), c);
+  assert.equal(out.kind, "run");
+  assert.equal(out.trigger, "explicit");
+  // only the USER's own words count
+  const others = ctx({ userInNew: false, addressed: true, signals: { endpoint: true } });
+  assert.equal(run(answers({ act: 0.03, asked_of_assistant: N(0.2) }), others).kind, "wait");
 });

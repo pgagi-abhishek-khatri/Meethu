@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Plus, X } from "../icons";
-import { BrandMarkIcon } from "./BrandMarkIcon";
+import MeethuMark from "../ui/MeethuMark";
 import { HelpEvidence } from "../chat/GroundedHelpEvidence";
 import { extractHelpEvidence } from "../chat/helpEvidence";
 import { helpAnswerPlainText } from "../chat/helpEvidenceText";
@@ -297,6 +297,13 @@ export function AssistantPanel({
     submissionInFlight,
   });
   const showContentFlourish = thinking || isToolExecuting;
+  // The echo rings once each time the assistant finishes working on an answer.
+  const [answerPulse, setAnswerPulse] = useState(0);
+  const wasWorkingRef = useRef(false);
+  useEffect(() => {
+    if (wasWorkingRef.current && !showContentFlourish) setAnswerPulse((n) => n + 1);
+    wasWorkingRef.current = showContentFlourish;
+  }, [showContentFlourish]);
   const [toolVerbIndex, setToolVerbIndex] = useState(0);
   const footerPresentation = resolveAssistantFooterPresentation(footerPhase);
 
@@ -463,7 +470,12 @@ export function AssistantPanel({
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
       >
-        <BrandMarkIcon size={20} className="shrink-0 text-muted-foreground" />
+        <MeethuMark
+          size={20}
+          state={showContentFlourish ? "think" : "rest"}
+          pulse={answerPulse}
+          className="shrink-0 text-muted-foreground"
+        />
         {messages.length > 0 && (
           <button
             type="button"
