@@ -1,14 +1,8 @@
-const { handler, json } = require("../lib/shared");
+const { handler, json, weekStart } = require("../lib/shared");
 
 const SONIOX = "https://api.soniox.com/v1";
 const USD_PER_STREAM_HOUR = 0.12;
 const STREAMS = 2; // a meeting is heard twice: microphone and computer audio
-
-function weekStart(now) {
-  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7)); // Monday, like OpenRouter
-  return day;
-}
 
 async function spentThisWeek(email, auth) {
   const now = new Date();

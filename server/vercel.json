@@ -1,0 +1,4 @@
+{
+  "regions": ["bom1"],
+  "rewrites": [{ "source": "/or/:path*", "destination": "/api/openrouter?path=:path*" }]
+}

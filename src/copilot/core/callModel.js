@@ -22,21 +22,33 @@ function plain(body) {
   return rest;
 }
 
+// A signed-in company account holds no OpenRouter key: this stands in for one, and its calls go to the
+// company key server with the person's sign-in token (helpers/meethuAccount.js sets how).
+const COMPANY_KEY = "sk-or-company";
+let company = null; // () => Promise<{ url, token }>
+const setCompanyAccess = (access) => {
+  company = access;
+};
+
 function callModel(
   { apiKey, baseUrl = OPENROUTER, compat = false },
   path,
   body,
   { fetchImpl = fetch, signal } = {}
 ) {
-  return fetchImpl(`${baseUrl}${path}`, {
-    method: "POST",
-    headers: {
-      ...(compat && apiKey === KEYLESS ? {} : { Authorization: `Bearer ${apiKey}` }),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(compat ? plain(body) : body),
-    signal,
-  });
+  const send = (url, key) =>
+    fetchImpl(url, {
+      method: "POST",
+      headers: {
+        ...(compat && key === KEYLESS ? {} : { Authorization: `Bearer ${key}` }),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(compat ? plain(body) : body),
+      signal,
+    });
+  const target = `${baseUrl}${path}`;
+  if (apiKey !== COMPANY_KEY || !company) return send(target, apiKey);
+  return company().then(({ url, token }) => send(target.replace(OPENROUTER, url), token));
 }
 
-module.exports = { callModel, KEYLESS, OPENROUTER };
+module.exports = { callModel, setCompanyAccess, COMPANY_KEY, KEYLESS, OPENROUTER };

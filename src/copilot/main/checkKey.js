@@ -1,8 +1,10 @@
 // Asks OpenRouter whether a key works before the app says "Ready". Free: it runs no model.
 const { OPENROUTER_BASE_URL } = require("../config/aiDefaults");
+const { COMPANY_KEY } = require("../core/callModel");
 
 // "" when the key works, otherwise what to tell the user.
 async function checkOpenRouterKey(key, { fetchImpl = fetch, baseUrl = OPENROUTER_BASE_URL } = {}) {
+  if (key === COMPANY_KEY) return ""; // not a key: the company server checks the sign-in
   const get = (path) =>
     fetchImpl(`${baseUrl}${path}`, {
       headers: { Authorization: `Bearer ${key}` },

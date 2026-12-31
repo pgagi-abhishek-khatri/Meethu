@@ -1,11 +1,12 @@
-// Company sign-in. Google says who the person is; the key server (server/) gives a @pgagi.in account
-// a capped OpenRouter key and short-lived Soniox keys. Company keys never reach this app.
+// Company sign-in. Google says who the person is; the key server (server/) answers a @pgagi.in account's
+// model calls with the company key and gives short-lived Soniox keys. No company key reaches this app.
 const fs = require("fs");
 const path = require("path");
 const { app, net, safeStorage } = require("electron");
 const { runOAuthLoopbackFlow, OAuthFlowError } = require("./oauthLoopbackFlow");
 const { renderOAuthResultPage } = require("./oauthResultPage");
 const { i18nMain } = require("./i18nMain");
+const { setCompanyAccess, COMPANY_KEY } = require("../copilot/core/callModel");
 
 const config = () => ({
   server: (process.env.MEETHU_SERVER_URL || "").replace(/\/+$/, ""),
@@ -52,10 +53,24 @@ async function tokens(params) {
   return body;
 }
 
-async function askServer(endpoint, idToken) {
+// The sign-in token the server accepts, renewed a few minutes before its hour is up.
+let cached = { token: "", until: 0 };
+
+async function idToken() {
+  if (cached.token && cached.until > Date.now()) return cached.token;
+  const account = read();
+  if (!account) throw new Error("Sign in again.");
+  const got = await tokens({ grant_type: "refresh_token", refresh_token: account.refreshToken });
+  cached = { token: got.id_token, until: Date.now() + 50 * 60 * 1000 };
+  return cached.token;
+}
+
+setCompanyAccess(async () => ({ url: `${config().server}/or`, token: await idToken() }));
+
+async function askServer(endpoint, token) {
   const res = await net.fetch(`${config().server}/api/${endpoint}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${idToken}` },
+    headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20000),
     useSessionCookies: false,
   });
@@ -98,9 +113,10 @@ function signIn() {
           code_verifier: codeVerifier,
           grant_type: "authorization_code",
         });
-        const { email, openrouterKey } = await askServer("session", got.id_token);
+        const { email } = await askServer("session", got.id_token);
         write({ email, refreshToken: got.refresh_token });
-        return { email, openrouterKey };
+        cached = { token: "", until: 0 };
+        return { email, openrouterKey: COMPANY_KEY };
       } catch (error) {
         throw new OAuthFlowError(error.code || "server_error", error.message);
       }
@@ -110,17 +126,19 @@ function signIn() {
 
 // A Soniox key for one meeting, or "" when nobody is signed in.
 async function sonioxKey() {
-  const account = read();
-  if (!account || !status().available) return "";
-  const got = await tokens({ grant_type: "refresh_token", refresh_token: account.refreshToken });
+  if (!read() || !status().available) return "";
+  const token = await idToken();
   try {
-    return (await askServer("soniox-key", got.id_token)).apiKey;
+    return (await askServer("soniox-key", token)).apiKey;
   } catch (error) {
     if (error.code !== "weekly_limit") throw error;
     throw new Error("Your weekly meeting limit is used up. It resets on Monday.");
   }
 }
 
-const signOut = () => fs.rmSync(file(), { force: true });
+function signOut() {
+  cached = { token: "", until: 0 };
+  fs.rmSync(file(), { force: true });
+}
 
 module.exports = { status, signIn, signOut, sonioxKey };
