@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "Connexion réussie. Vous pouvez fermer cet onglet et revenir à Meethu.",
+    "signInFailed": "La connexion n'a pas abouti. Fermez cet onglet et réessayez dans Meethu.",
     "connected": "Agenda connecté. Vous pouvez fermer cet onglet et revenir à Meethu.",
     "failed": "L’agenda n’a pas été connecté. Fermez cet onglet et réessayez dans Meethu."
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "Connecté en tant que {{email}}",
     "signOut": "Se déconnecter",
     "failed": "La connexion n’a pas abouti. Réessayez.",
-    "notAllowed": "Ce compte Google n’est pas un compte d’entreprise. Utilisez vos propres clés."
+    "notAllowed": "Ce compte Google n’est pas un compte d’entreprise. Utilisez vos propres clés.",
+    "included": "Transcription et réponses incluses",
+    "weeklyLimit": "Limite d'utilisation hebdomadaire, réinitialisée chaque lundi"
   }
 }

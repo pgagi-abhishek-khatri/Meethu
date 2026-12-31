@@ -38,7 +38,15 @@ module.exports = function registerCalendar() {
   ipcMain.handle("meethu-account-sign-out", () => meethuAccount.signOut());
   ipcMain.handle("meethu-account-sign-in", async () => {
     try {
-      return await meethuAccount.signIn();
+      return await meethuAccount.signIn(async (email, tokens) => {
+        // A calendar that will not sync must not fail the sign-in.
+        try {
+          this.googleCalendarManager.oauth.saveTokens(email, tokens);
+          await this.googleCalendarManager.connect(email);
+        } catch (error) {
+          debugLogger.error("Calendar connect failed", { error: error.message }, "calendar");
+        }
+      });
     } catch (error) {
       debugLogger.error("Company sign-in failed", { error: error.message }, "account");
       return { error: error.message };

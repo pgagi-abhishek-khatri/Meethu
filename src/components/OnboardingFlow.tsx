@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import OnboardingShell, { OnboardingStepHeader } from "./onboarding/OnboardingShell";
 import CompactPermissionsStep from "./onboarding/CompactPermissionsStep";
 import CalendarConnectionsStep from "./onboarding/CalendarConnectionsStep";
-import IntroStep from "./onboarding/IntroStep";
+import IntroStep, { SignInHero } from "./onboarding/IntroStep";
 import AccountSignIn from "./AccountSignIn";
 import { useMeethuAccount } from "../hooks/useMeethuAccount";
 import { ONBOARDING_STEP_KEY } from "./onboarding/onboardingStep";
@@ -165,7 +165,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     listen: <IntroStep page="listen" />,
     help: <IntroStep page="help" />,
     // Signed in, there are no keys to type: straight to permissions.
-    signin: <AccountSignIn onSignedIn={() => setStep("permissions")} />,
+    signin: (
+      <SignInHero>
+        <AccountSignIn onSignedIn={() => setStep("permissions")} />
+      </SignInHero>
+    ),
     openrouter: <OpenRouterKeySection setup />,
     transcription: <MeetingTranscriptionPanel />,
     calendar: <CalendarConnectionsStep />,

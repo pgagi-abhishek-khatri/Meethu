@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "Sesión iniciada. Puedes cerrar esta pestaña y volver a Meethu.",
+    "signInFailed": "No se completó el inicio de sesión. Cierra esta pestaña e inténtalo de nuevo en Meethu.",
     "connected": "Calendario conectado. Puedes cerrar esta pestaña y volver a Meethu.",
     "failed": "No se conectó el calendario. Cierra esta pestaña e inténtalo de nuevo en Meethu."
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "Sesión iniciada como {{email}}",
     "signOut": "Cerrar sesión",
     "failed": "No se completó el inicio de sesión. Inténtalo de nuevo.",
-    "notAllowed": "Esta cuenta de Google no es una cuenta de empresa. Usa tus propias claves."
+    "notAllowed": "Esta cuenta de Google no es una cuenta de empresa. Usa tus propias claves.",
+    "included": "La transcripción y las respuestas están incluidas",
+    "weeklyLimit": "Límite de uso semanal, se restablece cada lunes"
   }
 }

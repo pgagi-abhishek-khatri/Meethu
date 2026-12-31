@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "Signed in. You can close this tab and return to Meethu.",
+    "signInFailed": "Sign-in did not finish. Close this tab and try again in Meethu.",
     "connected": "Calendar connected. You can close this tab and return to Meethu.",
     "failed": "The calendar was not connected. Close this tab and try again in Meethu."
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "Signed in as {{email}}",
     "signOut": "Sign out",
     "failed": "Sign-in did not finish. Try again.",
-    "notAllowed": "This Google account is not a company account. Use your own keys."
+    "notAllowed": "This Google account is not a company account. Use your own keys.",
+    "included": "Transcription and answers are included",
+    "weeklyLimit": "Weekly usage limit, resets every Monday"
   }
 }

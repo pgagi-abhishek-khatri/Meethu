@@ -12,11 +12,14 @@ class GoogleCalendarOAuth {
   }
 
   getClientId() {
-    return process.env.GOOGLE_CALENDAR_CLIENT_ID;
+    // A build without its own calendar client uses the company sign-in one.
+    return process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.MEETHU_GOOGLE_CLIENT_ID;
   }
 
   getClientSecret() {
-    return process.env.GOOGLE_CALENDAR_CLIENT_SECRET;
+    return process.env.GOOGLE_CALENDAR_CLIENT_ID
+      ? process.env.GOOGLE_CALENDAR_CLIENT_SECRET
+      : process.env.MEETHU_GOOGLE_CLIENT_SECRET;
   }
 
   startOAuthFlow() {
@@ -63,16 +66,20 @@ class GoogleCalendarOAuth {
           );
         }
 
-        this.databaseManager.saveGoogleTokens({
-          google_email: email,
-          access_token: tokenData.access_token,
-          refresh_token: tokenData.refresh_token,
-          expires_at: Date.now() + tokenData.expires_in * 1000,
-          scope: tokenData.scope || CALENDAR_SCOPE,
-        });
+        this.saveTokens(email, tokenData);
 
         return { success: true, email };
       },
+    });
+  }
+
+  saveTokens(email, tokenData) {
+    this.databaseManager.saveGoogleTokens({
+      google_email: email,
+      access_token: tokenData.access_token,
+      refresh_token: tokenData.refresh_token,
+      expires_at: Date.now() + tokenData.expires_in * 1000,
+      scope: tokenData.scope || CALENDAR_SCOPE,
     });
   }
 
@@ -156,3 +163,4 @@ class GoogleCalendarOAuth {
 }
 
 module.exports = GoogleCalendarOAuth;
+module.exports.CALENDAR_SCOPE = CALENDAR_SCOPE;

@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "Angemeldet. Du kannst diesen Tab schließen und zu Meethu zurückkehren.",
+    "signInFailed": "Die Anmeldung wurde nicht abgeschlossen. Schließe diesen Tab und versuche es in Meethu erneut.",
     "connected": "Kalender verbunden. Du kannst diesen Tab schließen und zu Meethu zurückkehren.",
     "failed": "Der Kalender wurde nicht verbunden. Schließe diesen Tab und versuche es in Meethu erneut."
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "Angemeldet als {{email}}",
     "signOut": "Abmelden",
     "failed": "Die Anmeldung wurde nicht abgeschlossen. Bitte erneut versuchen.",
-    "notAllowed": "Dieses Google-Konto ist kein Firmenkonto. Verwenden Sie eigene Schlüssel."
+    "notAllowed": "Dieses Google-Konto ist kein Firmenkonto. Verwenden Sie eigene Schlüssel.",
+    "included": "Transkription und Antworten sind inklusive",
+    "weeklyLimit": "Wöchentliches Nutzungslimit, Zurücksetzung jeden Montag"
   }
 }

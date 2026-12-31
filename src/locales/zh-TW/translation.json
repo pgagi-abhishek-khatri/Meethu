@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "已登入。你可以關閉此分頁並返回 Meethu。",
+    "signInFailed": "登入未完成。請關閉此分頁，然後在 Meethu 中再試一次。",
     "connected": "行事曆已連接。你可以關閉此分頁並返回 Meethu。",
     "failed": "行事曆未連接。請關閉此分頁，然後在 Meethu 中再試一次。"
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "已登入：{{email}}",
     "signOut": "登出",
     "failed": "登入未完成，請再試一次。",
-    "notAllowed": "此 Google 帳號不是公司帳號。請使用您自己的金鑰。"
+    "notAllowed": "此 Google 帳號不是公司帳號。請使用您自己的金鑰。",
+    "included": "已包含轉錄和回答",
+    "weeklyLimit": "每週使用額度，每週一重置"
   }
 }

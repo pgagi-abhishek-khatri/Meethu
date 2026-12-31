@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "已登录。你可以关闭此标签页并返回 Meethu。",
+    "signInFailed": "登录未完成。请关闭此标签页，然后在 Meethu 中重试。",
     "connected": "日历已连接。你可以关闭此标签页并返回 Meethu。",
     "failed": "日历未连接。请关闭此标签页，然后在 Meethu 中重试。"
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "已登录：{{email}}",
     "signOut": "退出登录",
     "failed": "登录未完成，请重试。",
-    "notAllowed": "此 Google 账号不是公司账号。请使用您自己的密钥。"
+    "notAllowed": "此 Google 账号不是公司账号。请使用您自己的密钥。",
+    "included": "已包含转录和回答",
+    "weeklyLimit": "每周使用限额，每周一重置"
   }
 }

@@ -83,15 +83,18 @@ class GoogleCalendarManager {
 
   async startOAuth() {
     const result = await this.oauth.startOAuthFlow();
-    this.addAccount(result.email);
+    await this.connect(result.email);
+    return result;
+  }
 
-    await this.fetchCalendars(result.email);
+  // Starts syncing an account whose tokens are saved.
+  async connect(email) {
+    this.addAccount(email);
+    await this.fetchCalendars(email);
     await this.syncEvents();
     this.reminderScheduler.scheduleNextMeeting();
     this.syncRunner.start();
     this._broadcastAccountsChanged();
-
-    return result;
   }
 
   async revokeAllTokens() {

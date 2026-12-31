@@ -1599,6 +1599,8 @@
     }
   },
   "oauthResult": {
+    "signedIn": "Accesso eseguito. Puoi chiudere questa scheda e tornare a Meethu.",
+    "signInFailed": "Accesso non completato. Chiudi questa scheda e riprova in Meethu.",
     "connected": "Calendario collegato. Puoi chiudere questa scheda e tornare a Meethu.",
     "failed": "Il calendario non è stato collegato. Chiudi questa scheda e riprova in Meethu."
   },
@@ -1642,6 +1644,8 @@
     "signedInAs": "Accesso eseguito come {{email}}",
     "signOut": "Esci",
     "failed": "Accesso non completato. Riprova.",
-    "notAllowed": "Questo account Google non è un account aziendale. Usa le tue chiavi."
+    "notAllowed": "Questo account Google non è un account aziendale. Usa le tue chiavi.",
+    "included": "Trascrizione e risposte incluse",
+    "weeklyLimit": "Limite di utilizzo settimanale, si azzera ogni lunedì"
   }
 }

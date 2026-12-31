@@ -6,6 +6,7 @@ const { app, net, safeStorage } = require("electron");
 const { runOAuthLoopbackFlow, OAuthFlowError } = require("./oauthLoopbackFlow");
 const { renderOAuthResultPage } = require("./oauthResultPage");
 const { i18nMain } = require("./i18nMain");
+const { CALENDAR_SCOPE } = require("./googleCalendarOAuth");
 const { setCompanyAccess, COMPANY_KEY } = require("../copilot/core/callModel");
 
 const config = () => ({
@@ -84,21 +85,22 @@ function status() {
   return { available: !!(server && clientId), email: read()?.email || "" };
 }
 
-function signIn() {
+// One consent covers both: the calendar tokens go to onCalendarGrant.
+function signIn(onCalendarGrant) {
   return runOAuthLoopbackFlow({
     errorParam: "meethu_error",
     renderResultPage: ({ ok }) =>
       renderOAuthResultPage({
         ok,
         title: "Meethu",
-        body: i18nMain.t(ok ? "oauthResult.connected" : "oauthResult.failed"),
+        body: i18nMain.t(ok ? "oauthResult.signedIn" : "oauthResult.signInFailed"),
       }),
     buildAuthUrl: (redirectUri, state, codeChallenge) =>
       `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
         client_id: config().clientId,
         redirect_uri: redirectUri,
         response_type: "code",
-        scope: "openid email",
+        scope: CALENDAR_SCOPE,
         access_type: "offline",
         prompt: "consent select_account",
         state,
@@ -116,6 +118,7 @@ function signIn() {
         const { email } = await askServer("session", got.id_token);
         write({ email, refreshToken: got.refresh_token });
         cached = { token: "", until: 0 };
+        if (got.scope?.includes("calendar.events")) await onCalendarGrant?.(email, got);
         return { email, openrouterKey: COMPANY_KEY };
       } catch (error) {
         throw new OAuthFlowError(error.code || "server_error", error.message);
