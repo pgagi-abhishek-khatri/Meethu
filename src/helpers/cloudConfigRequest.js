@@ -1,0 +1,57 @@
+const { readResponseError, toFailure } = require("./cloudResponseError");
+const { API_NOT_CONFIGURED } = require("./cloudApiRequest");
+
+function createCloudConfigRequestHandler({
+  getApiUrl,
+  getAuthHeader,
+  proxyFetch,
+  logger,
+  configPath,
+}) {
+  return async function handleCloudConfigRequest(event) {
+    try {
+      const apiUrl = getApiUrl();
+      if (!apiUrl) throw new Error(API_NOT_CONFIGURED);
+
+      const authHeader = await getAuthHeader(event);
+      if (!Object.keys(authHeader).length) throw new Error("Not authenticated");
+
+      // The caller keeps its own freshness window; a Chromium-cached copy would
+      // re-serve a route the server already withdrew (e.g. after a refused
+      // Orukeet session invalidates the in-memory config).
+      const response = await proxyFetch(`${apiUrl}/api/${configPath}`, {
+        headers: authHeader,
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          return {
+            success: false,
+            error: "Session expired",
+            code: "AUTH_EXPIRED",
+            status: 401,
+          };
+        }
+        if (response.status === 503) {
+          return {
+            success: false,
+            error: "Request timed out",
+            code: "SERVER_ERROR",
+            status: 503,
+          };
+        }
+        throw await readResponseError(response, `API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return { success: true, ...data };
+    } catch (error) {
+      if (error?.message !== API_NOT_CONFIGURED) {
+        logger?.error?.(`${configPath} fetch error:`, error);
+      }
+      return toFailure(error);
+    }
+  };
+}
+
+module.exports = { createCloudConfigRequestHandler };

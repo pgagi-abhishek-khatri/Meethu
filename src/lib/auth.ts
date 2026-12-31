@@ -1,0 +1,277 @@
+import { createAuthClient } from "better-auth/react";
+import { openExternalLink } from "../utils/externalLinks";
+import {
+  authContextFetch,
+  handleAuthRequestError,
+  handleAuthRequestResponse,
+  handleAuthRequestSuccess,
+  observeAuthTokenStateEvent,
+  prepareAuthRequest,
+} from "./authRequestContext";
+import { DESKTOP_CALLBACK_URL, RESET_PASSWORD_URL, UNSET_AUTH_URL } from "../config/hosts";
+
+// Empty when this build has no account server: every sign-in, sharing and profile screen is hidden then.
+export const AUTH_URL: string = import.meta.env.VITE_AUTH_URL || "";
+export const authClient = createAuthClient({
+  baseURL: AUTH_URL || UNSET_AUTH_URL,
+  fetchOptions: {
+    credentials: "omit",
+    customFetchImpl: authContextFetch,
+    headers: { "x-meethu-source": "desktop" },
+    onRequest: prepareAuthRequest,
+    onResponse: handleAuthRequestResponse,
+    onSuccess: handleAuthRequestSuccess,
+    onError: handleAuthRequestError,
+  },
+});
+
+let authRefetchTimer: ReturnType<typeof setTimeout> | null = null;
+window.electronAPI?.onAuthTokenStateChanged?.((state) => {
+  observeAuthTokenStateEvent(state);
+  // Main broadcasts a successful compare-and-set rotation before the IPC
+  // invocation resolves. Deferring avoids aborting the exact session request
+  // that is about to bind the new generation.
+  if (authRefetchTimer) clearTimeout(authRefetchTimer);
+  authRefetchTimer = setTimeout(() => {
+    authRefetchTimer = null;
+    authClient.$store.notify("$sessionSignal");
+  }, 0);
+});
+
+export type SocialProvider = "google" | "microsoft" | "apple";
+
+const LAST_SIGN_IN_STORAGE_KEY = "meethu:lastSignInTime";
+const GRACE_PERIOD_MS = 60_000;
+const GRACE_RETRY_COUNT = 6;
+const INITIAL_GRACE_RETRY_DELAY_MS = 500;
+
+let lastSignInTime: number | null = null;
+
+function getLocalStorageSafe(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function loadLastSignInTimeFromStorage(): number | null {
+  const storage = getLocalStorageSafe();
+  if (!storage) return null;
+
+  const raw = storage.getItem(LAST_SIGN_IN_STORAGE_KEY);
+  if (!raw) return null;
+
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    storage.removeItem(LAST_SIGN_IN_STORAGE_KEY);
+    return null;
+  }
+
+  return parsed;
+}
+
+function persistLastSignInTime(value: number | null): void {
+  const storage = getLocalStorageSafe();
+  if (!storage) return;
+
+  if (value === null) {
+    storage.removeItem(LAST_SIGN_IN_STORAGE_KEY);
+  } else {
+    storage.setItem(LAST_SIGN_IN_STORAGE_KEY, String(value));
+  }
+}
+
+function getLastSignInTime(): number | null {
+  const stored = loadLastSignInTimeFromStorage();
+  if (stored !== null) {
+    lastSignInTime = stored;
+  }
+  return lastSignInTime;
+}
+
+function createAuthExpiredError(originalError: unknown): Error {
+  const error = originalError instanceof Error ? originalError : new Error("Session expired");
+  Object.assign(error, {
+    code: "AUTH_EXPIRED",
+    messageKey: "hooks.audioRecording.errorDescriptions.sessionExpired",
+  });
+  return error;
+}
+
+function clearLastSignInTime(): void {
+  lastSignInTime = null;
+  persistLastSignInTime(null);
+}
+
+function markSignedOutState(): void {
+  const storage = getLocalStorageSafe();
+  storage?.setItem("isSignedIn", "false");
+  clearLastSignInTime();
+}
+
+export function updateLastSignInTime(): void {
+  const now = Date.now();
+  lastSignInTime = now;
+  persistLastSignInTime(now);
+}
+
+export function isWithinGracePeriod(): boolean {
+  const startedAt = getLastSignInTime();
+  if (!startedAt) return false;
+
+  const elapsed = Math.max(0, Date.now() - startedAt);
+  return elapsed < GRACE_PERIOD_MS;
+}
+
+export function getGracePeriodRemainingMs(): number {
+  const startedAt = getLastSignInTime();
+  if (!startedAt) return 0;
+  return Math.max(0, GRACE_PERIOD_MS - Math.max(0, Date.now() - startedAt));
+}
+
+export async function signOut(): Promise<void> {
+  credentialAccountCache = null;
+  try {
+    await authClient.signOut({});
+  } catch {
+    // Local sign-out must still cross a credential generation boundary when
+    // the server is offline; the remote session can expire independently.
+  } finally {
+    if (window.electronAPI?.authClearSession) {
+      await window.electronAPI.authClearSession().catch(() => undefined);
+    }
+    markSignedOutState();
+  }
+}
+
+export async function withSessionRefresh<T>(operation: () => Promise<T>): Promise<T> {
+  const startedInGracePeriod = isWithinGracePeriod();
+  let graceRetriesUsed = 0;
+
+  while (true) {
+    try {
+      return await operation();
+    } catch (error: any) {
+      const isAuthExpired =
+        error?.code === "AUTH_EXPIRED" ||
+        error?.message?.toLowerCase().includes("session expired") ||
+        error?.message?.toLowerCase().includes("auth expired");
+
+      if (!isAuthExpired) {
+        throw error;
+      }
+
+      if (startedInGracePeriod && graceRetriesUsed < GRACE_RETRY_COUNT) {
+        const delayMs = INITIAL_GRACE_RETRY_DELAY_MS * Math.pow(2, graceRetriesUsed);
+        graceRetriesUsed += 1;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        continue;
+      }
+
+      throw createAuthExpiredError(error);
+    }
+  }
+}
+
+const DESKTOP_OAUTH_CALLBACK_URL = DESKTOP_CALLBACK_URL || `${AUTH_URL}/auth/desktop-callback`;
+
+export async function signInWithSocial(provider: SocialProvider): Promise<{ error?: Error }> {
+  try {
+    const isElectron = Boolean((window as any).electronAPI);
+
+    if (isElectron) {
+      // OAuth must be initiated from the user's browser, not the renderer:
+      // the state cookie Better Auth sets has to land in the same cookie jar
+      // that handles the /api/auth/callback/* round-trip. The shim endpoint
+      // does the POST server-side and 302s with the cookies attached.
+      const protocol = (await window.electronAPI?.getOAuthProtocol?.()) || "meethu";
+      const url = new URL(`${AUTH_URL}/api/desktop-signin/${provider}`);
+      url.searchParams.set("callbackURL", `${DESKTOP_OAUTH_CALLBACK_URL}?protocol=${protocol}`);
+      await window.electronAPI?.markSignInStarted?.();
+      openExternalLink(url.toString());
+      return {};
+    }
+
+    const callbackURL = `${window.location.href.split("?")[0].split("#")[0]}?panel=true`;
+    await authClient.signIn.social({ provider, callbackURL, newUserCallbackURL: callbackURL });
+    return {};
+  } catch (error) {
+    return { error: error instanceof Error ? error : new Error("Social sign-in failed") };
+  }
+}
+
+export async function requestPasswordReset(email: string): Promise<{ error?: Error }> {
+  try {
+    const { error } = await authClient.requestPasswordReset({
+      email: email.trim(),
+      redirectTo: RESET_PASSWORD_URL || `${AUTH_URL}/reset-password`,
+    });
+    if (error) {
+      return { error: toAuthActionError(error, "Failed to send reset email") };
+    }
+    return {};
+  } catch (error) {
+    return { error: error instanceof Error ? error : new Error("Failed to send reset email") };
+  }
+}
+
+export interface AuthActionError extends Error {
+  code?: string;
+}
+
+function toAuthActionError(source: unknown, fallbackMessage: string): AuthActionError {
+  if (source instanceof Error) return source as AuthActionError;
+  if (source && typeof source === "object") {
+    const record = source as { message?: string; code?: string };
+    const error: AuthActionError = new Error(record.message || fallbackMessage);
+    if (record.code) error.code = record.code;
+    return error;
+  }
+  return new Error(fallbackMessage);
+}
+
+export async function updateDisplayName(name: string): Promise<{ error?: AuthActionError }> {
+  try {
+    const { error } = await authClient.updateUser({ name });
+    if (error) return { error: toAuthActionError(error, "Failed to update name") };
+    return {};
+  } catch (error) {
+    return { error: toAuthActionError(error, "Failed to update name") };
+  }
+}
+
+export async function changePassword(params: {
+  currentPassword: string;
+  newPassword: string;
+  revokeOtherSessions: boolean;
+}): Promise<{ error?: AuthActionError }> {
+  try {
+    const { error } = await authClient.changePassword({
+      currentPassword: params.currentPassword,
+      newPassword: params.newPassword,
+      revokeOtherSessions: params.revokeOtherSessions,
+    });
+    if (error) return { error: toAuthActionError(error, "Failed to change password") };
+    return {};
+  } catch (error) {
+    return { error: toAuthActionError(error, "Failed to change password") };
+  }
+}
+
+// Cache only successful results; errors fail open without being cached. Cleared
+// in signOut() so a different account never inherits a stale value.
+let credentialAccountCache: boolean | null = null;
+
+export async function hasCredentialAccount(): Promise<boolean> {
+  if (credentialAccountCache !== null) return credentialAccountCache;
+  try {
+    const { data, error } = await authClient.listAccounts({ query: {} });
+    if (error || !data) return true;
+    credentialAccountCache = data.some((account) => account.providerId === "credential");
+    return credentialAccountCache;
+  } catch {
+    return true;
+  }
+}

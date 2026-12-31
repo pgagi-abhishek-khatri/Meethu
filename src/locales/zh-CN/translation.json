@@ -1,0 +1,1634 @@
+{
+  "settings": {
+    "language": {
+      "sectionTitle": "语言",
+      "sectionDescription": "分别设置界面语言和转录语言",
+      "uiLabel": "界面语言",
+      "uiDescription": "选择 Meethu 界面使用的语言",
+      "transcriptionLabel": "转录语言",
+      "transcriptionDescription": "选择你说话的语言，以提高转录准确率",
+      "meetingLabel": "会议使用的语言",
+      "meetingDescription": "选择会议中会用到的所有语言。语言越少越准确。",
+      "addLanguage": "添加语言",
+      "removeLanguage": "移除{{language}}"
+    },
+    "noteFiles": {
+      "title": "将笔记保存为文件",
+      "description": "自动将笔记和转录保存为磁盘上的文件，按文件夹分类",
+      "path": "保存位置",
+      "changePath": "更改位置",
+      "rebuild": "重建所有文件",
+      "rebuildDescription": "将所有笔记和转录重新同步到磁盘",
+      "rebuildError": {
+        "title": "重建失败",
+        "description": "无法重建笔记文件。请确保已启用该功能，并且文件夹可写。"
+      }
+    },
+    "meeting": {
+      "speakerDetection": {
+        "title": "识别并标记发言者",
+        "description": "关闭后，转写会显示\"你\"和\"其他人\""
+      }
+    }
+  },
+  "tray": {
+    "openControlPanel": "打开控制面板",
+    "hideControlPanel": "隐藏控制面板",
+    "quit": "退出 Meethu",
+    "tooltip": "Meethu"
+  },
+  "menu": {
+    "appLabel": "Meethu",
+    "quit": "退出 Meethu",
+    "speech": "语音",
+    "settings": "设置...",
+    "help": "帮助",
+    "learnMore": "了解更多",
+    "file": "文件",
+    "closeWindow": "关闭窗口"
+  },
+  "window": {
+    "controlPanelTitle": "控制面板"
+  },
+  "dialog": {
+    "openLink": {
+      "title": "无法打开链接",
+      "message": "无法在浏览器中打开该链接：\n{{url}}\n\n错误：{{error}}"
+    },
+    "loadFailure": {
+      "title": "Meethu 加载失败",
+      "message": "Meethu 无法加载其界面。",
+      "detail": {
+        "window": "窗口：{{windowName}}",
+        "error": "错误 {{errorCode}}：{{errorDescription}}",
+        "url": "URL：{{url}}",
+        "hint": "请尝试重新安装应用或使用 --log-level=debug 参数启动。"
+      }
+    }
+  },
+  "startup": {
+    "error": {
+      "title": "Meethu 启动错误",
+      "message": "应用启动失败：\n\n{{error}}\n\n请反馈此问题。"
+    }
+  },
+  "hotkey": {
+    "errors": {
+      "callbackRequired": "设置快捷键需要回调函数",
+      "globeOnlyMac": "Globe 键仅在 macOS 上可用。",
+      "fnCombinationUnsupported": "Globe/Fn 键只能单独使用。",
+      "mouseButtonOnlyMac": "鼠标按键快捷键目前仅在 macOS 上受支持。",
+      "alreadyRegistered": "\"{{hotkey}}\" 已被其他应用注册。",
+      "osReserved": "\"{{hotkey}}\" 可能被系统保留。",
+      "keyNotInKeymap": "GNOME 无法在当前键盘布局下使用 \"{{hotkey}}\"。请选择其他按键。",
+      "keyReservedByGnome": "GNOME 已将 \"{{hotkey}}\" 用于自身的快捷键。请选择其他按键。",
+      "rightModifierNeedsListener": "\"{{hotkey}}\" 无法在此桌面上使用，其快捷键需要包含一个普通按键。请添加一个按键，例如 Control+Alt+Space。",
+      "holdNeedsReleaseKey": "按住说话需要 macOS 能检测到松开的按键：Globe、右侧 Option 之类的右侧按键，或带修饰键的快捷键。点按可用于任何按键。",
+      "holdNeedsRegularKey": "要使用按住模式，请在快捷键中添加一个普通按键，例如 Control+Alt+Space。桌面环境无法检测仅按住修饰键的操作。",
+      "holdNeedsGnomePortal": "要使用按住模式，GNOME 需要全局快捷键门户（GNOME 48 及更高版本自带）。点按无需该门户。",
+      "registrationFailed": "无法注册 \"{{hotkey}}\"，该快捷键可能已被其他应用占用。",
+      "windowsKeyListenerMissing": "\"{{hotkey}}\" 需要 Windows 按键监听器，但此安装中缺少该组件。请选择包含普通按键的快捷键。",
+      "updateFailedCheckFormat": "无法将快捷键更新为 \"{{hotkey}}\"，请检查格式是否有效。",
+      "trySuggestions": "建议尝试：{{suggestions}}",
+      "slotConflict": "此快捷键已用于{{slot}}。"
+    }
+  },
+  "systemSettings": {
+    "microphone": "请打开系统设置以配置麦克风权限。",
+    "sound": "请打开系统声音设置（例如 pavucontrol）。",
+    "accessibility": "此平台不支持辅助功能设置。",
+    "systemAudio": "系统音频设置在此平台上不可用。",
+    "screenRecording": "此平台不提供屏幕录制设置。",
+    "loginItems": "此平台不支持登录项设置。"
+  },
+  "windowControls": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "还原",
+    "close": "关闭"
+  },
+  "windows": {
+    "pttUnavailable": "Meethu 按键监听器不可用。"
+  },
+  "common": {
+    "continue": "继续",
+    "retry": "重试",
+    "back": "返回",
+    "reset": "重置",
+    "download": "下载",
+    "cancel": "取消",
+    "recommended": "推荐",
+    "active": "已激活",
+    "managedByOrg": "由您的组织管理",
+    "signInRequired": "需要登录",
+    "signIn": "登录",
+    "comingSoon": "即将推出",
+    "cloud": "云端",
+    "local": "本地",
+    "apiKey": "API Key",
+    "model": "模型",
+    "loading": "加载中...",
+    "unknown": "未知",
+    "close": "关闭",
+    "copy": "复制",
+    "copied": "已复制",
+    "skip": "跳过",
+    "resizePanel": "调整面板大小"
+  },
+  "onboarding": {
+    "rehaul": {
+      "permissions": {
+        "title": "3 分钟完成 Meethu 设置",
+        "microphoneDescription": "仅在录音时收音。",
+        "systemAudioTitle": "系统音频",
+        "systemAudioDescription": "录下通话中的其他人。",
+        "enable": "启用",
+        "enabled": "已启用"
+      },
+      "notes": {
+        "hero": {
+          "description": "录制会议，让 Meethu 把对话整理成清晰有条理的笔记。",
+          "chat": "与会议笔记对话",
+          "transcript": "查看完整转录",
+          "speakers": "查看谁说了什么"
+        },
+        "connectors": {
+          "connect": "连接",
+          "googleTitle": "Google 日历",
+          "googleDescription": "同步你的会议。",
+          "microsoftTitle": "Microsoft Outlook",
+          "microsoftDescription": "导入工作会议和邀请。",
+          "appleTitle": "Apple 日历",
+          "appleDescription": "同步你的 Mac 和 iPhone 上的日程。"
+        }
+      },
+      "provider": {
+        "testing": "测试中…",
+        "connected": "已连接",
+        "connectionFailed": "无法验证此连接。",
+        "unverified": "无法验证：{{reason}}",
+        "errors": {
+          "endpointRequired": "测试前请先输入端点 URL。",
+          "invalidUrl": "端点必须是有效的 HTTP 或 HTTPS URL。",
+          "httpsRequired": "公共端点必须使用 HTTPS。HTTP 仅允许用于私有地址。",
+          "unsupportedProvider": "此服务商不支持连接测试。",
+          "apiKeyRequired": "测试前请先添加 API Key。",
+          "credentialsRejected": "服务商拒绝了这些凭据。",
+          "endpointNotFound": "该端点未提供兼容 OpenAI 的模型列表。",
+          "transcriptionEndpointNotFound": "此地址不接受转录请求。",
+          "modelNotFound": "所选模型无法从此服务商获得。",
+          "providerStatus": "服务商返回了状态码 {{status}}。",
+          "timeout": "连接测试超时。",
+          "network": "无法连接到服务商。"
+        }
+      },
+      "local": {
+        "downloadInProgress": "下载进行中",
+        "cancelDownload": "取消下载 {{model}}",
+        "downloads": "模型下载",
+        "installing": "安装中"
+      }
+    },
+    "permissions": {
+      "microphoneTitle": "麦克风",
+      "grantAccess": "授予访问权限",
+      "optional": "可选"
+    },
+    "activation": {
+      "holdDescription": "按住说话"
+    },
+    "permissionGuide": {
+      "label": "权限引导",
+      "return": "返回初始设置",
+      "missingApp": "或通过 + 选择应用",
+      "failed": "无法检查访问权限。",
+      "microphone": "在“麦克风”中打开 Meethu。",
+      "accessibility": "将 Meethu 拖入“辅助功能”，然后打开开关。",
+      "systemAudio": "在“仅系统音频录制”中打开 Meethu。",
+      "screenContext": "将 Meethu 拖入“屏幕与系统音频录制”，然后打开开关。",
+      "settings": "打开设置",
+      "check": "重新检查",
+      "restart": "重启 Meethu",
+      "restartRequired": "重新启动 Meethu 以应用屏幕访问权限。"
+    },
+    "meethu": {
+      "skipForNow": "暂时跳过",
+      "finish": "完成",
+      "openrouter": {
+        "title": "连接 OpenRouter",
+        "description": "Meethu 的副驾驶使用 OpenRouter 模型。粘贴你的 API 密钥即可开始。"
+      },
+      "transcription": {
+        "title": "Meethu 如何转录你的会议？",
+        "description": "使用自带 API 密钥的转录服务，或在这台电脑上运行的模型。"
+      },
+      "calendar": {
+        "title": "连接你的日历",
+        "description": "可选。Meethu 会在会议前提醒你，并把笔记关联到会议。"
+      },
+      "permissions": {
+        "screenTitle": "屏幕录制",
+        "screenDescription": "让副驾驶看到屏幕上共享的内容。",
+        "screenRelaunchHint": "屏幕录制权限是在 Meethu 运行时授予的。请退出并重新打开 Meethu，副驾驶才能看到屏幕。"
+      },
+      "leaves": {
+        "title": "哪些内容会离开此计算机",
+        "body": "您的会议和文件存储在此计算机上。为了正常工作，Meethu 会将其中的部分内容（如音频、文本和屏幕截图）发送给您选择的服务商。",
+        "more": "查看发送的内容（也可在 Settings → Privacy & data 中查看）"
+      },
+      "intro": {
+        "welcome": {
+          "title": "认识一下 Meethu",
+          "description": "你的实时会议助手。它和你一起听，帮你说得恰到好处。"
+        },
+        "listen": {
+          "title": "跟上对话",
+          "description": "Meethu 会在会议进行时记录你和对方的发言。"
+        },
+        "help": {
+          "title": "需要时帮你一把",
+          "description": "在你被提问的那一刻，给出一张可以照着说的简短卡片。"
+        },
+        "question": "周五能交报告吗？",
+        "reply": "我确认一下进度。",
+        "card": "可以。草稿已经完成，周五还能留两天复核。"
+      }
+    }
+  },
+  "streaming": {
+    "errors": {
+      "cloudUnreachable": {
+        "dnsBlocked": "DNS 无法解析 meethu.example — 广告拦截器或过滤器可能阻止了它。",
+        "refused": "连接被拒绝 — 可能是防火墙或 VPN。",
+        "timeout": "网络超时 — VPN、强制门户或网络不稳定。",
+        "tls": "TLS 握手失败 — 请检查系统时钟或企业代理。"
+      }
+    }
+  },
+  "controlPanel": {
+    "update": {
+      "readyTitle": "更新已准备就绪",
+      "readyDescription": "点击“安装更新”以重启并安装最新版本。",
+      "installTitle": "安装更新",
+      "installDescription": "Meethu 将重启以应用更新。当前进行中的工作将被保存。",
+      "couldNotInstallTitle": "无法安装更新",
+      "couldNotInstallDescription": "出了点问题，请重试。",
+      "couldNotDownloadTitle": "无法下载更新",
+      "couldNotDownloadDescription": "请检查网络连接后重试。",
+      "installing": "正在安装...",
+      "installButton": "安装更新",
+      "availableButton": "有可用更新"
+    },
+    "history": {
+      "dateGroups": {
+        "today": "今天",
+        "yesterday": "昨天"
+      }
+    }
+  },
+  "reasoning": {
+    "custom": {
+      "endpointUnauthorized": "端点拒绝了请求（401/403）。请添加 API Key 或调整服务器认证设置。"
+    },
+    "getApiKey": "获取你的 API Key ->",
+    "enterprise": {
+      "technicalDetails": {
+        "title": "技术详情",
+        "httpStatus": "HTTP 状态",
+        "awsException": "AWS 异常",
+        "awsRequestId": "AWS 请求 ID",
+        "underlyingError": "底层错误",
+        "copy": "复制技术详情",
+        "copyCommand": "复制恢复命令"
+      }
+    },
+    "modelRetiredTitle": "模型已不可用",
+    "groq": {
+      "modelRetired": "Groq 已停用 {{from}}，已切换至 {{to}}。"
+    }
+  },
+  "transcription": {
+    "modelCard": "模型卡",
+    "deleteModel": {
+      "title": "删除模型",
+      "description": "确定要删除此模型吗？如果需要再次使用，你需要重新下载。"
+    },
+    "parakeet": {
+      "requiresMacOS": "macOS {{version}}+",
+      "unavailable": "不可用"
+    },
+    "apiKeyOptional": "API Key（可选）",
+    "getKey": "获取密钥 ->",
+    "endpointUrl": "端点 URL",
+    "azureHint": "Azure AI Foundry：输入你的资源终结点（例如 https://your-resource.cognitiveservices.azure.com），并将“模型”设置为你的确切部署名称。",
+    "customProvider": "自定义",
+    "fallback": {
+      "whisperModelDescription": "模型",
+      "parakeetModelDescription": "NVIDIA Parakeet 模型"
+    },
+    "corti": {
+      "clientId": "客户端 ID",
+      "clientSecret": "客户端密钥",
+      "environment": "数据区域",
+      "tenant": "租户"
+    },
+    "keysNotEncrypted": "此计算机没有系统钥匙串，因此在此保存的 API 密钥未加密。"
+  },
+  "hooks": {
+    "audioRecording": {
+      "micDisconnected": {
+        "title": "麦克风已断开",
+        "meetingDescription": "会议仍在录制系统音频，麦克风录制将自动恢复。"
+      },
+      "micRestored": {
+        "title": "麦克风已恢复",
+        "description": "音频采集已恢复。"
+      },
+      "errorDescriptions": {
+        "sessionExpired": "Meethu Cloud 会话不可用。请到「设置」中重新登录。",
+        "providerRateLimited": "你的转录服务商限制了请求频率。请稍候再试。",
+        "customEndpointInvalid": "自定义转写端点未配置或其 URL 无效。请在“设置 → 语音转文字”中更新。",
+        "streamingOnlyProvider": "该服务商仅支持实时转录。请为文件上传和重试选择其他服务商。",
+        "providerKeyMissing": "尚未为您的转录服务商设置 API 密钥。请在“设置 → 语音转文字”中添加。",
+        "cleanupTruncated": "AI 模型的输出长度达到上限，未能完成听写清理。",
+        "cleanupEmptyReply": "AI 模型返回了空响应，没有生成清理后的文本。"
+      },
+      "pastePermission": {
+        "copyFailed": "复制失败"
+      }
+    },
+    "hotkeyRegistration": {
+      "titles": {
+        "invalidHotkey": "无效的快捷键",
+        "notRegistered": "快捷键未注册",
+        "saved": "快捷键已保存",
+        "error": "快捷键错误"
+      },
+      "errors": {
+        "enterValidHotkey": "请输入有效的快捷键",
+        "unsupportedShortcut": "不支持该快捷方式。",
+        "couldNotRegister": "无法注册此按键，请选择其他按键。",
+        "failedToRegister": "注册快捷键失败，请重试。"
+      },
+      "messages": {
+        "nowUsing": "现在使用 {{hotkey}} 进行听写"
+      }
+    },
+    "modelDownload": {
+      "errors": {
+        "timeout": "下载超时，请检查网络连接后重试。",
+        "notFound": "无法连接到下载服务器，请检查网络连接。",
+        "corrupted": "下载不完整或已损坏，请重试。",
+        "rateLimited": "下载服务器正在限流，请等待几分钟后重试。",
+        "server": "服务器错误（{{error}}），请稍后重试。",
+        "generic": "下载失败：{{error}}",
+        "extractionFailed": "模型已下载但安装失败。点击下载以重新安装，无需重新下载。",
+        "tlsError": "证书错误 — 您的网络可能使用了阻止下载的SSL检查。请尝试从其他网络下载。",
+        "unknown": "未知错误"
+      },
+      "downloadFailed": {
+        "title": "下载失败"
+      },
+      "installationFailed": {
+        "title": "安装失败"
+      },
+      "downloadInProgress": {
+        "title": "下载进行中",
+        "description": "请等待当前下载完成或先取消它。"
+      },
+      "modelDeleted": {
+        "title": "模型已删除",
+        "descriptionWithSpace": "模型删除成功！释放了 {{sizeMb}}MB 磁盘空间。"
+      },
+      "deleteFailed": {
+        "title": "删除失败",
+        "description": "删除模型失败：{{error}}"
+      },
+      "downloadCancelled": {
+        "title": "下载已取消",
+        "description": "下载已被取消。"
+      }
+    },
+    "permissions": {
+      "paths": {
+        "windowsMicrophone": "设置 -> 隐私 -> 麦克风",
+        "linuxSound": "系统声音设置",
+        "defaultSound": "系统设置 -> 声音 -> 输入",
+        "linuxPrivacy": "系统隐私设置",
+        "defaultPrivacy": "系统设置 -> 隐私与安全 -> 麦克风"
+      },
+      "micErrors": {
+        "accessFailed": "麦克风访问失败，请重试。",
+        "noMicrophones": "未检测到麦克风。请在 {{settingsPath}} 中连接或选择麦克风。",
+        "permissionDenied": "权限被拒绝。请打开 {{privacyPath}} 并允许 Meethu。",
+        "couldNotStart": "无法启动所选麦克风。请在 {{settingsPath}} 中选择输入设备，然后重新测试。",
+        "noActiveInput": "未找到活跃的音频输入。请在 {{settingsPath}} 中选择麦克风。",
+        "unknown": "麦克风访问失败：{{error}}。请选择其他输入设备后重试。",
+        "unknownFallback": "未知错误"
+      },
+      "settingsTitles": {
+        "microphone": "麦克风设置",
+        "sound": "声音设置",
+        "accessibility": "辅助功能设置"
+      },
+      "settingsErrors": {
+        "unableToOpenMicrophone": "无法打开麦克风设置，请手动打开系统设置。",
+        "unableToOpenSound": "无法打开声音设置，请手动打开系统设置。",
+        "unableToOpenAccessibility": "无法打开辅助功能设置，请手动打开系统设置。"
+      },
+      "micUnavailable": "此环境中麦克风 API 不可用，请重启应用。",
+      "titles": {
+        "microphoneUnavailable": "麦克风不可用",
+        "microphonePermissionRequired": "需要麦克风权限"
+      },
+      "warning": {
+        "messages": {
+          "macos": "请检查声音设置以选择输入设备",
+          "windows": "请检查 Windows 设置以选择输入设备",
+          "linux": "请检查系统声音设置以选择输入设备"
+        },
+        "soundLabel": "声音",
+        "privacyLabel": "隐私"
+      }
+    }
+  },
+  "auth": {
+    "cloudNotConfigured": "云端未配置",
+    "common": {
+      "back": "返回",
+      "continue": "继续",
+      "or": "或"
+    },
+    "emailStep": {
+      "checkingEmail": "正在检查您的邮箱...",
+      "continueWithEmail": "使用邮箱继续",
+      "continueWithoutAccount": "无需账户，继续使用",
+      "emailLabel": "邮箱",
+      "emailPlaceholder": "you@example.com"
+    },
+    "errors": {
+      "accountExistsSignIn": "此邮箱已注册账户，请直接登录。",
+      "accountNotFoundCreate": "未找到此邮箱的账户，请先注册。",
+      "authNotConfigured": "身份验证未配置",
+      "createAccountFailed": "创建账户失败",
+      "failedProviderSignIn": "使用 {{provider}} 登录失败",
+      "failedUserCheck": "检查用户账户失败",
+      "generic": "出了点问题，请重试。",
+      "invalidCredentials": "邮箱或密码无效",
+      "invalidEmail": "请输入有效的邮箱地址"
+    },
+    "getStarted": "开始使用",
+    "legal": {
+      "and": "和",
+      "prefix": "继续即表示你同意我们的",
+      "privacy": "隐私政策",
+      "suffix": "",
+      "terms": "服务条款"
+    },
+    "passwordForm": {
+      "createAccountButton": "使用邮箱继续",
+      "createAccountLink": "创建账户",
+      "creatingAccount": "正在创建账户...",
+      "forgotPassword": "忘记密码？",
+      "fullNamePlaceholder": "填写你的姓名",
+      "nameLabel": "姓名",
+      "passwordLabel": "密码",
+      "signIn": "使用邮箱继续",
+      "signInLink": "登录",
+      "signingIn": "正在登录..."
+    },
+    "signedIn": {
+      "welcomeBack": "欢迎回来",
+      "welcomeBackNamed": "欢迎回来，{{name}}",
+      "notYou": "不是你？退出登录"
+    },
+    "social": {
+      "protocolUnavailable": "无法通过浏览器登录 — 请在系统的“默认应用”设置中重新注册 meethu:// 协议。"
+    },
+    "welcomeSubtitle": "你的声音，由你掌控。",
+    "welcomeTitle": "欢迎使用 Meethu",
+    "sessionExpired": "会话已过期，请重新登录。"
+  },
+  "cleanupPrompt": "文本整理",
+  "developerSection": {
+    "currentLogFile": "当前日志文件",
+    "debugMode": {
+      "disabledDescription": "启用以捕获详细的诊断信息",
+      "enabledDescription": "正在记录音频处理、API 请求和系统操作",
+      "label": "Debug 模式"
+    },
+    "description": "捕获详细日志以帮助诊断问题",
+    "openLogsFolder": "打开日志文件夹",
+    "performanceNote": {
+      "description": "Debug 日志会持续写入磁盘，可能略微影响性能。不排查问题时请关闭。",
+      "label": "注意"
+    },
+    "sharing": {
+      "footer": "日志不包含 API Key 或敏感数据",
+      "steps": {
+        "0": "在启用 Debug 模式的情况下重现问题",
+        "1": "点击上方的“打开日志文件夹”",
+        "2": "将最新的日志文件附加到你的 Bug 报告中"
+      },
+      "title": "为技术支持分享日志"
+    },
+    "title": "Debug 日志",
+    "toasts": {
+      "copied": {
+        "description": "日志文件路径已复制到剪贴板",
+        "title": "已复制"
+      },
+      "copyFailed": {
+        "description": "复制到剪贴板时出错。",
+        "title": "无法复制"
+      },
+      "debugDisabled": {
+        "description": "Debug 日志已关闭",
+        "title": "Debug 日志已禁用"
+      },
+      "debugEnabled": {
+        "description": "详细日志正在写入磁盘",
+        "title": "Debug 日志已启用"
+      },
+      "loadFailed": {
+        "description": "出了点问题，请尝试重新打开设置。",
+        "title": "无法加载 Debug 设置"
+      },
+      "openLogsFailed": {
+        "description": "打开日志目录时出错。",
+        "title": "无法打开日志文件夹"
+      },
+      "updateFailed": {
+        "description": "出了点问题，请重试。",
+        "title": "无法更新 Debug 日志设置"
+      }
+    },
+    "whatGetsLogged": {
+      "items": {
+        "apiRequests": "API 请求",
+        "audioProcessing": "音频处理",
+        "errorDetails": "错误详情",
+        "ffmpegOperations": "FFmpeg 操作",
+        "systemDiagnostics": "系统诊断",
+        "transcriptionPipeline": "转录管道"
+      },
+      "title": "记录的内容"
+    }
+  },
+  "dictionarySuffix": "词典后缀",
+  "emailVerification": {
+    "checkEmailDescription": "我们已向你的邮箱发送了验证链接：",
+    "checkEmailTitle": "验证邮件已发送",
+    "errors": {
+      "resendFailed": "无法重新发送邮件，请重试。",
+      "serverUnreachable": "无法连接到服务器，请检查网络连接后重试。"
+    },
+    "resendButton": "重新发送验证邮件",
+    "resendIn": "{{seconds}} 秒后可重新发送",
+    "verifiedTitle": "已验证",
+    "waiting": "正在等待验证",
+    "backToSignIn": "返回登录"
+  },
+  "errorBoundary": {
+    "description": "发生了意外错误，请重新加载后重试。",
+    "reload": "重新加载",
+    "title": "出了点问题"
+  },
+  "forgotPassword": {
+    "backToSignIn": "返回登录",
+    "emailPlaceholder": "输入你的邮箱",
+    "goBack": "返回",
+    "notConfigured": "身份验证尚未配置。",
+    "sendResetLink": "发送重置链接",
+    "sending": "正在发送...",
+    "subtitle": "输入你的邮箱，我们将发送重置链接",
+    "success": {
+      "description": "我们已将密码重置链接发送至",
+      "help": "没有收到邮件？请检查垃圾邮件文件夹或重试。",
+      "title": "查看你的邮箱",
+      "tryAnother": "尝试其他邮箱"
+    },
+    "title": "重置密码"
+  },
+  "hotkeyInput": {
+    "ariaLabel": "按下组合键以设置快捷键",
+    "clickToChange": "点击更改",
+    "clickToChangeLower": "点击更改",
+    "clickToSet": "点击设置快捷键",
+    "fnCaptureHint": "按下一个键进行组合，或松开以使用 Globe",
+    "fnHeldHint": "+ 按键，或松开以使用 Globe",
+    "globe": "Globe",
+    "hotkeyLabel": "快捷键",
+    "keyHint": "+ 按键",
+    "listening": "正在监听...",
+    "pressAnyKey": "按任意键或 Ctrl+Shift+K",
+    "pressAnyKeyMac": "按任意键或 ⌘⇧K",
+    "recording": "录制中",
+    "tryShortcut": "试试 Ctrl+Shift+K",
+    "tryShortcutMac": "试试 ⌘⇧K",
+    "remove": "移除快捷键",
+    "addAnother": "添加其他快捷键",
+    "duplicate": "已添加",
+    "singleModifierNeedsRightSide": "{{key}} 单独不能作为快捷键。请按 {{alternative}}，或再加一个按键。"
+  },
+  "languageSelector": {
+    "noLanguagesFound": "未找到匹配的语言",
+    "searchPlaceholder": "搜索语言"
+  },
+  "microphoneSettings": {
+    "builtIn": "（内置）",
+    "errors": {
+      "unableToAccess": "无法访问麦克风，请检查权限设置。"
+    },
+    "helpText": "选择特定的麦克风或使用系统默认设置。",
+    "inputDevice": "输入设备",
+    "noBuiltInDetected": "未检测到内置麦克风，正在使用系统默认设备。",
+    "preferBuiltIn": {
+      "label": "优先使用内置麦克风"
+    },
+    "selectPlaceholder": "选择麦克风",
+    "systemDefault": "系统默认",
+    "unknownDevice": "未知设备",
+    "using": "当前使用：{{device}}"
+  },
+  "settingsModal": {
+    "title": "设置"
+  },
+  "settingsPage": {
+    "account": {
+      "billing": {
+        "couldNotOpenDescription": "打开账单页面时出错，请重试。",
+        "couldNotOpenTitle": "无法打开账单",
+        "contactOwnerTitle": "请联系工作区所有者",
+        "contactOwnerDescription": "只有工作区所有者才能更新该工作区的账单。"
+      },
+      "disabled": "已禁用",
+      "featuresDisabled": "账户功能已禁用",
+      "featuresDisabledDescription": "在 .env 文件中设置 VITE_AUTH_URL 以启用账户功能。",
+      "notConfigured": "身份验证未配置",
+      "notSignedIn": "未登录",
+      "notSignedInDescription": "创建账户以解锁高级功能。",
+      "offline": "离线",
+      "signOut": {
+        "endMeetingDescription": "退出登录会结束正在进行的会议录制。已录制的内容会保留在笔记中。",
+        "endMeetingTitle": "结束会议录制？",
+        "failedDescription": "退出登录时出错，请重试。",
+        "failedTitle": "无法退出登录",
+        "signOut": "退出登录",
+        "signingOut": "正在退出..."
+      },
+      "title": "账户",
+      "user": "用户",
+      "deleteAccount": {
+        "label": "删除账户",
+        "labelDescription": "永久删除您的账户和个人云端数据。其他本地用户和工作区所有的内容将被保留。",
+        "button": "删除我的账户",
+        "deleting": "正在删除...",
+        "title": "删除您的账户？",
+        "description": "这将永久删除您的 Meethu 账户和个人数据。工作区所有的内容及其他本地用户的数据会保留在此设备上。",
+        "confirmText": "删除账户",
+        "eraseDeviceLabel": "同时清除此设备上的所有数据",
+        "eraseDeviceDescription": "删除所有本地用户的笔记和工作区缓存、已下载模型、设置、日历连接、凭据和录音。",
+        "eraseDeviceWarning": "此设备级清除无法撤销，并会影响所有本地用户。",
+        "successTitle": "账户已删除",
+        "successDescription": "您的账户和个人数据已删除。其他本地用户、工作区、模型和设备设置均已保留。",
+        "partialCleanupDescription": "您的账户已删除，但部分本地清理未能完成。其他用户和工作区所有的内容均已保留。",
+        "failedTitle": "删除失败",
+        "failedDescription": "无法完成账户删除。未启动设备级清除。请重试。"
+      },
+      "profile": {
+        "name": {
+          "label": "显示名称",
+          "placeholder": "您的姓名",
+          "save": "保存",
+          "saving": "保存中...",
+          "saved": "显示名称已更新",
+          "error": "无法更新您的姓名"
+        },
+        "password": {
+          "label": "密码",
+          "description": "更改您用于登录的密码。",
+          "change": "更改密码",
+          "dialogTitle": "更改密码",
+          "dialogDescription": "输入您的当前密码并设置新密码。",
+          "currentLabel": "当前密码",
+          "newLabel": "新密码",
+          "confirmLabel": "确认新密码",
+          "minLength": "密码至少需要 8 个字符",
+          "mismatch": "两次输入的密码不一致",
+          "revokeOthers": "在其他设备上退出登录",
+          "submit": "更新密码",
+          "saving": "更新中...",
+          "cancel": "取消",
+          "saved": "密码已更新"
+        },
+        "errors": {
+          "invalidPassword": "您的当前密码不正确。",
+          "passwordTooShort": "密码至少需要 8 个字符。",
+          "passwordTooLong": "密码过长。",
+          "noPassword": "此账户未设置密码。",
+          "generic": "出了点问题，请重试。"
+        }
+      },
+      "signInCard": {
+        "title": "登录 Meethu",
+        "description": "登录后可保留个人资料并在设备间同步笔记。Copilot 无需账户即可使用。",
+        "button": "登录"
+      }
+    },
+    "aiModels": {
+      "modes": {
+        "selfHosted": "自托管"
+      }
+    },
+    "developer": {
+      "dataManagementDescription": "管理缓存模型和应用数据",
+      "dataManagementTitle": "数据管理",
+      "resetAll": {
+        "confirmText": "删除所有数据",
+        "description": "这将永久删除所有本地设置、转录、音频录制、下载的 AI 模型、日历连接和缓存数据。云端数据和您的账户不会受到影响。应用将在重置后重启。",
+        "failedDescription": "出了点问题，请重试或重新安装应用。",
+        "failedTitle": "无法重置",
+        "successDescription": "所有数据已重置，应用将立即重启。",
+        "successTitle": "全部完成",
+        "title": "重置所有应用数据"
+      },
+      "resetAppData": "重置应用数据",
+      "resetAppDataDescription": "永久删除所有本地设置、转录、音频录制、下载的模型和缓存数据"
+    },
+    "general": {
+      "appearance": {
+        "auto": "自动",
+        "dark": "深色",
+        "description": "控制 Meethu 的外观",
+        "light": "浅色",
+        "theme": "主题",
+        "themeDescription": "选择浅色、深色或跟随系统",
+        "title": "外观"
+      },
+      "hotkey": {
+        "title": "听写快捷键",
+        "linuxPttPermissionDescription": "运行此命令并重新登录：sudo usermod -aG input $USER",
+        "linuxPttSetupDescription": "您的用户需要访问键盘输入设备的权限。"
+      },
+      "meetingHotkey": {
+        "title": "会议模式快捷键",
+        "layoutLabel": "通过快捷键触发时,打开方式:",
+        "layoutFullWidth": "全宽",
+        "layoutSidePanel": "侧边栏",
+        "startTitle": "开始会议",
+        "startDescription": "在任何位置开始会议录音，并同时打开 Copilot。会议进行中则打开实时笔记。"
+      },
+      "voiceAgentHotkey": {
+        "title": "语音助手快捷键"
+      },
+      "microphone": {
+        "description": "选择会议使用的输入设备",
+        "title": "麦克风"
+      },
+      "soundEffects": {
+        "dictationSounds": "会议提示音",
+        "dictationSoundsDescription": "会议即将开始、开始和结束时播放轻柔的鸟鸣声。在录制前后立即播放，不会进入转录文本",
+        "title": "音效"
+      },
+      "notifications": {
+        "title": "通知",
+        "description": "设置 Meethu 可以显示哪些通知",
+        "disableAll": "禁用所有通知",
+        "disableAllDescription": "静音除错误消息外的所有内容",
+        "meetingDetection": "会议检测",
+        "meetingDetectionDescription": "检测到会议时通知您以便开始录音",
+        "calendarReminders": "日历提醒",
+        "calendarRemindersDescription": "预定会议即将开始时通知您",
+        "autoStartOnDetection": "自动开始录制",
+        "autoStartOnDetectionDescription": "检测到会议语音时，立即开始会议笔记，而不是先询问"
+      },
+      "startup": {
+        "launchAtLogin": "登录时启动",
+        "launchAtLoginDescription": "登录时在后台启动 Meethu",
+        "title": "启动",
+        "description": "控制 Meethu 启动时的行为",
+        "startMinimized": "启动时最小化",
+        "startMinimizedDescription": "启动时不显示控制面板窗口",
+        "needsApproval": {
+          "title": "需要在系统设置中批准",
+          "description": "macOS 已将 Meethu 注册为登录项，但仍在等待你在“登录项”中允许它。",
+          "action": "打开登录项"
+        }
+      },
+      "updates": {
+        "automaticUpdates": "自动更新",
+        "automaticUpdatesDescription": "在后台下载并安装更新",
+        "badges": {
+          "dev": "开发版",
+          "latest": "最新",
+          "update": "更新"
+        },
+        "checkForUpdates": "检查更新",
+        "checking": "检查中...",
+        "currentVersion": "当前版本",
+        "devMode": "正在开发模式下运行",
+        "dialogs": {
+          "almostThere": {
+            "description": "更新即将就绪，请稍候。",
+            "title": "即将完成"
+          },
+          "checkFailed": {
+            "description": "检查更新时出错，请稍后重试。",
+            "title": "无法检查更新"
+          },
+          "downloadFailed": {
+            "description": "下载更新时出错，请重试。",
+            "title": "无法下载更新"
+          },
+          "installFailed": {
+            "description": "安装更新时出错，请重试。",
+            "title": "无法安装更新"
+          },
+          "installUpdate": {
+            "confirmText": "安装并重启",
+            "description": "Meethu 将重启以应用更新。",
+            "title": "安装更新"
+          },
+          "noUpdates": {
+            "description": "你已经是最新版本。",
+            "title": "无可用更新"
+          }
+        },
+        "downloadUpdate": "下载更新 {{version}}",
+        "downloading": "下载中... {{progress}}%",
+        "installAndRestart": "安装并重启",
+        "latestVersion": "你已经是最新版本",
+        "managedByPackageManager": "更新通过您的包管理器安装",
+        "newVersionAvailable": "有新版本可用",
+        "restarting": "正在重启...",
+        "title": "更新",
+        "versionPlaceholder": "—",
+        "whatsNew": "v{{version}} 更新内容",
+        "easterEgg": "Meethu 向你问好 🦜"
+      },
+      "translationHotkey": {
+        "title": "翻译快捷键"
+      },
+      "copilotWindow": {
+        "title": "Copilot 窗口",
+        "description": "在会议期间显示或隐藏 Copilot 窗口。",
+        "hotkeyLabel": "帮助快捷键",
+        "hotkeyHelp": "会议中：按下即可获得帮助，之后它会继续跟进一段时间。会议外则显示或隐藏窗口。点击后按下按键；按 Backspace 清除。"
+      }
+    },
+    "permissions": {
+      "description": "测试和管理 Meethu 正常运行所需的系统权限",
+      "microphoneDescription": "在会议和语音输入中采集你的声音",
+      "microphoneTitle": "麦克风",
+      "optional": "可选",
+      "systemAudioTitle": "系统音频",
+      "systemAudioDescription": "转录会议、通话、讲座、播客和其他系统音频。",
+      "grantAccess": "授予访问权限",
+      "title": "权限"
+    },
+    "privacy": {
+      "audioStorageUsage": "存储用量",
+      "audioStorageFiles": "{{count}} 个文件，{{size}}",
+      "audioStorageEmpty": "没有存储的音频文件",
+      "clearAllAudio": "清除所有音频",
+      "leavesDescription": "会议、笔记和项目文件仅保存在本机。为完成工作，以下内容会发送出去："
+    },
+    "transcription": {
+      "modes": {
+        "providers": "云服务商",
+        "local": "本地",
+        "selfHosted": "自托管",
+        "providersDesc": "使用你自己的 API Key。",
+        "localDesc": "设备端模型，完全私密。",
+        "selfHostedDesc": "你的服务器，在你的网络上。"
+      },
+      "aec": {
+        "toggle": {
+          "title": "会议回声消除",
+          "description": "消除泄漏到麦克风中的会议音频。使用耳机或耳塞时请关闭此功能——没有需要消除的回声，而且它可能会完全抑制您的声音。"
+        }
+      }
+    },
+    "about": {
+      "title": "关于",
+      "description": "实时会议 Copilot：转写你的通话，并在你交谈时显示帮助卡片。"
+    }
+  },
+  "models": {
+    "learnMore": "了解更多",
+    "noneAvailable": "没有可用的模型",
+    "descriptions": {
+      "cohere": {
+        "cohere_transcribe_03_2026": "最准确的本地语音识别(平均 WER 5.42%,支持 14 种语言)。不支持自动语言检测"
+      },
+      "parakeet": {
+        "parakeet_tdt_0_6b_v3": "快速多语言语音识别，自动语言检测（25 种语言）",
+        "parakeet_unified_en_0_6b": "仅英语 ASR，最先进的准确度（平均 WER 5.91%）",
+        "nemotron_speech_streaming_en_0_6b": "NVIDIA Nemotron 英语流式语音识别",
+        "nemotron_3_5_asr_streaming_0_6b": "NVIDIA Nemotron 多语言流式语音识别，自动语言检测（15 种语言）",
+        "orukeet": "针对多语言语音识别微调的 Parakeet"
+      },
+      "whisper": {
+        "tiny": "最快速度，较低质量",
+        "base": "平衡之选",
+        "small": "更好质量，较慢速度",
+        "medium": "高质量",
+        "large": "最佳质量，最慢速度",
+        "turbo": "快速且质量良好"
+      },
+      "transcription": {
+        "openai_gpt_transcribe": "最新、最准确的转录",
+        "openai_gpt_4o_mini_transcribe": "快速且准确的转录",
+        "openai_gpt_4o_transcribe": "最准确的转录",
+        "openai_whisper_1": "原始 Whisper 模型",
+        "groq_whisper_large_v3_turbo": "216 倍实时速度",
+        "groq_whisper_large_v3": "Large v3 模型，快速且精准",
+        "mistral_voxtral_mini_latest": "快速多语言转录",
+        "gemini_3_5_transcribe": "Google Gemini 语音转文字",
+        "gemini_3_5_transcribe_live": "实时流式语音转文字",
+        "corti_transcribe": "临床级医疗转录",
+        "xai_grok_stt": "xAI 高精度语音识别",
+        "deepgram_nova_3": "Deepgram 最精准的实时模型",
+        "assemblyai_universal_streaming_english": "不会变动的实时转录（英语）",
+        "assemblyai_universal_streaming_multilingual": "不会变动的实时转录（多语言）",
+        "assemblyai_universal_3_5_pro": "最高精度实时转录，支持 18 种语言"
+      },
+      "cloud": {
+        "openai_gpt_5_2": "强大的推理模型",
+        "openai_gpt_5_mini": "快速且经济",
+        "openai_gpt_5_nano": "超快速、低延迟",
+        "openai_gpt_4_1": "稳定基准，1M 上下文",
+        "openai_gpt_4_1_mini": "精简版 GPT-4.1",
+        "openai_gpt_4_1_nano": "最低延迟 GPT-4.1",
+        "anthropic_claude_fable_5_1": "Anthropic 最强大的模型，Mythos 级",
+        "anthropic_claude_fable_5": "上一代 Mythos 级旗舰模型",
+        "anthropic_claude_opus_5_5": "最新 Opus 模型，适合复杂推理，1M 上下文",
+        "anthropic_claude_sonnet_5_5": "最新 Sonnet：快速强大，适合日常工作，1M 上下文",
+        "anthropic_claude_haiku_5_5": "速度最快、成本最低的 Claude 模型，1M 上下文",
+        "anthropic_claude_sonnet_5": "快速且强大的助手模型，成本更低",
+        "anthropic_claude_sonnet_4_6": "均衡性能",
+        "anthropic_claude_sonnet_4_5": "上一代 Sonnet",
+        "anthropic_claude_haiku_4_5": "快速且接近前沿水平",
+        "gemini_gemini_3_5_flash": "最新、快速且高能力的 Gemini 模型",
+        "gemini_gemini_3_5_flash_lite": "最快、最经济的 3.5 模型",
+        "gemini_gemini_3_1_pro_preview": "新一代旗舰模型，擅长复杂推理",
+        "gemini_gemini_3_1_flash_lite": "前沿级性能，成本更低",
+        "gemini_gemini_3_flash_preview": "超快速、高能力的新一代模型",
+        "gemini_gemini_2_5_flash_lite": "最低延迟和成本",
+        "gemini_gemma_4_31b_it": "Google 最大的 Gemma 4，31B 稠密，256K 上下文",
+        "gemini_gemma_4_26b_a4b_it": "Google Gemma 4 MoE，4B 活跃参数，256K 上下文",
+        "groq_openai_gpt_oss_120b": "OpenAI 开源旗舰，500 T/秒",
+        "groq_qwen_qwen3_8_27b": "快速 Qwen 模型，450 T/秒，131K 上下文",
+        "groq_openai_gpt_oss_20b": "快速开源模型，1000 T/秒",
+        "openai_gpt_6_astra": "OpenAI 最强大的模型，适用于编码与研究",
+        "openai_gpt_5_6_sol": "旗舰 GPT-5.6，适用于复杂编码与研究",
+        "openai_gpt_5_6_terra": "均衡的 GPT-5.6，适合日常工作",
+        "openai_gpt_5_6_luna": "速度最快、成本最低的 GPT-5.6",
+        "openai_gpt_5_5": "复杂推理前沿模型",
+        "anthropic_claude_opus_5": "上一代 Opus 旗舰模型，1M 上下文",
+        "anthropic_claude_opus_4_8": "强大的 Opus 模型，注重诚实与可靠",
+        "anthropic_claude_opus_4_7": "强大的 Opus 模型",
+        "anthropic_claude_opus_4_6": "上一代 Opus，1M 上下文",
+        "anthropic_claude_opus_4_5": "更早的 Opus 模型",
+        "corti_corti_s1_instant": "快速医疗模型，无推理过程",
+        "corti_corti_s1": "功能最强的临床模型，带推理",
+        "corti_corti_s1_mini_instant": "紧凑型医疗模型，最快且成本最低",
+        "corti_corti_s1_mini": "紧凑型临床模型，半价提供推理"
+      },
+      "enterprise": {
+        "bedrock_claude_fable_5": "最强大的 Claude 模型。最适合最具挑战性的助手任务。",
+        "bedrock_claude_haiku_4_5": "快速且低成本。适合文本清理。",
+        "bedrock_claude_sonnet_5": "均衡性能。推荐用作助手任务的默认模型。",
+        "bedrock_claude_opus_4_8": "最高智能。适用于复杂的助手任务。",
+        "bedrock_gpt_oss_120b": "OpenAI 开放权重模型。低成本下的强大推理能力。",
+        "bedrock_deepseek_v3_2": "开放权重前沿模型。助手任务的高性价比之选。",
+        "bedrock_qwen3_next_80b": "稀疏开放权重模型。快速且多语言。",
+        "vertex_gemini_2_5_flash": "通过 Vertex 提供的快速多模态模型",
+        "vertex_gemini_2_5_pro": "通过 Vertex 提供的高级推理模型"
+      },
+      "local": {
+        "qwen_qwen3_5_9b_q4_k_m": "强大的混合模型",
+        "qwen_qwen3_5_4b_q4_k_m": "均衡的 Qwen3.5，通用用途",
+        "qwen_qwen3_5_2b_q4_k_m": "紧凑的 Qwen3.5，快速任务",
+        "qwen_qwen3_8b_q4_k_m": "最新 Qwen3，支持思维模式",
+        "qwen_qwen3_8b_q5_k_m": "更高质量 Qwen3，支持思维模式",
+        "qwen_qwen3_4b_q4_k_m": "紧凑型 Qwen3，具备推理能力",
+        "qwen_qwen3_1_7b_q8_0": "小而强的 Qwen3 模型",
+        "qwen_qwen3_32b_q4_k_m": "最强大的本地 Qwen3，深度推理",
+        "qwen_qwen2_5_1_5b_instruct_q5_k_m": "小型模型，适合基础任务",
+        "qwen_qwen2_5_3b_instruct_q5_k_m": "均衡模型，通用场景",
+        "qwen_qwen2_5_7b_instruct_q4_k_m": "大型模型，高质量（Q4_K_M）",
+        "qwen_qwen2_5_7b_instruct_q5_k_m": "大型模型，高质量推理（Q5_K_M）",
+        "mistral_mistral_7b_instruct_v0_3_q4_k_m": "快速高效的指令模型",
+        "mistral_mistral_7b_instruct_v0_3_q5_k_m": "更高质量的指令模型",
+        "mistral_nemo_12b_instruct_q4_k_m": "Mistral 12B 模型，强大的多语言性能",
+        "llama_llama_3_2_1b_instruct_q4_k_m": "超小模型，适用于边缘设备",
+        "llama_llama_3_2_3b_instruct_q4_k_m": "小而强的多语言模型",
+        "llama_llama_3_1_8b_instruct_q4_k_m": "强大模型，性能出色",
+        "openai_oss_gpt_oss_20b_mxfp4": "OpenAI 开源模型，适用于消费级硬件",
+        "gemma_gemma_3_4b_it_q4_k_m": "谷歌开放权重模型，速度与质量的绝佳平衡",
+        "gemma_gemma_4_31b_it_q4_k_m": "Google 最大的 Gemma 4，最佳质量",
+        "gemma_gemma_4_31b_it_qat_q4_0": "Google 官方 QAT 构建，体积更小且质量不减",
+        "gemma_gemma_4_26b_a4b_it_q4_k_m": "Google MoE Gemma 4，4B 活跃参数，速度快",
+        "gemma_gemma_4_26b_a4b_it_qat_q4_0": "Google 官方 QAT MoE 构建，体积更小且质量不减",
+        "gemma_gemma_4_e4b_it_q4_k_m": "Google 最新多模态模型，强大推理能力",
+        "gemma_gemma_4_e4b_it_qat_q4_0": "Google 官方 QAT 构建，强大推理能力，体积更小",
+        "gemma_gemma_4_e2b_it_q4_k_m": "Google 紧凑型 Gemma 4，快速高效",
+        "gemma_gemma_4_e2b_it_qat_q4_0": "Google 官方紧凑型 QAT 构建，质量不减",
+        "gemma_gemma_3_12b_it_q4_k_m": "Google 中型模型，强推理能力",
+        "gemma_gemma_3_1b_it_q4_k_m": "超快谷歌模型，最适合短听写清理",
+        "liquidai_lfm2_5_1_2b_instruct_q4_k_m": "Liquid AI 高效端侧模型，指令遵循出色",
+        "liquidai_lfm2_5_8b_a1b_q4_k_m": "Liquid AI 的 MoE 模型，仅 1.5B 激活参数即可实现高质量",
+        "liquidai_lfm2_2_6b_q4_k_m": "更高质量清理的均衡 LFM2 模型",
+        "liquidai_lfm2_5_350m_q8_0": "超轻量模型，快速清理听写文本",
+        "liquidai_lfm2_5_230m_q8_0": "微型模型，低配硬件也能即时清理"
+      },
+      "diarization": {
+        "segmentation": "用于说话人分离的语音边界检测",
+        "embedding_en": "用于说话人识别的声纹提取"
+      }
+    }
+  },
+  "notes": {
+    "sidebar": {
+      "newNote": "新建笔记"
+    },
+    "folders": {
+      "defaults": {
+        "personal": "个人",
+        "meetings": "会议",
+        "videos": "视频"
+      },
+      "folderName": "文件夹名称",
+      "couldNotCreate": "无法创建文件夹"
+    },
+    "list": {
+      "newNote": "新建笔记",
+      "untitled": "无标题",
+      "untitledNote": "无标题笔记",
+      "timeNow": "刚刚",
+      "minutesAgo": "{{count}} 分钟前",
+      "hoursAgo": "{{count}} 小时前",
+      "daysAgo": "{{count}} 天前"
+    },
+    "editor": {
+      "untitled": "无标题",
+      "noteTitle": "笔记标题",
+      "stop": "停止",
+      "transcribe": "转录",
+      "asMarkdown": "导出为 Markdown",
+      "asPlainText": "导出为纯文本",
+      "asTranscriptText": "导出为纯文本 (.txt)",
+      "asSubtitles": "导出为字幕 (.srt)",
+      "asJson": "导出为 JSON (.json)",
+      "asTranscriptMarkdown": "导出为 Markdown (.md)",
+      "aiSummary": "AI 摘要",
+      "saving": "保存中",
+      "transcriptEmptyTitle": "暂无转录",
+      "transcriptEmptyDescription": "开始录音，Meethu 会捕捉每一个字。",
+      "startRecording": "开始录制",
+      "startWriting": "开始书写...",
+      "staleIndicator": "内容在增强后已更改",
+      "transcript": "转录",
+      "notes": "你的笔记",
+      "conversationWillAppear": "对话将显示在这里...",
+      "noFolder": "无文件夹",
+      "participants": "参与者",
+      "table": {
+        "actions": "表格操作",
+        "insertRowAbove": "在上方插入行",
+        "insertRowBelow": "在下方插入行",
+        "insertColumnLeft": "在左侧插入列",
+        "insertColumnRight": "在右侧插入列",
+        "deleteRow": "删除行",
+        "deleteColumn": "删除列",
+        "deleteTable": "删除表格"
+      },
+      "format": {
+        "toolbar": "格式",
+        "withShortcut": "{{action}}（{{shortcut}}）",
+        "bold": "粗体",
+        "italic": "斜体",
+        "strike": "删除线",
+        "code": "代码",
+        "textStyle": "文本样式",
+        "paragraph": "正文",
+        "heading1": "标题 1",
+        "heading2": "标题 2",
+        "heading3": "标题 3",
+        "bulletList": "项目符号列表",
+        "orderedList": "编号列表",
+        "taskList": "清单",
+        "blockquote": "引用",
+        "table": "插入表格"
+      },
+      "cards": "卡片"
+    },
+    "upload": {
+      "transcriptionFailed": "转录失败"
+    },
+    "meeting": {
+      "title": "会议笔记",
+      "unsupportedSelfHosted": "笔记录音暂不支持自托管端点。请打开设置，选择本地或支持流式传输的服务商。",
+      "unsupportedProvider": "笔记录音无法使用 {{provider}} 进行实时转录。请打开设置，选择本地或支持流式传输的服务商。",
+      "noProviderSelected": "尚未为笔记录音选择服务商。请打开设置，选择本地或支持流式传输的服务商。",
+      "signInRequired": "笔记录音需要登录，请先登录。",
+      "signInExpired": "登录已过期，笔记录音无法更新连接，可能会中断。请在本次录音结束后重新登录。",
+      "localTranscriptionBehind": "这台电脑的本地转写速度跟不上，文字会延迟显示。在设置中换用更小的模型即可跟上。",
+      "systemAudioSilent": {
+        "title": "尚未检测到会议音频",
+        "description": "到目前为止，只有您的麦克风采集到声音。正在进行视频通话？请检查会议音频是否正在此电脑上播放且未被静音。正在进行现场录音？您可以忽略此提示——您的麦克风会采集房间内的声音。"
+      },
+      "systemAudioInterrupted": {
+        "title": "会议音频已中断",
+        "description": "系统音频采集已停止，正在重新启动。转录中可能会缺少几秒钟的通话内容。"
+      },
+      "systemAudioStopped": {
+        "title": "会议音频已停止",
+        "description": "Meethu 已无法采集其他参会者的声音。请停止录制后重新开始，或检查您的音频输出设备。"
+      },
+      "systemAudioQuiet": {
+        "title": "会议音频已静默",
+        "description": "已有几分钟未检测到任何人声。如果通话仍在进行，请检查您的声音输出设备。"
+      },
+      "reconnecting": {
+        "title": "正在重新连接转写服务",
+        "description": "连接已断开。音频会被保留，恢复后继续转写。"
+      }
+    },
+    "meetingPill": {
+      "returnToNote": "返回到录音",
+      "waitingForMicrophone": "等待麦克风"
+    },
+    "context": {
+      "searchFolders": "搜索文件夹...",
+      "noResults": "未找到文件夹",
+      "newFolder": "新建文件夹"
+    },
+    "actions": {
+      "done": "完成",
+      "emptyReply": "模型返回了空回复。请重试，或选择其他模型。",
+      "builtin": {
+        "generateNotes": {
+          "name": "AI 摘要",
+          "description": "清理、结构化和增强您的笔记"
+        },
+        "followUpEmail": {
+          "name": "跟进邮件",
+          "description": "根据笔记和转写草拟一封跟进邮件",
+          "cta": "草拟跟进邮件"
+        },
+        "detailedNotes": {
+          "name": "详细笔记",
+          "description": "准确、全面的会议笔记，包含决策和行动项"
+        },
+        "makeTodos": {
+          "name": "创建待办事项",
+          "description": "在聊天中列出每项待办及其负责人"
+        },
+        "createOutline": {
+          "name": "创建大纲",
+          "description": "在聊天中为笔记的主题列出大纲"
+        },
+        "oneOnOne": {
+          "name": "1 对 1",
+          "description": "一对一会议中的近况、反馈、成长和后续步骤"
+        },
+        "standUp": {
+          "name": "站会",
+          "description": "每个人的进展、计划和阻碍"
+        },
+        "salesCall": {
+          "name": "销售通话",
+          "description": "需求、异议、预算和决策流程"
+        },
+        "userInterview": {
+          "name": "用户访谈",
+          "description": "参与者的工作流程、痛点、反应和原话"
+        },
+        "shorten": {
+          "name": "缩短笔记",
+          "description": "缩短已保存的 AI 摘要，同时保留关键事实",
+          "cta": "缩短笔记"
+        },
+        "addTldr": {
+          "name": "撰写简短摘要",
+          "description": "在聊天中撰写两到三句话的简短摘要",
+          "cta": "撰写简短摘要"
+        },
+        "slackUpdate": {
+          "name": "Slack 更新",
+          "description": "写一条发到 Slack 的简短团队更新",
+          "cta": "写一条 Slack 更新"
+        },
+        "lengthen": {
+          "name": "扩充笔记",
+          "description": "用有依据的细节扩充已保存的 AI 摘要",
+          "cta": "扩充笔记"
+        }
+      },
+      "errors": {
+        "actionFailed": "操作失败",
+        "outputTruncated": "AI 模型在完成之前就用完了输出空间，因此笔记保持不变。",
+        "nothingToSummarize": "这条笔记还没有可以总结的内容，因此 AI 摘要保持不变。"
+      },
+      "applied": "已使用 {{name}} 更新 AI 摘要"
+    },
+    "empty": {
+      "title": "这里还没有笔记",
+      "emptyFolder": "此文件夹中没有笔记"
+    },
+    "enhance": {
+      "title": "增强错误"
+    },
+    "speaker": {
+      "you": "你",
+      "them": "对方",
+      "unknown": "未知发言者",
+      "label": "发言者 {{n}}",
+      "knownSpeakers": "已知说话者",
+      "thisIsMe": "这是我",
+      "meetingAttendees": "会议参与者",
+      "selected": "已选 {{n}} 个",
+      "assignTo": "分配给…",
+      "deselectAll": "取消全选",
+      "state": {
+        "provisional": "临时",
+        "confirmed": "已确认",
+        "suggested": "建议",
+        "locked": "锁定"
+      },
+      "createNewPrefix": "创建",
+      "emailPlaceholder": "name@example.com",
+      "nameOrEmailPlaceholder": "输入姓名或邮箱",
+      "addContact": "添加联系人",
+      "save": "保存",
+      "cancel": "取消",
+      "pill": {
+        "identifying": "正在识别发言者",
+        "notLabeled": "发言者未标记",
+        "finalizing": "正在完成发言者识别…",
+        "justYou": "只有你",
+        "assumedHint": "默认 2 人——如有更多请调整",
+        "speakersLabel": "发言人数",
+        "labelToggle": "标记发言者",
+        "toggleAria": "切换本次录音的发言者识别",
+        "incAria": "增加预计发言人数",
+        "decAria": "减少预计发言人数"
+      },
+      "consentNotice": "录制他人时请务必征得同意"
+    },
+    "assistantUndo": {
+      "applied": "助手已更新“{{title}}”",
+      "changed": "助手编辑后，这篇笔记又发生了更改，无法撤销。",
+      "failed": "无法撤销编辑，请重试。"
+    }
+  },
+  "sidebar": {
+    "integrations": "集成",
+    "defaultUser": "用户",
+    "accountMenu": "账户：{{name}}"
+  },
+  "chat": {
+    "today": "今天",
+    "yesterday": "昨天",
+    "previousWeek": "最近 7 天",
+    "older": "更早"
+  },
+  "apiKeyInput": {
+    "placeholder": "输入你的 API Key"
+  },
+  "gpu": {
+    "transcriptionBanner": "使用 GPU 加速转录",
+    "activeBackend": "{{backend}} 加速已启用",
+    "readyBackend": "{{backend}} 加速已就绪",
+    "activatingBackend": "正在启用 {{backend}}...",
+    "enableBackend": "启用 {{backend}}",
+    "cudaDescription": "适用于受支持的 NVIDIA GPU 的 CUDA 加速。需要当前兼容的 NVIDIA 驱动程序。",
+    "vulkanDescription": "适用于兼容的 AMD、Intel 和 NVIDIA GPU 的 Vulkan 加速。",
+    "activationFailed": "GPU 加速不可用",
+    "activationFailedDescription": "Meethu 已切换为 CPU 转录。",
+    "retryActivation": "重试 GPU 加速",
+    "redownloadNeeded": "需要重新下载 GPU 加速包",
+    "redownloadNeededDescription": "此版本的 Meethu 无法使用已安装的 GPU 加速包。请重新下载以重新启用 GPU 加速。",
+    "redownloadButton": "重新下载 GPU 加速包",
+    "downloadFailed": "无法下载 GPU 加速包。",
+    "remove": "移除",
+    "dismiss": "暂不启用",
+    "cancel": "取消",
+    "removeConfirmTitle": "移除 GPU 加速？",
+    "removeConfirmDescription": "这将从您的设备中移除已下载的 GPU 运行时文件。"
+  },
+  "app": {
+    "toasts": {
+      "hotkeyChanged": {
+        "title": "快捷键已更改",
+        "description": "\"{{original}}\" 不可用，已改用 \"{{fallback}}\"。您可以在设置中更改。"
+      },
+      "hotkeyUnavailable": {
+        "title": "快捷键不可用",
+        "description": "无法注册所选快捷键。请在设置中选择其他快捷键。"
+      },
+      "addedToDict": "已将 {{words}} 添加到你的词典",
+      "undo": "撤消",
+      "accessibilityMissing": {
+        "title": "需要辅助功能权限",
+        "description": "Meethu 需要辅助功能权限来检测快捷键和粘贴文本。请在控制面板中启用。"
+      },
+      "gpuFallback": {
+        "title": "GPU 加速不可用",
+        "description": "Meethu 已切换为 CPU 转录。",
+        "retry": "重试 GPU"
+      },
+      "gpuPackMigration": {
+        "title": "需要重新下载 GPU 加速包",
+        "description": "此版本无法使用之前的 GPU 加速包（{{packs}}）。请在设置中重新下载以重新启用 GPU 加速。"
+      },
+      "cleanupFailed": {
+        "title": "清理失败",
+        "description": "你的听写已直接粘贴，未经 AI 清理。"
+      }
+    },
+    "mic": {
+      "hotkeyToSpeak": "{{hotkey}} 说话",
+      "recording": "录音中...",
+      "processing": "处理中...",
+      "clickToSpeak": "点击开始说话",
+      "waitingForMicrophone": "等待麦克风…"
+    },
+    "buttons": {
+      "cancelRecording": "取消录音",
+      "cancelProcessing": "取消处理"
+    },
+    "commandMenu": {
+      "stopListening": "停止录音",
+      "startListening": "开始录音",
+      "hideForNow": "暂时隐藏",
+      "askAssistant": "询问助手",
+      "busyRecording": "请先结束当前录音",
+      "startMeetingRecording": "开始会议录音"
+    }
+  },
+  "agentMode": {
+    "chat": {
+      "errorPrefix": "错误",
+      "emptyResponse": "模型没有返回任何回复。"
+    },
+    "input": {
+      "listening": "正在聆听...",
+      "transcribing": "正在转录...",
+      "thinking": "正在思考...",
+      "typeMessage": "输入消息...",
+      "send": "发送",
+      "voiceDraftStreamingOnly": "当前转录服务商仅支持实时听写，因此无法使用语音输入。请在“设置 → 语音转文字”中选择其他服务商。",
+      "commands": "命令",
+      "slashNavigate": "导航",
+      "slashSelect": "选择",
+      "slashClose": "关闭"
+    },
+    "tools": {
+      "search_notesStatus": "正在搜索笔记...",
+      "email_draftStatus": "正在准备邮件...",
+      "find_contactStatus": "正在查找联系人...",
+      "github_search_issuesStatus": "正在搜索 GitHub...",
+      "github_create_issueStatus": "正在准备 GitHub Issue...",
+      "github_commentStatus": "正在准备 GitHub 评论...",
+      "slack_send_messageStatus": "正在准备 Slack 消息...",
+      "linear_search_issuesStatus": "正在搜索 Linear...",
+      "linear_create_issueStatus": "正在准备 Linear 议题...",
+      "linear_commentStatus": "正在准备 Linear 评论...",
+      "web_searchStatus": "正在搜索网页...",
+      "copy_to_clipboardStatus": "正在复制到剪贴板...",
+      "get_calendar_eventsStatus": "正在查看日历...",
+      "get_calendar_availabilityStatus": "正在查看空闲时间...",
+      "get_snippetStatus": "正在获取片段...",
+      "update_dictionaryStatus": "正在更新词典...",
+      "update_snippetsStatus": "正在更新片段...",
+      "get_noteStatus": "正在读取笔记...",
+      "create_noteStatus": "正在创建笔记...",
+      "update_noteStatus": "正在更新笔记...",
+      "copiedToClipboard": "已复制到剪贴板",
+      "openNote": "打开笔记",
+      "search_meethu_helpStatus": "正在搜索 Meethu 帮助...",
+      "read_meethu_helpStatus": "正在阅读 Meethu 帮助...",
+      "get_meethu_contextStatus": "正在读取 Meethu 设置..."
+    }
+  },
+  "assistant": {
+    "toolActivity": {
+      "verbs": {
+        "invoking": "调用中",
+        "calling": "请求中",
+        "using": "使用中"
+      },
+      "toolFallback": "工具"
+    }
+  },
+  "integrations": {
+    "googleCalendar": {
+      "title": "Google 日历",
+      "description": "从日历自动填充会议名称和参与者。",
+      "connect": "连接 Google 日历",
+      "connecting": "连接中...",
+      "connected": "已连接",
+      "addAnother": "添加其他日历",
+      "primaryOnly": "仅同步主日历",
+      "primaryOnlyDescription": "忽略他人共享给你的日历事件。",
+      "disconnect": "断开",
+      "disconnectConfirm": "断开 {{email}}？",
+      "disconnectDescription": "将不再从此日历记录会议笔记。",
+      "systemAudioRequired": "需要系统音频权限",
+      "systemAudioDescription": "要转录会议，Meethu 需要系统音频权限来录制其他参与者的音频。我们绝不会录制您的屏幕。您将被引导至系统设置以启用此权限。",
+      "openSettings": "打开系统设置",
+      "connectFailed": "连接失败",
+      "connectFailedDescription": "连接 Google Calendar 时出错。请重试。"
+    },
+    "microsoftCalendar": {
+      "title": "Microsoft 日历",
+      "description": "从 Outlook 或 Microsoft 365 日历读取会议。",
+      "connect": "连接 Microsoft 日历",
+      "connected": "已连接",
+      "addAnother": "添加其他日历",
+      "primaryOnly": "仅同步主日历",
+      "primaryOnlyDescription": "忽略他人共享给你的日历事件。",
+      "disconnect": "断开",
+      "disconnectConfirm": "断开 {{email}}？",
+      "disconnectDescription": "将不再从此日历记录会议笔记。",
+      "connectFailed": "连接失败",
+      "connectFailedDescription": "连接 Microsoft Calendar 时出错。请重试。"
+    },
+    "appleCalendar": {
+      "title": "Apple 日历",
+      "description": "从 Calendar.app 读取会议 — iCloud、Google、Exchange 和 Outlook 一站式接入。",
+      "connect": "连接 Apple 日历",
+      "connected": "已连接",
+      "disconnect": "断开",
+      "disconnectConfirm": "断开 Apple 日历？",
+      "disconnectDescription": "将不再从 Apple 日历记录会议笔记。",
+      "permissionDenied": "需要日历访问权限",
+      "permissionDeniedDescription": "Meethu 需要日历访问权限来检测会议。请在系统设置的「隐私与安全性」→「日历」中启用 Meethu。",
+      "openSettings": "打开系统设置",
+      "connectFailed": "连接失败",
+      "connectFailedDescription": "连接 Calendar.app 时出错。请重启 Meethu 后重试。"
+    },
+    "api": {
+      "viewPlans": "查看套餐"
+    },
+    "notABot": {
+      "description": "Meethu 直接从您的系统捕获音频 — 它不会以参与者身份加入您的会议。只需连接日历，正常记录笔记即可。"
+    },
+    "nav": {
+      "sections": {
+        "calendars": "日历"
+      }
+    },
+    "readDocs": "阅读文档"
+  },
+  "noteEditor": {
+    "deleteConfirmTitle": "删除笔记？",
+    "deleteConfirmDescription": "此笔记将被永久删除，无法恢复。",
+    "deleteConfirm": "删除",
+    "deleteConfirmDescriptionWithTitle": "“{{title}}”将被永久删除，且无法恢复。",
+    "export": "导出"
+  },
+  "embeddedChat": {
+    "askPlaceholder": "询问关于笔记的任何问题",
+    "close": "关闭聊天",
+    "newChat": "新对话",
+    "conversationSelector": "切换对话",
+    "history": "历史记录"
+  },
+  "transcript": {
+    "speaker": {
+      "you": "你",
+      "others": "其他人"
+    },
+    "missingAudio": "[音频缺失 {{from}}-{{to}}]"
+  },
+  "meetingNotification": {
+    "title": "检测到会议",
+    "body": {
+      "detected": "你似乎正在开会。要开始记录吗？",
+      "starting": "你的会议即将开始。要开始记录吗？",
+      "underway": "你的会议似乎已在进行中。要开始记录吗？"
+    },
+    "start": "开始记录",
+    "join": "加入并转录",
+    "folders": {
+      "choose": "选择会议文件夹",
+      "search": "搜索文件夹",
+      "clear": "清除搜索",
+      "private": "私密",
+      "shared": "共享",
+      "current": "当前保存位置",
+      "recent": "最近使用",
+      "folders": "文件夹",
+      "new": "新建文件夹",
+      "name": "名称",
+      "location": "位置",
+      "cancel": "取消",
+      "create": "创建并选择",
+      "empty": "未找到文件夹。请搜索其他名称或创建文件夹。",
+      "loading": "正在加载文件夹…",
+      "unavailable": "无法加载文件夹。",
+      "retry": "重试",
+      "dismiss": "关闭会议通知",
+      "selected": "已选择{{destination}}",
+      "linked": "此会议已有笔记。加入后，笔记仍保存在{{destination}}。",
+      "errors": {
+        "STALE_NOTIFICATION": "此通知已失效。",
+        "INVALID_REQUEST": "无法完成，请重试。",
+        "FOLDERS_UNAVAILABLE": "无法加载文件夹。",
+        "FOLDER_UNAVAILABLE": "此保存位置不可用。请选择其他文件夹。",
+        "SPACE_UNAVAILABLE": "此保存位置不可用。请选择其他文件夹。",
+        "FOLDER_NAME_REQUIRED": "请输入文件夹名称。",
+        "FOLDER_NAME_TAKEN": "此位置已存在同名文件夹。",
+        "CREATE_FAILED": "无法完成，请重试。",
+        "LINKED_NOTE_CHANGED": "请检查保存位置，然后重新加入。",
+        "NOTE_UNAVAILABLE": "此笔记不可用。请重试，不要创建替代笔记。",
+        "START_FAILED": "无法完成，请重试。"
+      }
+    }
+  },
+  "providerErrors": {
+    "authFailed": "{{provider}} 拒绝了你的 API 密钥。",
+    "accessDenied": "{{provider}} 拒绝了访问。你的密钥可能不包含此模型。",
+    "quotaExhausted": "你的 {{provider}} 账户额度已用尽。",
+    "rateLimited": "{{provider}} 限制了请求频率。请稍候再试。",
+    "modelNotFound": "{{provider}} 不识别模型“{{model}}”。",
+    "modelNotFoundNoModel": "{{provider}} 不识别所选的模型。",
+    "payloadTooLarge": "此录音对 {{provider}} 来说太大了。",
+    "requestTooLarge": "此请求对 {{provider}} 来说太大了。",
+    "badRequest": "{{provider}} 无法处理此请求。",
+    "unavailable": "{{provider}} 目前遇到了问题。请稍后重试。",
+    "timeout": "{{provider}} 响应超时。",
+    "unreachable": "无法连接到 {{provider}}。请检查你的网络连接。",
+    "noResponse": "未能收到 {{provider}} 的响应。请检查你的 API 密钥和网络连接。",
+    "unknown": "{{provider}} 返回了一个意外错误。",
+    "keyMissing": "尚未为 {{provider}} 设置 API 密钥。请在“设置 → Copilot”中添加。",
+    "selfHosted": {
+      "authFailed": "你的服务器拒绝了 API 密钥。",
+      "accessDenied": "你的服务器拒绝了访问。该密钥可能不包含此模型。",
+      "quotaExhausted": "你的服务器报告该账户额度已用尽。",
+      "rateLimited": "你的服务器限制了请求频率。请稍候再试。",
+      "modelNotFound": "你的服务器不识别模型“{{model}}”。",
+      "modelNotFoundNoModel": "你的服务器不识别所选的模型。",
+      "payloadTooLarge": "此录音对你的服务器来说太大了。",
+      "requestTooLarge": "此请求对你的服务器来说太大了。",
+      "badRequest": "你的服务器无法处理此请求。",
+      "unavailable": "你的服务器目前遇到了问题。请稍后重试。",
+      "timeout": "你的服务器响应超时。",
+      "unreachable": "无法连接到你的服务器。请检查它是否正在运行。",
+      "noResponse": "未能收到你的服务器的响应。请检查它的 API 密钥以及它是否正在运行。",
+      "unknown": "你的服务器返回了一个意外错误。"
+    },
+    "openSettings": "打开设置",
+    "copyDetails": "复制详情",
+    "titles": {
+      "transcription": "转录失败",
+      "llm": "AI 请求失败"
+    },
+    "details": {
+      "provider": "服务商",
+      "requestId": "请求 ID"
+    }
+  },
+  "oauthResult": {
+    "connected": "日历已连接。你可以关闭此标签页并返回 Meethu。",
+    "failed": "日历未连接。请关闭此标签页，然后在 Meethu 中重试。"
+  },
+  "copilotHome": {
+    "project": {
+      "fromCalendar": "根据日历选择项目",
+      "fromCalendarElse": "根据日历，否则为 {{name}}",
+      "none": "无项目"
+    }
+  },
+  "leavesThisComputer": {
+    "meetingSound": {
+      "label": "会议声音",
+      "text": "实时发送到你选择的语音服务，例如 Soniox。使用本地语音模型时则留在本机。"
+    },
+    "answer": {
+      "label": "用于回答的对话和文件",
+      "text": "最近的对话内容，以及项目文件、笔记和代码中与问题相关的段落，会通过 OpenRouter 发送给 AI 模型，且仅使用 OpenRouter 上标明不收集你数据的提供商。使用你自己的 Anthropic 密钥时，Claude 模型会直接调用。"
+    },
+    "files": {
+      "label": "项目文件（仅一次）",
+      "text": "你添加的每个文件都会由 AI 模型读取一次，以便可以搜索。"
+    },
+    "web": {
+      "label": "网页搜索",
+      "text": "当卡片需要联网时，会发送一条根据问题写成的简短搜索。可在 Copilot 设置中关闭。"
+    },
+    "screen": {
+      "label": "屏幕截图",
+      "text": "仅当你在 Copilot 设置中开启屏幕查看时，并且只在会议提到屏幕时发送。"
+    },
+    "never": {
+      "label": "从不发送",
+      "text": "你的密钥只发送给它所属的服务。Meethu 不进行使用情况跟踪。"
+    }
+  }
+}

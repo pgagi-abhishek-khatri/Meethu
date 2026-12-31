@@ -1,0 +1,949 @@
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
+
+// BYOK API-key bridges, built once instead of hand-listed per key. Sandboxed
+// preloads can't require local modules, so the {base, get, save} tuples are
+// inlined here; keep them in sync with the BYOK_API_KEYS manifest in
+// src/config/secretKeys.js (the main process derives its plumbing from that).
+const BYOK_KEY_BRIDGES = [
+  { base: "openai", get: "getOpenAIKey", save: "saveOpenAIKey" },
+  { base: "anthropic", get: "getAnthropicKey", save: "saveAnthropicKey" },
+  { base: "gemini", get: "getGeminiKey", save: "saveGeminiKey" },
+  { base: "groq", get: "getGroqKey", save: "saveGroqKey" },
+  { base: "xai", get: "getXaiKey", save: "saveXaiKey" },
+  { base: "mistral", get: "getMistralKey", save: "saveMistralKey" },
+  { base: "openrouter", get: "getOpenrouterKey", save: "saveOpenrouterKey" },
+  { base: "corti", get: "getCortiKey", save: "saveCortiKey" },
+  { base: "deepgram", get: "getDeepgramKey", save: "saveDeepgramKey" },
+  { base: "assemblyai", get: "getAssemblyAIKey", save: "saveAssemblyAIKey" },
+  { base: "soniox", get: "getSonioxKey", save: "saveSonioxKey" },
+  {
+    base: "note-formatting-custom",
+    get: "getNoteFormattingCustomKey",
+    save: "saveNoteFormattingCustomKey",
+  },
+  { base: "translation-custom", get: "getTranslationCustomKey", save: "saveTranslationCustomKey" },
+  {
+    base: "dictation-agent-custom",
+    get: "getDictationAgentCustomKey",
+    save: "saveDictationAgentCustomKey",
+  },
+  {
+    base: "dictation-agent-vision-custom",
+    get: "getDictationAgentVisionCustomKey",
+    save: "saveDictationAgentVisionCustomKey",
+  },
+  { base: "chat-agent-custom", get: "getChatAgentCustomKey", save: "saveChatAgentCustomKey" },
+];
+const secretKeyApi = {};
+for (const k of BYOK_KEY_BRIDGES) {
+  secretKeyApi[k.get] = () => ipcRenderer.invoke(`get-${k.base}-key`);
+  secretKeyApi[k.save] = (key) => ipcRenderer.invoke(`save-${k.base}-key`, key);
+}
+
+/**
+ * Helper to register an IPC listener and return a cleanup function.
+ * Ensures renderer code can easily remove listeners to avoid leaks.
+ */
+const registerListener = (channel, handlerFactory) => {
+  return (callback) => {
+    if (typeof callback !== "function") {
+      return () => {};
+    }
+
+    const listener =
+      typeof handlerFactory === "function"
+        ? handlerFactory(callback)
+        : (event, ...args) => callback(event, ...args);
+
+    ipcRenderer.on(channel, listener);
+    return () => {
+      ipcRenderer.removeListener(channel, listener);
+    };
+  };
+};
+
+// Live Meeting Copilot management bridge (same channels as src/copilot/main/preload.js, invoke-only).
+const copilotCall = (channel, ...args) => ipcRenderer.invoke(`copilot:${channel}`, ...args);
+contextBridge.exposeInMainWorld("copilot", {
+  meetingError: (text, section) => copilotCall("meeting-error", text, section),
+  ask: (q) => copilotCall("ask", q),
+  transcribeAudio: (audioData, mimeType) => copilotCall("transcribe-audio", audioData, mimeType),
+  rerun: (id) => copilotCall("rerun", id),
+  getIntelligence: () => copilotCall("intelligence-get"),
+  queryIntelligence: (q) => copilotCall("query-intelligence", q),
+  cancel: (id) => copilotCall("cancel", id),
+  getSettings: () => copilotCall("settings-get"),
+  pgagi: {
+    status: () => copilotCall("pgagi-status"),
+    connect: () => copilotCall("pgagi-connect"),
+    cancelConnect: () => copilotCall("pgagi-cancel-connect"),
+    disconnect: () => copilotCall("pgagi-disconnect"),
+    myWork: () => copilotCall("pgagi-my-work"),
+    projects: () => copilotCall("pgagi-projects"),
+    onStatus: (callback) => {
+      const listener = (_event, status) => callback(status);
+      ipcRenderer.on("copilot:pgagi-status", listener);
+      return () => ipcRenderer.removeListener("copilot:pgagi-status", listener);
+    },
+  },
+  updateSettings: (patch) => copilotCall("settings-update", patch),
+  testConnection: () => copilotCall("connection-test"),
+  // The notes screens' model calls (src/copilot/main/noteModel.js): the key and the model stay in main.
+  noteModel: {
+    start: (request) => copilotCall("note-model", request),
+    cancel: (id) => copilotCall("note-model-cancel", id),
+    onPart: (callback) => {
+      const listener = (_event, part) => callback(part);
+      ipcRenderer.on("copilot:note-model-part", listener);
+      return () => ipcRenderer.removeListener("copilot:note-model-part", listener);
+    },
+  },
+  projects: {
+    list: () => copilotCall("projects-list"),
+    create: (name) => copilotCall("project-create", name),
+    rename: (id, name) => copilotCall("project-rename", id, name),
+    update: (id, patch) => copilotCall("project-update", id, patch),
+    addRule: (id, kind, pattern) => copilotCall("project-rule-add", id, kind, pattern),
+    removeRule: (id) => copilotCall("project-rule-remove", id),
+    remove: (id) => copilotCall("project-remove", id),
+    setActive: (id, active) => copilotCall("project-active", id, active),
+    addFiles: (id) => copilotCall("project-add-files", id),
+    // Files dropped on the page, as local paths.
+    addDropped: (id, files) =>
+      copilotCall(
+        "project-add-paths",
+        id,
+        Array.from(files, (f) => webUtils.getPathForFile(f)).filter(Boolean)
+      ),
+    removeFile: (id) => copilotCall("project-remove-file", id),
+    downloadFile: (id) => copilotCall("project-download-file", id),
+    previewFile: (id) => copilotCall("project-preview-file", id),
+    reindex: (id) => copilotCall("project-reindex", id), // index a file again (after a failure or a change)
+  },
+  sessionProject: {
+    get: () => copilotCall("session-project-get"),
+    set: (id, remember, forNext) => copilotCall("session-project", id, remember, forNext),
+  },
+  screenShare: {
+    status: () => copilotCall("screen-share-status"),
+    setup: () => copilotCall("screen-share-setup"),
+    forget: () => copilotCall("screen-share-forget"),
+  },
+  sessions: {
+    list: () => copilotCall("sessions-list"),
+    count: () => copilotCall("sessions-count"),
+    get: (id) => copilotCall("sessions-get", id),
+    byNote: (noteId) => copilotCall("sessions-by-note", noteId),
+    remove: (id) => copilotCall("sessions-remove", id),
+  },
+  code: {
+    listRepos: (projectId) => copilotCall("code-repos-list", projectId),
+    pickRepo: (projectId) => copilotCall("code-repo-pick", projectId),
+    refreshRepo: (repoDir, projectId) => copilotCall("code-repo-refresh", repoDir, projectId),
+    removeRepo: (id, projectId) => copilotCall("code-repo-remove", id, projectId),
+    analyze: (repoDir, query, topK) => copilotCall("code-analyze", repoDir, query, topK),
+    branches: (repoDir) => copilotCall("code-branches", repoDir),
+    diff: (repoDir, base, head) => copilotCall("code-diff", repoDir, base, head),
+    modules: (repoDir) => copilotCall("code-modules", repoDir),
+    getContextFile: (repoDir) => copilotCall("code-context", repoDir),
+    downloadContextFile: (repoDir) => copilotCall("code-context-download", repoDir),
+    getSummaryBundle: (repoDir) => copilotCall("code-summary-bundle", repoDir),
+    exportSummaryBundle: (repoDir) => copilotCall("code-summary-export", repoDir),
+    readSlices: (repoDir, sliceRequests) => copilotCall("code-read-slices", repoDir, sliceRequests),
+  },
+  openWindow: () => copilotCall("window", "open"),
+  closeWindow: () => copilotCall("window", "hide"),
+  isWindowOpen: () => copilotCall("window-is-open"),
+  onWindowState: (callback) => {
+    const listener = (_event, open) => callback(!!open);
+    ipcRenderer.on("copilot:window-state", listener);
+    return () => ipcRenderer.removeListener("copilot:window-state", listener);
+  },
+  onSettingsUpdated: (callback) => {
+    const listener = (_event, settings) => callback(settings);
+    ipcRenderer.on("copilot:settings-updated", listener);
+    return () => ipcRenderer.removeListener("copilot:settings-updated", listener);
+  },
+  openReference: (ref) => copilotCall("open-reference", ref),
+  onOpenReference: (callback) => {
+    const listener = (_event, ref) => callback(ref);
+    ipcRenderer.on("copilot:open-reference", listener);
+    return () => ipcRenderer.removeListener("copilot:open-reference", listener);
+  },
+});
+
+contextBridge.exposeInMainWorld("electronAPI", {
+  setOnboardingWindowMode: (mode) => ipcRenderer.invoke("onboarding-set-window-mode", mode),
+  setOnboardingActive: (active) => ipcRenderer.invoke("onboarding-set-active", active),
+  getPermissionGuideState: () => ipcRenderer.invoke("permission-guide-state"),
+  permissionGuideAction: (action) => ipcRenderer.send("permission-guide-action", action),
+  startPermissionGuideDrag: (target) => ipcRenderer.send("permission-guide-drag", target),
+  onPermissionGuideState: registerListener(
+    "permission-guide-state-changed",
+    (callback) => (_event, state) => callback(state)
+  ),
+  testProviderConnection: (config) => ipcRenderer.invoke("test-provider-connection", config),
+  openSettingsSection: (section) => ipcRenderer.invoke("open-settings-section", section),
+
+  recordAnalyticsEvent: (input) => ipcRenderer.invoke("analytics-record-event", input),
+  getAnalyticsSummary: () => ipcRenderer.invoke("analytics-get-summary"),
+  getPendingAnalyticsEvents: (limit, context) =>
+    ipcRenderer.invoke("analytics-get-pending", limit, context),
+  markAnalyticsEventsSynced: (eventIds, context) =>
+    ipcRenderer.invoke("analytics-mark-synced", eventIds, context),
+  getPendingAnalyticsDeletes: (limit, context) =>
+    ipcRenderer.invoke("analytics-get-pending-deletes", limit, context),
+  hardDeleteAnalyticsEvents: (eventIds, context) =>
+    ipcRenderer.invoke("analytics-hard-delete", eventIds, context),
+  getPendingAnalyticsClear: (context) => ipcRenderer.invoke("analytics-get-pending-clear", context),
+  completeAnalyticsClear: (clearedThrough, context) =>
+    ipcRenderer.invoke("analytics-complete-clear", clearedThrough, context),
+  countUnclaimedAnalyticsEvents: (context) =>
+    ipcRenderer.invoke("analytics-count-unclaimed", context),
+  countAnalyticsEventsAwaitingUpload: (context) =>
+    ipcRenderer.invoke("analytics-count-awaiting-upload", context),
+  claimAnonymousAnalyticsEvents: (accountId, expectedAuthGeneration) =>
+    ipcRenderer.invoke("analytics-claim-anonymous", accountId, expectedAuthGeneration),
+  deleteTranscription: (id) => ipcRenderer.invoke("db-delete-transcription", id),
+
+  getAudioStorageUsage: () => ipcRenderer.invoke("get-audio-storage-usage"),
+  deleteAllAudio: () => ipcRenderer.invoke("delete-all-audio"),
+  syncRetentionSettings: (settings) => ipcRenderer.send("retention-settings-changed", settings),
+  getTranscriptionById: (id) => ipcRenderer.invoke("get-transcription-by-id", id),
+
+  // Dictionary functions
+  getDictionary: () => ipcRenderer.invoke("db-get-dictionary"),
+  setDictionary: (words) => ipcRenderer.invoke("db-set-dictionary", words),
+  applyDictionaryChanges: (changes) => ipcRenderer.invoke("db-apply-dictionary-changes", changes),
+  onDictionaryUpdated: (callback) => {
+    const listener = (_event, words) => callback?.(words);
+    ipcRenderer.on("dictionary-updated", listener);
+    return () => ipcRenderer.removeListener("dictionary-updated", listener);
+  },
+  getSnippets: () => ipcRenderer.invoke("db-get-snippets"),
+  setSnippets: (snippets) => ipcRenderer.invoke("db-set-snippets", snippets),
+  onSnippetsUpdated: (callback) => {
+    const listener = (_event, snippets) => callback?.(snippets);
+    ipcRenderer.on("snippets-updated", listener);
+    return () => ipcRenderer.removeListener("snippets-updated", listener);
+  },
+
+  // Note functions
+  saveNote: (title, content, noteType, sourceFile, audioDuration, folderId, spaceId, transcript) =>
+    ipcRenderer.invoke(
+      "db-save-note",
+      title,
+      content,
+      noteType,
+      sourceFile,
+      audioDuration,
+      folderId,
+      spaceId,
+      transcript
+    ),
+  getNote: (id) => ipcRenderer.invoke("db-get-note", id),
+  getNotes: (noteType, limit, folderId, spaceId) =>
+    ipcRenderer.invoke("db-get-notes", noteType, limit, folderId, spaceId),
+  getSpaceNotes: (spaceId, limit) => ipcRenderer.invoke("db-get-space-notes", spaceId, limit),
+  updateNote: (id, updates, options) => ipcRenderer.invoke("db-update-note", id, updates, options),
+  getNoteUndos: () => ipcRenderer.invoke("db-get-note-undos"),
+  claimNoteUndo: (token) => ipcRenderer.invoke("db-claim-note-undo", token),
+  undoNoteUpdate: (token) => ipcRenderer.invoke("db-undo-note-update", token),
+  discardNoteUndo: (id, token) => ipcRenderer.invoke("db-discard-note-undo", id, token),
+  deleteNote: (id) => ipcRenderer.invoke("db-delete-note", id),
+  exportNote: (noteId, format) => ipcRenderer.invoke("export-note", noteId, format),
+  exportTranscript: (noteId, format) => ipcRenderer.invoke("export-transcript", noteId, format),
+  searchNotes: (query, limit, spaceId, folderId) =>
+    ipcRenderer.invoke("db-search-notes", query, limit, spaceId, folderId),
+  updateNoteCloudId: (id, cloudId) => ipcRenderer.invoke("db-update-note-cloud-id", id, cloudId),
+  updateNoteShareState: (id, state) => ipcRenderer.invoke("db-update-note-share-state", id, state),
+
+  // Folder functions
+  getFolders: (spaceId) => ipcRenderer.invoke("db-get-folders", spaceId),
+  createFolder: (name, spaceId) => ipcRenderer.invoke("db-create-folder", name, spaceId),
+  deleteFolder: (id) => ipcRenderer.invoke("db-delete-folder", id),
+  renameFolder: (id, name) => ipcRenderer.invoke("db-rename-folder", id, name),
+  moveFolderToSpace: (id, spaceId) => ipcRenderer.invoke("db-move-folder-to-space", id, spaceId),
+  getFolderNoteCounts: () => ipcRenderer.invoke("db-get-folder-note-counts"),
+
+  // Space functions
+  getSpaces: () => ipcRenderer.invoke("db-get-spaces"),
+  setActiveAccountScope: (accountId, expectedAuthGeneration) =>
+    ipcRenderer.invoke("set-active-account-scope", accountId, expectedAuthGeneration),
+  onActiveAccountScopeChanged: registerListener(
+    "active-account-scope-changed",
+    (callback) => (_event, scope) => callback(scope)
+  ),
+  deleteAccountData: (accountId, expectedAuthGeneration, options) =>
+    ipcRenderer.invoke("delete-account-data", accountId, expectedAuthGeneration, options),
+  updateSpace: (id, updates) => ipcRenderer.invoke("db-update-space", id, updates),
+  purgeSpace: (id, options) => ipcRenderer.invoke("db-purge-space", id, options),
+  upsertSpaceFromCloud: (space) => ipcRenderer.invoke("db-upsert-space-from-cloud", space),
+  setSpaceSyncStatus: (id, status) => ipcRenderer.invoke("db-set-space-sync-status", id, status),
+
+  // Note files (markdown mirror) functions
+  noteFilesSetEnabled: (enabled, customPath, options) =>
+    ipcRenderer.invoke("note-files-set-enabled", enabled, customPath, options),
+  noteFilesSetPath: (path) => ipcRenderer.invoke("note-files-set-path", path),
+  noteFilesRebuild: () => ipcRenderer.invoke("note-files-rebuild"),
+  noteFilesGetDefaultPath: () => ipcRenderer.invoke("note-files-get-default-path"),
+  noteFilesPickFolder: () => ipcRenderer.invoke("note-files-pick-folder"),
+
+  // Action functions
+  getActions: () => ipcRenderer.invoke("db-get-actions"),
+  getAction: (id) => ipcRenderer.invoke("db-get-action", id),
+  createAction: (name, description, prompt, icon, fields) =>
+    ipcRenderer.invoke("db-create-action", name, description, prompt, icon, fields),
+  updateAction: (id, updates) => ipcRenderer.invoke("db-update-action", id, updates),
+  deleteAction: (id) => ipcRenderer.invoke("db-delete-action", id),
+
+  transcribeAudioFile: (filePath, options) =>
+    ipcRenderer.invoke("transcribe-audio-file", filePath, options),
+
+  onNoteAdded: (callback) => {
+    const listener = (_event, note) => callback?.(note);
+    ipcRenderer.on("note-added", listener);
+    return () => ipcRenderer.removeListener("note-added", listener);
+  },
+  onNoteUpdated: (callback) => {
+    const listener = (_event, note) => callback?.(note);
+    ipcRenderer.on("note-updated", listener);
+    return () => ipcRenderer.removeListener("note-updated", listener);
+  },
+  onNoteDeleted: (callback) => {
+    const listener = (_event, data) => callback?.(data);
+    ipcRenderer.on("note-deleted", listener);
+    return () => ipcRenderer.removeListener("note-deleted", listener);
+  },
+  onFolderSynced: (callback) => {
+    const listener = (_event, folder) => callback?.(folder);
+    ipcRenderer.on("folder-synced", listener);
+    return () => ipcRenderer.removeListener("folder-synced", listener);
+  },
+  onFolderDeleted: (callback) => {
+    const listener = (_event, data) => callback?.(data);
+    ipcRenderer.on("folder-deleted", listener);
+    return () => ipcRenderer.removeListener("folder-deleted", listener);
+  },
+
+  onActionCreated: (callback) => {
+    const listener = (_event, action) => callback?.(action);
+    ipcRenderer.on("action-created", listener);
+    return () => ipcRenderer.removeListener("action-created", listener);
+  },
+  onActionUpdated: (callback) => {
+    const listener = (_event, action) => callback?.(action);
+    ipcRenderer.on("action-updated", listener);
+    return () => ipcRenderer.removeListener("action-updated", listener);
+  },
+  onActionDeleted: (callback) => {
+    const listener = (_event, data) => callback?.(data);
+    ipcRenderer.on("action-deleted", listener);
+    return () => ipcRenderer.removeListener("action-deleted", listener);
+  },
+
+  // BYOK API keys (get/save for every provider in the secretKeys manifest)
+  ...secretKeyApi,
+
+  // Clipboard functions
+  readClipboard: () => ipcRenderer.invoke("read-clipboard"),
+  writeClipboard: (text) => ipcRenderer.invoke("write-clipboard", text),
+
+  // Voice drafts (chat input recordings)
+  saveTempAudio: (buffer) => ipcRenderer.invoke("save-temp-audio", buffer),
+  deleteTempAudio: (tempPath) => ipcRenderer.invoke("delete-temp-audio", tempPath),
+
+  // Local Whisper functions (whisper.cpp)
+  transcribeLocalWhisper: (audioBlob, options) =>
+    ipcRenderer.invoke("transcribe-local-whisper", audioBlob, options),
+  checkWhisperInstallation: () => ipcRenderer.invoke("check-whisper-installation"),
+  downloadWhisperModel: (modelName) => ipcRenderer.invoke("download-whisper-model", modelName),
+  onWhisperDownloadProgress: registerListener("whisper-download-progress"),
+  checkModelStatus: (modelName) => ipcRenderer.invoke("check-model-status", modelName),
+  listWhisperModels: () => ipcRenderer.invoke("list-whisper-models"),
+  deleteWhisperModel: (modelName) => ipcRenderer.invoke("delete-whisper-model", modelName),
+  deleteAllWhisperModels: () => ipcRenderer.invoke("delete-all-whisper-models"),
+  cancelWhisperDownload: () => ipcRenderer.invoke("cancel-whisper-download"),
+  checkFFmpegAvailability: () => ipcRenderer.invoke("check-ffmpeg-availability"),
+
+  whisperServerStatus: () => ipcRenderer.invoke("whisper-server-status"),
+  whisperGpuRetry: () => ipcRenderer.invoke("whisper-gpu-retry"),
+
+  getCudaWhisperStatus: () => ipcRenderer.invoke("get-cuda-whisper-status"),
+  downloadCudaWhisperBinary: () => ipcRenderer.invoke("download-cuda-whisper-binary"),
+  cancelCudaWhisperDownload: () => ipcRenderer.invoke("cancel-cuda-whisper-download"),
+  deleteCudaWhisperBinary: () => ipcRenderer.invoke("delete-cuda-whisper-binary"),
+  onCudaDownloadProgress: registerListener(
+    "cuda-download-progress",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onCudaFallbackNotification: registerListener(
+    "cuda-fallback-notification",
+    (callback) => () => callback()
+  ),
+
+  // Vulkan GPU acceleration (whisper on AMD/Intel GPUs)
+  getVulkanWhisperStatus: () => ipcRenderer.invoke("get-vulkan-whisper-status"),
+  downloadVulkanWhisperBinary: () => ipcRenderer.invoke("download-vulkan-whisper-binary"),
+  cancelVulkanWhisperDownload: () => ipcRenderer.invoke("cancel-vulkan-whisper-download"),
+  deleteVulkanWhisperBinary: () => ipcRenderer.invoke("delete-vulkan-whisper-binary"),
+  onVulkanWhisperDownloadProgress: registerListener(
+    "vulkan-whisper-download-progress",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onGpuFallbackNotification: registerListener(
+    "gpu-fallback-notification",
+    (callback) => () => callback()
+  ),
+  // Main changed the installed packs or the remembered GPU failure (#1736)
+  onWhisperGpuStatusChanged: registerListener(
+    "whisper-gpu-status-changed",
+    (callback) => () => callback()
+  ),
+
+  // One-time "GPU pack needs re-downloading" notice
+  takeGpuPackMigrationNotice: () => ipcRenderer.invoke("take-gpu-pack-migration-notice"),
+
+  // Local Parakeet (NVIDIA) functions
+  transcribeLocalParakeet: (audioBlob, options) =>
+    ipcRenderer.invoke("transcribe-local-parakeet", audioBlob, options),
+  checkParakeetInstallation: () => ipcRenderer.invoke("check-parakeet-installation"),
+  downloadParakeetModel: (modelName) => ipcRenderer.invoke("download-parakeet-model", modelName),
+  onParakeetDownloadProgress: registerListener("parakeet-download-progress"),
+  checkParakeetModelStatus: (modelName) =>
+    ipcRenderer.invoke("check-parakeet-model-status", modelName),
+  listParakeetModels: () => ipcRenderer.invoke("list-parakeet-models"),
+  deleteParakeetModel: (modelName) => ipcRenderer.invoke("delete-parakeet-model", modelName),
+  deleteAllParakeetModels: () => ipcRenderer.invoke("delete-all-parakeet-models"),
+  cancelParakeetDownload: () => ipcRenderer.invoke("cancel-parakeet-download"),
+
+  diarizeAudioFile: (filePath, options) =>
+    ipcRenderer.invoke("diarize-audio-file", filePath, options),
+  mergeSpeakerText: (segments, text, duration) =>
+    ipcRenderer.invoke("merge-speaker-text", { segments, text, duration }),
+  onMeetingDiarizationComplete: registerListener(
+    "meeting-diarization-complete",
+    (callback) => (_event, data) => callback(data)
+  ),
+
+  // Speaker name mapping
+  getSpeakerMappings: (noteId) => ipcRenderer.invoke("get-speaker-mappings", noteId),
+  setSpeakerMapping: (noteId, speakerId, displayName, email, profileId) =>
+    ipcRenderer.invoke("set-speaker-mapping", noteId, speakerId, displayName, email, profileId),
+  removeSpeakerMapping: (noteId, speakerId) =>
+    ipcRenderer.invoke("remove-speaker-mapping", noteId, speakerId),
+  getSpeakerProfiles: () => ipcRenderer.invoke("get-speaker-profiles"),
+  attachSpeakerEmail: (profileId, email) =>
+    ipcRenderer.invoke("attach-speaker-email", profileId, email),
+  saveNoteSpeakerEmbeddings: (noteId, embeddings) =>
+    ipcRenderer.invoke("save-note-speaker-embeddings", noteId, embeddings),
+
+  // Window control functions
+  windowMinimize: () => ipcRenderer.invoke("window-minimize"),
+  windowMaximize: () => ipcRenderer.invoke("window-maximize"),
+  windowClose: () => ipcRenderer.invoke("window-close"),
+  windowIsMaximized: () => ipcRenderer.invoke("window-is-maximized"),
+  onWindowMaximizedChanged: (callback) => {
+    const listener = (_event, maximized) => callback?.(maximized);
+    ipcRenderer.on("window-maximized-changed", listener);
+    return () => ipcRenderer.removeListener("window-maximized-changed", listener);
+  },
+  snapToMeetingMode: () => ipcRenderer.invoke("snap-to-meeting-mode"),
+  restoreFromMeetingMode: () => ipcRenderer.invoke("restore-from-meeting-mode"),
+  getPlatform: () => process.platform,
+
+  // Cleanup function
+  cleanupApp: () => ipcRenderer.invoke("cleanup-app"),
+  relaunchApp: () => ipcRenderer.invoke("relaunch-app"),
+  setHotkeyListeningMode: (enabled) => ipcRenderer.invoke("set-hotkey-listening-mode", enabled),
+  getHotkeyModeInfo: (hotkey) => ipcRenderer.invoke("get-hotkey-mode-info", hotkey),
+  getHyprlandConfigStatus: () => ipcRenderer.invoke("get-hyprland-config-status"),
+  startControlPanelDrag: () => ipcRenderer.invoke("start-control-panel-drag"),
+  stopControlPanelDrag: () => ipcRenderer.invoke("stop-control-panel-drag"),
+  setNotificationInteractivity: (interactive) =>
+    ipcRenderer.invoke("set-notification-interactivity", interactive),
+
+  // Update functions
+  checkForUpdates: () => ipcRenderer.invoke("check-for-updates"),
+  downloadUpdate: () => ipcRenderer.invoke("download-update"),
+  installUpdate: () => ipcRenderer.invoke("install-update"),
+  getAppVersion: () => ipcRenderer.invoke("get-app-version"),
+  getOAuthProtocolRegistered: () => ipcRenderer.invoke("get-oauth-protocol-registered"),
+  getOAuthProtocol: () => ipcRenderer.invoke("get-oauth-protocol"),
+  getUpdateStatus: () => ipcRenderer.invoke("get-update-status"),
+  getUpdateInfo: () => ipcRenderer.invoke("get-update-info"),
+  setAutoUpdatesEnabled: (enabled) => ipcRenderer.invoke("set-auto-updates-enabled", enabled),
+
+  // Update event listeners
+  onUpdateAvailable: registerListener("update-available"),
+  onUpdateNotAvailable: registerListener("update-not-available"),
+  onUpdateDownloaded: registerListener("update-downloaded"),
+  onUpdateDownloadProgress: registerListener("update-download-progress"),
+  onUpdateError: registerListener("update-error"),
+
+  // External link opener
+  markSignInStarted: () => ipcRenderer.invoke("auth-sign-in-started"),
+  openExternal: (url) => ipcRenderer.invoke("open-external", url),
+
+  modelGetActiveDownloads: () => ipcRenderer.invoke("model-get-active-downloads"),
+
+  getUiLanguage: () => ipcRenderer.invoke("get-ui-language"),
+  saveUiLanguage: (language) => ipcRenderer.invoke("save-ui-language", language),
+  setUiLanguage: (language) => ipcRenderer.invoke("set-ui-language", language),
+
+  // Corti API
+  getCortiClientId: () => ipcRenderer.invoke("get-corti-client-id"),
+  saveCortiClientId: (key) => ipcRenderer.invoke("save-corti-client-id", key),
+  getCortiClientSecret: () => ipcRenderer.invoke("get-corti-client-secret"),
+  saveCortiClientSecret: (key) => ipcRenderer.invoke("save-corti-client-secret", key),
+
+  // Custom endpoint API keys
+  isKeyStorageProtected: () => ipcRenderer.invoke("is-key-storage-protected"),
+  getCustomTranscriptionKey: () => ipcRenderer.invoke("get-custom-transcription-key"),
+  saveCustomTranscriptionKey: (key) => ipcRenderer.invoke("save-custom-transcription-key", key),
+  getCleanupCustomKey: () => ipcRenderer.invoke("get-cleanup-custom-key"),
+  saveCleanupCustomKey: (key) => ipcRenderer.invoke("save-cleanup-custom-key", key),
+
+  // Enterprise provider key management
+  getBedrockRegion: () => ipcRenderer.invoke("get-bedrock-region"),
+  saveBedrockRegion: (value) => ipcRenderer.invoke("save-bedrock-region", value),
+  getBedrockProfile: () => ipcRenderer.invoke("get-bedrock-profile"),
+  saveBedrockProfile: (value) => ipcRenderer.invoke("save-bedrock-profile", value),
+  getBedrockAccessKeyId: () => ipcRenderer.invoke("get-bedrock-access-key-id"),
+  saveBedrockAccessKeyId: (key) => ipcRenderer.invoke("save-bedrock-access-key-id", key),
+  getBedrockSecretAccessKey: () => ipcRenderer.invoke("get-bedrock-secret-access-key"),
+  saveBedrockSecretAccessKey: (key) => ipcRenderer.invoke("save-bedrock-secret-access-key", key),
+  getBedrockSessionToken: () => ipcRenderer.invoke("get-bedrock-session-token"),
+  saveBedrockSessionToken: (key) => ipcRenderer.invoke("save-bedrock-session-token", key),
+  getAzureEndpoint: () => ipcRenderer.invoke("get-azure-endpoint"),
+  saveAzureEndpoint: (value) => ipcRenderer.invoke("save-azure-endpoint", value),
+  getAzureApiKey: () => ipcRenderer.invoke("get-azure-api-key"),
+  saveAzureApiKey: (key) => ipcRenderer.invoke("save-azure-api-key", key),
+  getAzureDeployment: () => ipcRenderer.invoke("get-azure-deployment"),
+  saveAzureDeployment: (value) => ipcRenderer.invoke("save-azure-deployment", value),
+  getAzureApiVersion: () => ipcRenderer.invoke("get-azure-api-version"),
+  saveAzureApiVersion: (value) => ipcRenderer.invoke("save-azure-api-version", value),
+  getVertexProject: () => ipcRenderer.invoke("get-vertex-project"),
+  saveVertexProject: (value) => ipcRenderer.invoke("save-vertex-project", value),
+  getVertexLocation: () => ipcRenderer.invoke("get-vertex-location"),
+  saveVertexLocation: (value) => ipcRenderer.invoke("save-vertex-location", value),
+  getVertexApiKey: () => ipcRenderer.invoke("get-vertex-api-key"),
+  saveVertexApiKey: (key) => ipcRenderer.invoke("save-vertex-api-key", key),
+
+  // Dictation key persistence (file-based for reliable startup)
+  getDictationKey: () => ipcRenderer.invoke("get-dictation-key"),
+  getActiveDictationKey: () => ipcRenderer.invoke("get-active-dictation-key"),
+  saveDictationKey: (key) => ipcRenderer.invoke("save-dictation-key", key),
+
+  // Activation mode persistence (file-based for reliable startup)
+  getActivationMode: () => ipcRenderer.invoke("get-activation-mode"),
+
+  saveAllKeysToEnv: () => ipcRenderer.invoke("save-all-keys-to-env"),
+  syncStartupPreferences: (prefs) => ipcRenderer.invoke("sync-startup-preferences", prefs),
+
+  // Vulkan GPU acceleration
+  detectVulkanGpu: () => ipcRenderer.invoke("detect-vulkan-gpu"),
+
+  getLogLevel: () => ipcRenderer.invoke("get-log-level"),
+  log: (entry) => ipcRenderer.invoke("app-log", entry),
+
+  // Debug logging management
+  getDebugState: () => ipcRenderer.invoke("get-debug-state"),
+  setDebugLogging: (enabled) => ipcRenderer.invoke("set-debug-logging", enabled),
+  openLogsFolder: () => ipcRenderer.invoke("open-logs-folder"),
+
+  // System settings helpers for microphone/audio permissions
+  requestMicrophoneAccess: () => ipcRenderer.invoke("request-microphone-access"),
+  checkMicrophoneAccess: () => ipcRenderer.invoke("check-microphone-access"),
+  getSystemDefaultMicrophone: (options) =>
+    ipcRenderer.invoke("get-system-default-microphone", options),
+  checkSystemAudioAccess: () => ipcRenderer.invoke("check-system-audio-access"),
+  requestSystemAudioAccess: () => ipcRenderer.invoke("request-system-audio-access"),
+  openMicrophoneSettings: () => ipcRenderer.invoke("open-microphone-settings"),
+  openSoundInputSettings: () => ipcRenderer.invoke("open-sound-input-settings"),
+  openAccessibilitySettings: () => ipcRenderer.invoke("open-accessibility-settings"),
+  openSystemAudioSettings: () => ipcRenderer.invoke("open-system-audio-settings"),
+  openLoginItemsSettings: () => ipcRenderer.invoke("open-login-items-settings"),
+  checkScreenRecordingAccess: () => ipcRenderer.invoke("check-screen-recording-access"),
+  requestScreenRecordingAccess: () => ipcRenderer.invoke("request-screen-recording-access"),
+  authClearSession: () => ipcRenderer.invoke("auth-clear-session"),
+  authGetTokenState: () => ipcRenderer.invoke("auth-get-token-state"),
+  authSetToken: (token, expectedGeneration) =>
+    ipcRenderer.invoke("auth-set-token", token, expectedGeneration),
+  onAuthTokenStateChanged: registerListener(
+    "auth-token-state-changed",
+    (callback) => (_event, state) => callback(state)
+  ),
+
+  cloudUsage: () => ipcRenderer.invoke("cloud-usage"),
+  cloudCheckout: (opts) => ipcRenderer.invoke("cloud-checkout", opts),
+  cloudBillingPortal: () => ipcRenderer.invoke("cloud-billing-portal"),
+  cloudSwitchPlan: (opts) => ipcRenderer.invoke("cloud-switch-plan", opts),
+  cloudPreviewSwitch: (opts) => ipcRenderer.invoke("cloud-preview-switch", opts),
+  cloudApiRequest: (opts) => ipcRenderer.invoke("cloud-api-request", opts),
+  getNoteRecordingConfig: () => ipcRenderer.invoke("get-note-recording-config"),
+
+  // Cloud audio file transcription
+  transcribeAudioFileCloud: (filePath, options) =>
+    ipcRenderer.invoke("transcribe-audio-file-cloud", filePath, options),
+  transcribeAudioFileByok: (options) => ipcRenderer.invoke("transcribe-audio-file-byok", options),
+
+  // Meeting transcription (streaming, dual-channel)
+  meetingTranscriptionStart: (options) =>
+    ipcRenderer.invoke("meeting-transcription-start", options),
+  meetingTranscriptionSend: (buffer, source) =>
+    ipcRenderer.send("meeting-transcription-send", buffer, source),
+  meetingTranscriptionSetSystemAudioAvailable: (sessionId, available) =>
+    ipcRenderer.invoke("meeting-transcription-set-system-audio-available", sessionId, available),
+  meetingTranscriptionStop: (expectedSessionId) =>
+    ipcRenderer.invoke("meeting-transcription-stop", expectedSessionId),
+  onMeetingTranscriptionSegment: registerListener(
+    "meeting-transcription-segment",
+    (callback) => (_event, data) => callback(data)
+  ),
+  // Dev phase: the copilot's live "record suggestion" (shown in the live note).
+  getCopilotSuggestions: (noteId) => ipcRenderer.invoke("get-copilot-suggestions-for-note", noteId),
+  onCopilotSuggestion: registerListener(
+    "copilot-suggestion",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingSpeakerIdentified: registerListener(
+    "meeting-speaker-identified",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingSpeakersMerged: registerListener(
+    "meeting-speakers-merged",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingSessionSpeakerConfigUpdated: registerListener(
+    "meeting-session-speaker-config-updated",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingTranscriptionError: registerListener(
+    "meeting-transcription-error",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingTranscriptionFatalError: registerListener(
+    "meeting-transcription-fatal-error",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingConnectionState: registerListener(
+    "meeting-connection-state",
+    (callback) => (_event, state) => callback(state)
+  ),
+  onPrepareToQuit: registerListener("prepare-to-quit", (callback) => () => callback()),
+  readyToQuit: () => ipcRenderer.send("ready-to-quit"),
+  onMeetingSystemAudioSilent: registerListener(
+    "meeting-system-audio-silent",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingSystemAudioDegraded: registerListener(
+    "meeting-system-audio-degraded",
+    (callback) => () => callback()
+  ),
+  onMeetingSystemAudioInterrupted: registerListener(
+    "meeting-system-audio-interrupted",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingSystemAudioResumed: registerListener(
+    "meeting-system-audio-resumed",
+    (callback) => () => callback()
+  ),
+
+  // Globe key listener for hotkey capture (macOS only)
+  onGlobeKeyPressed: (callback) => {
+    const listener = () => callback?.();
+    ipcRenderer.on("globe-key-pressed", listener);
+    return () => ipcRenderer.removeListener("globe-key-pressed", listener);
+  },
+  onGlobeKeyReleased: (callback) => {
+    const listener = () => callback?.();
+    ipcRenderer.on("globe-key-released", listener);
+    return () => ipcRenderer.removeListener("globe-key-released", listener);
+  },
+
+  onApiKeyUpdated: registerListener(
+    "api-key-updated",
+    (callback) => (_event, storeKey) => callback(storeKey)
+  ),
+  onSettingUpdated: (callback) => {
+    const listener = (_event, data) => callback?.(data);
+    ipcRenderer.on("setting-updated", listener);
+    return () => ipcRenderer.removeListener("setting-updated", listener);
+  },
+  onDictationKeyActive: (callback) => {
+    const listener = (_event, key) => callback?.(key);
+    ipcRenderer.on("dictation-key-active", listener);
+    return () => ipcRenderer.removeListener("dictation-key-active", listener);
+  },
+
+  // Settings shortcut (Cmd+, / Ctrl+,)
+  onShowSettings: registerListener("show-settings", (callback) => () => callback()),
+  getPendingSettingsSection: () => ipcRenderer.invoke("get-pending-settings-section"),
+
+  // Notify main process of activation mode changes (for Windows Push-to-Talk)
+  notifyHotkeyChanged: (hotkey) => ipcRenderer.send("hotkey-changed", hotkey),
+  registerMeetingHotkey: (hotkey) => ipcRenderer.invoke("register-meeting-hotkey", hotkey),
+
+  // Floating icon auto-hide
+
+  // Panel start position
+
+  // Start minimized
+  notifyStartMinimizedChanged: (enabled) => ipcRenderer.send("start-minimized-changed", enabled),
+
+  // Auto-start management
+  getAutoStartEnabled: () => ipcRenderer.invoke("get-auto-start-enabled"),
+  setAutoStartEnabled: (enabled) => ipcRenderer.invoke("set-auto-start-enabled", enabled),
+
+  // Agent mode
+
+  agentOpenNote: (noteId) => ipcRenderer.invoke("agent-open-note", noteId),
+
+  // Agent conversation persistence
+  createAgentConversation: (title, noteId, spaceId, folderId) =>
+    ipcRenderer.invoke("db-create-agent-conversation", title, noteId, spaceId, folderId),
+  getAgentConversations: (limit) => ipcRenderer.invoke("db-get-agent-conversations", limit),
+  getAgentConversation: (id) => ipcRenderer.invoke("db-get-agent-conversation", id),
+  deleteAgentConversation: (id) => ipcRenderer.invoke("db-delete-agent-conversation", id),
+  updateAgentConversationTitle: (id, title) =>
+    ipcRenderer.invoke("db-update-agent-conversation-title", id, title),
+  addAgentMessage: (conversationId, role, content, metadata) =>
+    ipcRenderer.invoke("db-add-agent-message", conversationId, role, content, metadata),
+  getAgentMessages: (conversationId) => ipcRenderer.invoke("db-get-agent-messages", conversationId),
+  getAgentConversationsWithPreview: (limit, offset, includeArchived) =>
+    ipcRenderer.invoke("db-get-agent-conversations-with-preview", limit, offset, includeArchived),
+  searchAgentConversations: (query, limit) =>
+    ipcRenderer.invoke("db-search-agent-conversations", query, limit),
+  getConversationsForNote: (noteId, limit) =>
+    ipcRenderer.invoke("db-get-conversations-for-note", noteId, limit),
+  getConversationsForContainer: (spaceId, folderId, limit) =>
+    ipcRenderer.invoke("db-get-conversations-for-container", spaceId, folderId, limit),
+  archiveAgentConversation: (id) => ipcRenderer.invoke("db-archive-agent-conversation", id),
+  unarchiveAgentConversation: (id) => ipcRenderer.invoke("db-unarchive-agent-conversation", id),
+  updateAgentConversationCloudId: (id, cloudId) =>
+    ipcRenderer.invoke("db-update-agent-conversation-cloud-id", id, cloudId),
+
+  // Sync operations
+  getPendingNotes: (spaceKind) => ipcRenderer.invoke("db-get-pending-notes", spaceKind),
+  getPendingNoteDeletes: () => ipcRenderer.invoke("db-get-pending-note-deletes"),
+  getNoteByClientId: (clientNoteId) => ipcRenderer.invoke("db-get-note-by-client-id", clientNoteId),
+  upsertNoteFromCloud: (cloudNote, localFolderId, localSpaceId) =>
+    ipcRenderer.invoke("db-upsert-note-from-cloud", cloudNote, localFolderId, localSpaceId),
+  acknowledgeNoteCreate: (id, snapshot, cloudId, cloudUpdatedAt, ownerUserId, options) =>
+    ipcRenderer.invoke(
+      "db-acknowledge-note-create",
+      id,
+      snapshot,
+      cloudId,
+      cloudUpdatedAt,
+      ownerUserId,
+      options
+    ),
+  markNoteSyncedIfUnchanged: (
+    id,
+    snapshot,
+    expectedCloudId,
+    cloudUpdatedAt,
+    ownerUserId,
+    cloudRevision,
+    cloudNote
+  ) =>
+    ipcRenderer.invoke(
+      "db-mark-note-synced-if-unchanged",
+      id,
+      snapshot,
+      expectedCloudId,
+      cloudUpdatedAt,
+      ownerUserId,
+      cloudRevision,
+      cloudNote
+    ),
+  setNoteCloudBase: (id, cloudUpdatedAt, cloudRevision, options) =>
+    ipcRenderer.invoke("db-set-note-cloud-base", id, cloudUpdatedAt, cloudRevision, options),
+  setNoteOwnerFromCloud: (id, ownerUserId) =>
+    ipcRenderer.invoke("db-set-note-owner-from-cloud", id, ownerUserId),
+  countTeamNotesMissingOwner: () => ipcRenderer.invoke("db-count-team-notes-missing-owner"),
+  countNotesMissingRevision: (spaceKind) =>
+    ipcRenderer.invoke("db-count-notes-missing-revision", spaceKind),
+  markNoteSyncError: (id) => ipcRenderer.invoke("db-mark-note-sync-error", id),
+  restoreNoteAfterDeniedDelete: (id) =>
+    ipcRenderer.invoke("db-restore-note-after-denied-delete", id),
+  hardDeleteNote: (id) => ipcRenderer.invoke("db-hard-delete-note", id),
+
+  getPendingFolders: (spaceKind) => ipcRenderer.invoke("db-get-pending-folders", spaceKind),
+  getFolderByClientId: (clientFolderId) =>
+    ipcRenderer.invoke("db-get-folder-by-client-id", clientFolderId),
+  upsertFolderFromCloud: (cloudFolder, localSpaceId) =>
+    ipcRenderer.invoke("db-upsert-folder-from-cloud", cloudFolder, localSpaceId),
+  acknowledgeFolderCreate: (
+    id,
+    snapshot,
+    expectedCloudId,
+    responseClientFolderId,
+    cloudId,
+    cloudUpdatedAt
+  ) =>
+    ipcRenderer.invoke(
+      "db-acknowledge-folder-create",
+      id,
+      snapshot,
+      expectedCloudId,
+      responseClientFolderId,
+      cloudId,
+      cloudUpdatedAt
+    ),
+  markFolderSyncedIfUnchanged: (id, snapshot, expectedCloudId) =>
+    ipcRenderer.invoke("db-mark-folder-synced-if-unchanged", id, snapshot, expectedCloudId),
+  getFolderIdMap: () => ipcRenderer.invoke("db-get-folder-id-map"),
+  getPendingFolderDeletes: () => ipcRenderer.invoke("db-get-pending-folder-deletes"),
+  restoreFolderAfterDeniedDelete: (id) =>
+    ipcRenderer.invoke("db-restore-folder-after-denied-delete", id),
+  hardDeleteFolder: (id) => ipcRenderer.invoke("db-hard-delete-folder", id),
+  relocateRevokedFolder: (id, privateSpaceId, preserveFolder) =>
+    ipcRenderer.invoke("db-relocate-revoked-folder", id, privateSpaceId, preserveFolder),
+
+  getPendingConversations: () => ipcRenderer.invoke("db-get-pending-conversations"),
+  getPendingConversationDeletes: () => ipcRenderer.invoke("db-get-pending-conversation-deletes"),
+  getConversationByClientId: (clientId) =>
+    ipcRenderer.invoke("db-get-conversation-by-client-id", clientId),
+  upsertConversationFromCloud: (cloudConv, messages) =>
+    ipcRenderer.invoke("db-upsert-conversation-from-cloud", cloudConv, messages),
+  acknowledgeConversationCreate: (id, snapshot, cloudId) =>
+    ipcRenderer.invoke("db-acknowledge-conversation-create", id, snapshot, cloudId),
+  markConversationSynced: (id, cloudId) =>
+    ipcRenderer.invoke("db-mark-conversation-synced", id, cloudId),
+  hardDeleteConversation: (id) => ipcRenderer.invoke("db-hard-delete-conversation", id),
+
+  getPendingTranscriptions: () => ipcRenderer.invoke("db-get-pending-transcriptions"),
+  getTranscriptionByClientId: (clientId) =>
+    ipcRenderer.invoke("db-get-transcription-by-client-id", clientId),
+  upsertTranscriptionFromCloud: (cloudTranscription) =>
+    ipcRenderer.invoke("db-upsert-transcription-from-cloud", cloudTranscription),
+  markTranscriptionSynced: (id, cloudId) =>
+    ipcRenderer.invoke("db-mark-transcription-synced", id, cloudId),
+  getPendingTranscriptionDeletes: () => ipcRenderer.invoke("db-get-pending-transcription-deletes"),
+  hardDeleteTranscription: (id) => ipcRenderer.invoke("db-hard-delete-transcription", id),
+
+  getPendingDictionary: () => ipcRenderer.invoke("db-get-pending-dictionary"),
+  getPendingDictionaryDeletes: () => ipcRenderer.invoke("db-get-pending-dictionary-deletes"),
+  upsertDictionaryFromCloud: (cloudEntry) =>
+    ipcRenderer.invoke("db-upsert-dictionary-from-cloud", cloudEntry),
+  clearDictionaryCloudId: (id) => ipcRenderer.invoke("db-clear-dictionary-cloud-id", id),
+
+  getPendingSnippets: () => ipcRenderer.invoke("db-get-pending-snippets"),
+  getPendingSnippetDeletes: () => ipcRenderer.invoke("db-get-pending-snippet-deletes"),
+  getSnippetForCloudMerge: (cloudEntry) =>
+    ipcRenderer.invoke("db-get-snippet-for-cloud-merge", cloudEntry),
+  upsertSnippetFromCloud: (cloudEntry) =>
+    ipcRenderer.invoke("db-upsert-snippet-from-cloud", cloudEntry),
+  markSnippetSynced: (id, cloudId, serverUpdatedAt, expectedTrigger, expectedReplacement) =>
+    ipcRenderer.invoke(
+      "db-mark-snippet-synced",
+      id,
+      cloudId,
+      serverUpdatedAt,
+      expectedTrigger,
+      expectedReplacement
+    ),
+  hardDeleteSnippet: (id) => ipcRenderer.invoke("db-hard-delete-snippet", id),
+  clearSnippetCloudId: (id) => ipcRenderer.invoke("db-clear-snippet-cloud-id", id),
+
+  // Google Calendar
+  gcalStartOAuth: () => ipcRenderer.invoke("gcal-start-oauth"),
+  gcalDisconnect: (email) => ipcRenderer.invoke("gcal-disconnect", email),
+  gcalSetPrimaryOnly: (value) => ipcRenderer.invoke("gcal-set-primary-only", value),
+  gcalGetUpcomingEvents: (windowMinutes) =>
+    ipcRenderer.invoke("gcal-get-upcoming-events", windowMinutes),
+  calendarGetAvailability: (request) => ipcRenderer.invoke("calendar-get-availability", request),
+  gcalGetEvent: (eventId) => ipcRenderer.invoke("gcal-get-event", eventId),
+
+  // Microsoft Calendar
+  mcalStartOAuth: () => ipcRenderer.invoke("mcal-start-oauth"),
+  mcalDisconnect: (email) => ipcRenderer.invoke("mcal-disconnect", email),
+  mcalGetConnectionStatus: () => ipcRenderer.invoke("mcal-get-connection-status"),
+  mcalSetPrimaryOnly: (value) => ipcRenderer.invoke("mcal-set-primary-only", value),
+
+  // Apple Calendar (macOS EventKit)
+  acalConnect: () => ipcRenderer.invoke("acal-connect"),
+  acalDisconnect: () => ipcRenderer.invoke("acal-disconnect"),
+  acalGetConnectionStatus: () => ipcRenderer.invoke("acal-get-connection-status"),
+  openCalendarPrivacySettings: () => ipcRenderer.invoke("open-calendar-privacy-settings"),
+
+  // Contacts
+  searchContacts: (query) => ipcRenderer.invoke("search-contacts", query),
+  getMD5Hash: (text) => ipcRenderer.invoke("get-md5-hash", text),
+
+  // Google Calendar event listeners
+  onGcalConnectionChanged: registerListener(
+    "gcal-connection-changed",
+    (callback) => (_event, data) => callback(data)
+  ),
+
+  // Microsoft Calendar event listeners
+  onMcalConnectionChanged: registerListener(
+    "mcal-connection-changed",
+    (callback) => (_event, data) => callback(data)
+  ),
+
+  // Apple Calendar event listeners
+  onAcalConnectionChanged: registerListener(
+    "acal-connection-changed",
+    (callback) => (_event, data) => callback(data)
+  ),
+
+  // Meeting detection
+  syncNotificationPreferences: (prefs) =>
+    ipcRenderer.invoke("sync-notification-preferences", prefs),
+  setSpeakerDiarizationEnabled: (enabled) =>
+    ipcRenderer.invoke("meeting-set-speaker-diarization-enabled", { enabled }),
+  setMeetingSessionSpeakerConfig: (config) =>
+    ipcRenderer.invoke("meeting-set-session-speaker-config", config),
+  setWhisperVadConfig: (config) => ipcRenderer.invoke("whisper-vad-set-config", config),
+  onMeetingNotificationData: registerListener(
+    "meeting-notification-data",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingAutoEndRequested: registerListener(
+    "meeting-auto-end-requested",
+    (callback) => (_event, data) => callback(data)
+  ),
+  getMeetingNotificationDestination: () =>
+    ipcRenderer.invoke("get-meeting-notification-destination"),
+  selectMeetingNotificationFolder: (folder) =>
+    ipcRenderer.invoke("select-meeting-notification-folder", folder),
+  createMeetingNotificationFolder: (request) =>
+    ipcRenderer.invoke("create-meeting-notification-folder", request),
+  onMeetingNotificationFolderCreated: registerListener(
+    "meeting-notification-folder-created",
+    (callback) => (_event, data) => callback(data)
+  ),
+  setMeetingNotificationSurface: (state) =>
+    ipcRenderer.invoke("set-meeting-notification-surface", state),
+  onMeetingNotificationSurfaceClosed: registerListener(
+    "meeting-notification-surface-closed",
+    (callback) => (_event, data) => callback(data)
+  ),
+  onMeetingNotificationSurfaceResized: registerListener(
+    "meeting-notification-surface-resized",
+    (callback) => (_event, data) => callback(data)
+  ),
+  getMeetingNotificationData: () => ipcRenderer.invoke("get-meeting-notification-data"),
+  meetingNotificationReady: () => ipcRenderer.invoke("meeting-notification-ready"),
+  meetingNotificationRespond: (detectionId, action, options) =>
+    ipcRenderer.invoke("meeting-notification-respond", detectionId, action, options),
+  confirmMeetingNoteNavigation: (navigationId, status) =>
+    ipcRenderer.invoke("confirm-meeting-note-navigation", navigationId, status),
+  joinCalendarMeeting: (eventId) => ipcRenderer.invoke("join-calendar-meeting", eventId),
+  startManualMeeting: () => ipcRenderer.invoke("start-manual-meeting"),
+  getPendingMeetingNoteNavigation: () => ipcRenderer.invoke("get-pending-meeting-note-navigation"),
+  onMeetingNoteNavigationPending: registerListener(
+    "meeting-note-navigation-pending",
+    (callback) => () => callback()
+  ),
+  getPendingNoteNavigation: () => ipcRenderer.invoke("get-pending-note-navigation"),
+  onNoteNavigationPending: registerListener(
+    "note-navigation-pending",
+    (callback) => () => callback()
+  ),
+});

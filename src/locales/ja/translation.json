@@ -1,0 +1,1634 @@
+{
+  "settings": {
+    "language": {
+      "sectionTitle": "言語",
+      "sectionDescription": "インターフェースと文字起こしの言語を個別に設定",
+      "uiLabel": "インターフェース言語",
+      "uiDescription": "Meethu のインターフェースで使用する言語を選択",
+      "transcriptionLabel": "文字起こし言語",
+      "transcriptionDescription": "より正確な文字起こしのために話す言語を選択",
+      "meetingLabel": "会議で話す言語",
+      "meetingDescription": "会議で使われる言語をすべて選択してください。少ないほど正確です。",
+      "addLanguage": "言語を追加",
+      "removeLanguage": "{{language}}を削除"
+    },
+    "noteFiles": {
+      "title": "ノートをファイルとして保存",
+      "description": "ノートと文字起こしをファイルとしてディスクに自動保存し、フォルダごとに整理",
+      "path": "保存先",
+      "changePath": "保存先を変更",
+      "rebuild": "すべてのファイルを再構築",
+      "rebuildDescription": "すべてのノートと文字起こしをディスクに再同期",
+      "rebuildError": {
+        "title": "再構築に失敗しました",
+        "description": "ノートファイルを再構築できませんでした。機能が有効になっており、フォルダーに書き込み可能であることを確認してください。"
+      }
+    },
+    "meeting": {
+      "speakerDetection": {
+        "title": "話者を識別してラベル付け",
+        "description": "オフにすると、文字起こしには「あなた」と「他の人」と表示されます"
+      }
+    }
+  },
+  "tray": {
+    "openControlPanel": "コントロールパネルを開く",
+    "hideControlPanel": "コントロールパネルを非表示",
+    "quit": "Meethu を終了",
+    "tooltip": "Meethu"
+  },
+  "menu": {
+    "appLabel": "Meethu",
+    "quit": "Meethu を終了",
+    "speech": "スピーチ",
+    "settings": "設定...",
+    "help": "ヘルプ",
+    "learnMore": "詳細を見る",
+    "file": "ファイル",
+    "closeWindow": "ウィンドウを閉じる"
+  },
+  "window": {
+    "controlPanelTitle": "コントロールパネル"
+  },
+  "dialog": {
+    "openLink": {
+      "title": "リンクを開けません",
+      "message": "ブラウザでリンクを開けませんでした:\n{{url}}\n\nエラー: {{error}}"
+    },
+    "loadFailure": {
+      "title": "Meethu の読み込みに失敗しました",
+      "message": "Meethu の UI を読み込めませんでした。",
+      "detail": {
+        "window": "ウィンドウ: {{windowName}}",
+        "error": "エラー {{errorCode}}: {{errorDescription}}",
+        "url": "URL: {{url}}",
+        "hint": "アプリを再インストールするか、--log-level=debug オプションで起動してください。"
+      }
+    }
+  },
+  "startup": {
+    "error": {
+      "title": "Meethu 起動エラー",
+      "message": "アプリケーションの起動に失敗しました:\n\n{{error}}\n\nこの問題を報告してください。"
+    }
+  },
+  "hotkey": {
+    "errors": {
+      "callbackRequired": "ホットキー設定にはコールバック関数が必要です",
+      "globeOnlyMac": "Globe キーは macOS でのみ利用できます。",
+      "fnCombinationUnsupported": "Globe/Fn キーは単独でのみ使用できます。",
+      "mouseButtonOnlyMac": "マウスボタンのホットキーは現在 macOS でのみサポートされています。",
+      "alreadyRegistered": "\"{{hotkey}}\" は別のアプリケーションで既に登録されています。",
+      "osReserved": "\"{{hotkey}}\" はデスクトップ環境で予約されている可能性があります。",
+      "keyNotInKeymap": "GNOME は現在のキーボードレイアウトでは \"{{hotkey}}\" を使用できません。別のキーを選んでください。",
+      "keyReservedByGnome": "GNOME はすでに \"{{hotkey}}\" を独自のショートカットに使用しています。別のキーを選んでください。",
+      "rightModifierNeedsListener": "\"{{hotkey}}\" はこのデスクトップでは使用できません。ショートカットには通常のキーが必要です。Control+Alt+Space のようにキーを追加してください。",
+      "holdNeedsReleaseKey": "ホールドして話すには、macOS が離したことを検知できるキーが必要です。Globe、右 Option のような右側のキー、または修飾キー付きのショートカットです。タップならどのキーでも使えます。",
+      "holdNeedsRegularKey": "ホールドを使うには、Control+Alt+Space のようにショートカットに通常のキーを追加してください。デスクトップは修飾キーだけを押し続けていることを検知できません。",
+      "holdNeedsGnomePortal": "ホールドを使うには、GNOME 48 以降に含まれるグローバルショートカットポータルが必要です。タップはポータルがなくても使えます。",
+      "registrationFailed": "\"{{hotkey}}\" を登録できませんでした。別のアプリケーションで使用されている可能性があります。",
+      "windowsKeyListenerMissing": "\"{{hotkey}}\" には Windows のキーリスナーが必要ですが、このインストールにはありません。通常のキーを使うショートカットを選んでください。",
+      "updateFailedCheckFormat": "「{{hotkey}}」へのホットキーの更新に失敗しました。形式が正しいか確認してください。",
+      "trySuggestions": "お試しください: {{suggestions}}",
+      "slotConflict": "このホットキーは既に{{slot}}で使用されています。"
+    }
+  },
+  "systemSettings": {
+    "microphone": "システム設定を開いてマイクの権限を設定してください。",
+    "sound": "システムのサウンド設定を開いてください（例: pavucontrol）。",
+    "accessibility": "このプラットフォームではアクセシビリティ設定を利用できません。",
+    "systemAudio": "システムオーディオの設定はこのプラットフォームでは利用できません。",
+    "screenRecording": "このプラットフォームでは画面収録の設定を利用できません。",
+    "loginItems": "ログイン項目の設定はこのプラットフォームでは利用できません。"
+  },
+  "windowControls": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "元のサイズに戻す",
+    "close": "閉じる"
+  },
+  "windows": {
+    "pttUnavailable": "Meethu のキーリスナーを利用できません。"
+  },
+  "common": {
+    "continue": "続ける",
+    "retry": "再試行",
+    "back": "戻る",
+    "reset": "リセット",
+    "download": "ダウンロード",
+    "cancel": "キャンセル",
+    "recommended": "推奨",
+    "active": "有効",
+    "managedByOrg": "組織によって管理されています",
+    "signInRequired": "サインインが必要です",
+    "signIn": "サインイン",
+    "comingSoon": "近日公開",
+    "cloud": "クラウド",
+    "local": "ローカル",
+    "apiKey": "API キー",
+    "model": "モデル",
+    "loading": "読み込み中...",
+    "unknown": "不明",
+    "close": "閉じる",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "skip": "スキップ",
+    "resizePanel": "パネルのサイズを変更"
+  },
+  "onboarding": {
+    "rehaul": {
+      "permissions": {
+        "title": "3 分で Meethu を設定",
+        "microphoneDescription": "録音中だけ音声を聞き取ります。",
+        "systemAudioTitle": "システムオーディオ",
+        "systemAudioDescription": "通話相手の音声を録音します。",
+        "enable": "有効にする",
+        "enabled": "有効"
+      },
+      "notes": {
+        "hero": {
+          "description": "ミーティングを録音すれば、Meethu が会話をわかりやすく整理されたノートに変換します。",
+          "chat": "ミーティングノートとチャット",
+          "transcript": "全文の文字起こしを確認",
+          "speakers": "誰が何を話したかを確認"
+        },
+        "connectors": {
+          "connect": "接続",
+          "googleTitle": "Google カレンダー",
+          "googleDescription": "ミーティングを同期します。",
+          "microsoftTitle": "Microsoft Outlook",
+          "microsoftDescription": "仕事のミーティングと招待を取り込みます。",
+          "appleTitle": "Apple カレンダー",
+          "appleDescription": "Mac と iPhone の予定を同期します。"
+        }
+      },
+      "provider": {
+        "testing": "テスト中…",
+        "connected": "接続済み",
+        "connectionFailed": "接続を確認できませんでした。",
+        "unverified": "確認できませんでした：{{reason}}",
+        "errors": {
+          "endpointRequired": "テストの前にエンドポイント URL を入力してください。",
+          "invalidUrl": "エンドポイントは有効な HTTP または HTTPS の URL である必要があります。",
+          "httpsRequired": "公開エンドポイントにはHTTPSが必要です。HTTPはプライベートアドレスでのみ使用できます。",
+          "unsupportedProvider": "このプロバイダーでは接続テストを利用できません。",
+          "apiKeyRequired": "テストの前に API キーを追加してください。",
+          "credentialsRejected": "プロバイダーがこの認証情報を拒否しました。",
+          "endpointNotFound": "このエンドポイントは OpenAI 互換のモデル一覧を公開していません。",
+          "transcriptionEndpointNotFound": "このアドレスでは文字起こしを受け付けていません。",
+          "modelNotFound": "選択したモデルはこのプロバイダーでは利用できません。",
+          "providerStatus": "プロバイダーがステータス {{status}} を返しました。",
+          "timeout": "接続テストがタイムアウトしました。",
+          "network": "プロバイダーに接続できませんでした。"
+        }
+      },
+      "local": {
+        "downloadInProgress": "ダウンロード中",
+        "cancelDownload": "{{model}} のダウンロードをキャンセル",
+        "downloads": "モデルのダウンロード",
+        "installing": "インストール中"
+      }
+    },
+    "permissions": {
+      "microphoneTitle": "マイク",
+      "grantAccess": "アクセスを許可",
+      "optional": "任意"
+    },
+    "activation": {
+      "holdDescription": "押しながら話す"
+    },
+    "permissionGuide": {
+      "label": "権限ガイド",
+      "return": "初期設定に戻る",
+      "missingApp": "または＋でアプリを選択",
+      "failed": "アクセスを確認できませんでした。",
+      "microphone": "「マイク」でMeethuをオンにしてください。",
+      "accessibility": "Meethuを「アクセシビリティ」にドラッグしてオンにしてください。",
+      "systemAudio": "「システムオーディオの録音のみ」でMeethuをオンにしてください。",
+      "screenContext": "Meethuを「画面収録とシステムオーディオ録音」にドラッグしてオンにしてください。",
+      "settings": "設定を開く",
+      "check": "再確認",
+      "restart": "アプリを再起動",
+      "restartRequired": "画面アクセスを適用するにはMeethuを再起動してください。"
+    },
+    "meethu": {
+      "skipForNow": "今はスキップ",
+      "finish": "完了",
+      "openrouter": {
+        "title": "OpenRouter を接続",
+        "description": "Meethu のコパイロットは OpenRouter のモデルで動きます。API キーを貼り付けて始めましょう。"
+      },
+      "transcription": {
+        "title": "Meethu で会議をどう文字起こししますか？",
+        "description": "自分の API キーで文字起こしプロバイダーを使うか、このコンピューターで動くモデルを使います。"
+      },
+      "calendar": {
+        "title": "カレンダーを接続",
+        "description": "任意です。会議の前に通知し、メモを会議に関連付けます。"
+      },
+      "permissions": {
+        "screenTitle": "画面収録",
+        "screenDescription": "画面で共有されている内容をコパイロットが確認できます。",
+        "screenRelaunchHint": "Meethu の実行中に画面収録が許可されました。コパイロットが画面を見られるよう、Meethu を終了して再度開いてください。"
+      },
+      "leaves": {
+        "title": "このコンピューターから送信されるもの",
+        "body": "会議とファイルはこのコンピューターに保存されます。Meethu は機能するために、音声、テキスト、スクリーンショットなどの一部を、選択したプロバイダーに送信します。",
+        "more": "送信内容を見る（Settings → Privacy & data でも確認できます）"
+      },
+      "intro": {
+        "welcome": {
+          "title": "Meethu をご紹介します",
+          "description": "ライブ会議のためのコパイロットです。一緒に聞いて、適切な一言を手助けします。"
+        },
+        "listen": {
+          "title": "会話を追いかけます",
+          "description": "Meethu は会議の進行に合わせて、自分と相手の発言を書き起こします。"
+        },
+        "help": {
+          "title": "必要な時に助けます",
+          "description": "質問されたその時に、読み上げられる短いカードを表示します。"
+        },
+        "question": "金曜日までにレポートを出せますか？",
+        "reply": "現状を確認します。",
+        "card": "はい。下書きは完成していて、金曜なら確認に二日使えます。"
+      }
+    }
+  },
+  "streaming": {
+    "errors": {
+      "cloudUnreachable": {
+        "dnsBlocked": "DNS が the server を解決できません — 広告ブロッカーやフィルターに遮断されている可能性があります。",
+        "refused": "接続が拒否されました — ファイアウォールまたは VPN の可能性があります。",
+        "timeout": "ネットワークがタイムアウトしました — VPN、キャプティブポータル、または不安定な接続。",
+        "tls": "TLS ハンドシェイクに失敗しました — システム時計または企業プロキシを確認してください。"
+      }
+    }
+  },
+  "controlPanel": {
+    "update": {
+      "readyTitle": "アップデートの準備完了",
+      "readyDescription": "「アップデートをインストール」をクリックして最新バージョンで再起動します。",
+      "installTitle": "アップデートをインストール",
+      "installDescription": "Meethu はアップデートを適用するために再起動します。作業中のデータは保存されます。",
+      "couldNotInstallTitle": "アップデートをインストールできませんでした",
+      "couldNotInstallDescription": "問題が発生しました。もう一度お試しください。",
+      "couldNotDownloadTitle": "アップデートをダウンロードできませんでした",
+      "couldNotDownloadDescription": "インターネット接続を確認してもう一度お試しください。",
+      "installing": "インストール中...",
+      "installButton": "アップデートをインストール",
+      "availableButton": "アップデートあり"
+    },
+    "history": {
+      "dateGroups": {
+        "today": "今日",
+        "yesterday": "昨日"
+      }
+    }
+  },
+  "reasoning": {
+    "custom": {
+      "endpointUnauthorized": "エンドポイントがリクエストを拒否しました（401/403）。API キーを追加するか、サーバーの認証設定を調整してください。"
+    },
+    "getApiKey": "API キーを取得 ->",
+    "enterprise": {
+      "technicalDetails": {
+        "title": "技術情報",
+        "httpStatus": "HTTP ステータス",
+        "awsException": "AWS 例外",
+        "awsRequestId": "AWS リクエスト ID",
+        "underlyingError": "原因となったエラー",
+        "copy": "技術情報をコピー",
+        "copyCommand": "復旧コマンドをコピー"
+      }
+    },
+    "modelRetiredTitle": "モデルが利用できません",
+    "groq": {
+      "modelRetired": "Groq は {{from}} を提供終了しました。{{to}} に切り替えました。"
+    }
+  },
+  "transcription": {
+    "modelCard": "モデルカード",
+    "deleteModel": {
+      "title": "モデルを削除",
+      "description": "このモデルを削除してもよろしいですか？再度使用するにはダウンロードし直す必要があります。"
+    },
+    "parakeet": {
+      "requiresMacOS": "macOS {{version}}+",
+      "unavailable": "利用不可"
+    },
+    "apiKeyOptional": "API キー（任意）",
+    "getKey": "キーを取得 ->",
+    "endpointUrl": "エンドポイント URL",
+    "azureHint": "Azure AI Foundry: リソースのエンドポイント（例: https://your-resource.cognitiveservices.azure.com）を入力し、モデルにデプロイの正確な名前を設定してください。",
+    "customProvider": "カスタム",
+    "fallback": {
+      "whisperModelDescription": "モデル",
+      "parakeetModelDescription": "NVIDIA Parakeet モデル"
+    },
+    "corti": {
+      "clientId": "クライアントID",
+      "clientSecret": "クライアントシークレット",
+      "environment": "データリージョン",
+      "tenant": "テナント"
+    },
+    "keysNotEncrypted": "このコンピューターにはシステムのキーチェーンがないため、ここに保存した API キーは暗号化されません。"
+  },
+  "hooks": {
+    "audioRecording": {
+      "micDisconnected": {
+        "title": "マイクが切断されました",
+        "meetingDescription": "ミーティングはシステム音声の録音を継続しており、マイクの録音は自動的に再開されます。"
+      },
+      "micRestored": {
+        "title": "マイクが復旧しました",
+        "description": "音声の録音を再開しました。"
+      },
+      "errorDescriptions": {
+        "sessionExpired": "Meethu Cloud のセッションが利用できません。「設定」から再度サインインしてください。",
+        "providerRateLimited": "文字起こしプロバイダーがリクエストを制限しました。しばらく待ってからもう一度お試しください。",
+        "customEndpointInvalid": "カスタム文字起こしエンドポイントが未設定か、URLが無効です。設定 → 音声テキスト変換 から更新してください。",
+        "streamingOnlyProvider": "このプロバイダーはライブ文字起こしのみに対応しています。ファイルのアップロードや再実行には別のプロバイダーを選択してください。",
+        "providerKeyMissing": "文字起こしプロバイダーのAPIキーが設定されていません。設定 → 音声テキスト変換 から追加してください。",
+        "cleanupTruncated": "AI モデルの出力が上限に達し、ディクテーションのクリーンアップが完了しませんでした。",
+        "cleanupEmptyReply": "AI モデルが空の応答を返したため、クリーンアップされたテキストがありません。"
+      },
+      "pastePermission": {
+        "copyFailed": "コピーに失敗しました"
+      }
+    },
+    "hotkeyRegistration": {
+      "titles": {
+        "invalidHotkey": "無効なホットキー",
+        "notRegistered": "ホットキー未登録",
+        "saved": "ホットキーを保存しました",
+        "error": "ホットキーエラー"
+      },
+      "errors": {
+        "enterValidHotkey": "有効なホットキーを入力してください",
+        "unsupportedShortcut": "そのショートカットはサポートされていません。",
+        "couldNotRegister": "このキーを登録できませんでした。別のキーを選択してください。",
+        "failedToRegister": "ホットキーの登録に失敗しました。もう一度お試しください。"
+      },
+      "messages": {
+        "nowUsing": "ディクテーションに {{hotkey}} を使用します"
+      }
+    },
+    "modelDownload": {
+      "errors": {
+        "timeout": "ダウンロードがタイムアウトしました。インターネット接続を確認してもう一度お試しください。",
+        "notFound": "ダウンロードサーバーに接続できませんでした。インターネット接続を確認してください。",
+        "corrupted": "ダウンロードが不完全または破損しています。もう一度お試しください。",
+        "rateLimited": "ダウンロードサーバーがレート制限中です。数分待ってからもう一度お試しください。",
+        "server": "サーバーエラー（{{error}}）。後でもう一度お試しください。",
+        "generic": "ダウンロードに失敗しました: {{error}}",
+        "extractionFailed": "モデルのダウンロードは完了しましたが、インストールに失敗しました。ダウンロードをクリックして再ダウンロードなしでインストールを再試行してください。",
+        "tlsError": "証明書エラー — ネットワークのSSL検査がダウンロードをブロックしている可能性があります。別のネットワークからお試しください。",
+        "unknown": "不明なエラー"
+      },
+      "downloadFailed": {
+        "title": "ダウンロードに失敗しました"
+      },
+      "installationFailed": {
+        "title": "インストールに失敗しました"
+      },
+      "downloadInProgress": {
+        "title": "ダウンロード中",
+        "description": "現在のダウンロードが完了するか、先にキャンセルしてください。"
+      },
+      "modelDeleted": {
+        "title": "モデルを削除しました",
+        "descriptionWithSpace": "モデルを削除しました！{{sizeMb}}MB のディスク容量を解放しました。"
+      },
+      "deleteFailed": {
+        "title": "削除に失敗しました",
+        "description": "モデルの削除に失敗しました: {{error}}"
+      },
+      "downloadCancelled": {
+        "title": "ダウンロードをキャンセルしました",
+        "description": "ダウンロードがキャンセルされました。"
+      }
+    },
+    "permissions": {
+      "paths": {
+        "windowsMicrophone": "設定 -> プライバシー -> マイク",
+        "linuxSound": "システムのサウンド設定",
+        "defaultSound": "システム設定 -> サウンド -> 入力",
+        "linuxPrivacy": "システムのプライバシー設定",
+        "defaultPrivacy": "システム設定 -> プライバシーとセキュリティ -> マイク"
+      },
+      "micErrors": {
+        "accessFailed": "マイクへのアクセスに失敗しました。もう一度お試しください。",
+        "noMicrophones": "マイクが検出されませんでした。{{settingsPath}} でマイクを接続または選択してください。",
+        "permissionDenied": "権限が拒否されました。{{privacyPath}} を開いて Meethu を許可してください。",
+        "couldNotStart": "選択したマイクを開始できませんでした。{{settingsPath}} で入力デバイスを選択してから、テストを再実行してください。",
+        "noActiveInput": "アクティブな音声入力が見つかりませんでした。{{settingsPath}} でマイクを選択してください。",
+        "unknown": "マイクへのアクセスに失敗しました: {{error}}。別の入力デバイスを選択してもう一度お試しください。",
+        "unknownFallback": "不明なエラー"
+      },
+      "settingsTitles": {
+        "microphone": "マイク設定",
+        "sound": "サウンド設定",
+        "accessibility": "アクセシビリティ設定"
+      },
+      "settingsErrors": {
+        "unableToOpenMicrophone": "マイク設定を開けませんでした。システム設定を手動で開いてください。",
+        "unableToOpenSound": "サウンド設定を開けませんでした。システム設定を手動で開いてください。",
+        "unableToOpenAccessibility": "アクセシビリティ設定を開けませんでした。システム設定を手動で開いてください。"
+      },
+      "micUnavailable": "この環境ではマイク API が利用できません。アプリを再起動してください。",
+      "titles": {
+        "microphoneUnavailable": "マイクが利用できません",
+        "microphonePermissionRequired": "マイクの権限が必要です"
+      },
+      "warning": {
+        "messages": {
+          "macos": "サウンド設定で入力デバイスを確認してください",
+          "windows": "Windows の設定で入力デバイスを確認してください",
+          "linux": "システムのサウンド設定で入力デバイスを確認してください"
+        },
+        "soundLabel": "サウンド",
+        "privacyLabel": "プライバシー"
+      }
+    }
+  },
+  "auth": {
+    "cloudNotConfigured": "クラウド未設定",
+    "sessionExpired": "セッションの有効期限が切れました",
+    "common": {
+      "back": "戻る",
+      "continue": "続ける",
+      "or": "または"
+    },
+    "emailStep": {
+      "checkingEmail": "メールアドレスを確認しています...",
+      "continueWithEmail": "メールで続ける",
+      "continueWithoutAccount": "アカウントなしで続ける",
+      "emailLabel": "メールアドレス",
+      "emailPlaceholder": "you@example.com"
+    },
+    "errors": {
+      "accountExistsSignIn": "このメールアドレスのアカウントは既に存在します。サインインしてください。",
+      "accountNotFoundCreate": "このメールアドレスのアカウントが見つかりません。アカウントを作成してください。",
+      "authNotConfigured": "認証が設定されていません",
+      "createAccountFailed": "アカウントの作成に失敗しました",
+      "failedProviderSignIn": "{{provider}} でのサインインに失敗しました",
+      "failedUserCheck": "ユーザーアカウントの確認に失敗しました",
+      "generic": "問題が発生しました。もう一度お試しください。",
+      "invalidCredentials": "メールアドレスまたはパスワードが正しくありません",
+      "invalidEmail": "有効なメールアドレスを入力してください"
+    },
+    "getStarted": "はじめる",
+    "legal": {
+      "and": "および",
+      "prefix": "続行すると、",
+      "privacy": "プライバシーポリシー",
+      "suffix": "に同意したことになります",
+      "terms": "利用規約"
+    },
+    "passwordForm": {
+      "createAccountButton": "メールで続ける",
+      "createAccountLink": "アカウントを作成",
+      "creatingAccount": "アカウント作成中...",
+      "forgotPassword": "パスワードをお忘れですか？",
+      "fullNamePlaceholder": "名前を入力",
+      "nameLabel": "名前",
+      "passwordLabel": "パスワード",
+      "signIn": "メールで続ける",
+      "signInLink": "サインイン",
+      "signingIn": "サインイン中..."
+    },
+    "signedIn": {
+      "welcomeBack": "おかえりなさい",
+      "welcomeBackNamed": "おかえりなさい、{{name}}さん",
+      "notYou": "別のアカウントですか？ログアウト"
+    },
+    "social": {
+      "protocolUnavailable": "ブラウザでのサインインを利用できません — システムの「既定のアプリ」設定で meethu:// プロトコルを再登録してください。"
+    },
+    "welcomeSubtitle": "あなたの声の力を、あなたのやり方で。",
+    "welcomeTitle": "Meethu へようこそ"
+  },
+  "cleanupPrompt": "クリーンアップ",
+  "developerSection": {
+    "currentLogFile": "現在のログファイル",
+    "debugMode": {
+      "disabledDescription": "有効にすると詳細な診断情報を記録します",
+      "enabledDescription": "音声処理、API リクエスト、システム操作を記録中",
+      "label": "デバッグモード"
+    },
+    "description": "問題の診断に役立つ詳細なログを記録",
+    "openLogsFolder": "ログフォルダーを開く",
+    "performanceNote": {
+      "description": "デバッグログは継続的にディスクに書き込まれるため、パフォーマンスにわずかに影響する場合があります。トラブルシューティング以外では無効にしてください。",
+      "label": "注意"
+    },
+    "sharing": {
+      "footer": "ログに API キーや機密データは含まれません",
+      "steps": {
+        "0": "デバッグモードを有効にした状態で問題を再現してください",
+        "1": "上の「ログフォルダーを開く」をクリックしてください",
+        "2": "最新のログファイルをバグレポートに添付してください"
+      },
+      "title": "サポート向けログの共有"
+    },
+    "title": "デバッグログ",
+    "toasts": {
+      "copied": {
+        "description": "ログファイルのパスをクリップボードにコピーしました",
+        "title": "コピーしました"
+      },
+      "copyFailed": {
+        "description": "クリップボードへのコピー中に問題が発生しました。",
+        "title": "コピーできませんでした"
+      },
+      "debugDisabled": {
+        "description": "デバッグログを無効にしました",
+        "title": "デバッグログ無効"
+      },
+      "debugEnabled": {
+        "description": "詳細なログをディスクに書き込み中です",
+        "title": "デバッグログ有効"
+      },
+      "loadFailed": {
+        "description": "問題が発生しました。設定を開き直してください。",
+        "title": "デバッグ設定を読み込めませんでした"
+      },
+      "openLogsFailed": {
+        "description": "ログディレクトリを開く際に問題が発生しました。",
+        "title": "ログフォルダーを開けませんでした"
+      },
+      "updateFailed": {
+        "description": "問題が発生しました。もう一度お試しください。",
+        "title": "デバッグログを更新できませんでした"
+      }
+    },
+    "whatGetsLogged": {
+      "items": {
+        "apiRequests": "API リクエスト",
+        "audioProcessing": "音声処理",
+        "errorDetails": "エラーの詳細",
+        "ffmpegOperations": "FFmpeg 操作",
+        "systemDiagnostics": "システム診断",
+        "transcriptionPipeline": "文字起こしパイプライン"
+      },
+      "title": "記録される内容"
+    }
+  },
+  "dictionarySuffix": "辞書サフィックス",
+  "emailVerification": {
+    "checkEmailDescription": "確認リンクを次のメールアドレスに送信しました：",
+    "checkEmailTitle": "確認メールを送信しました",
+    "errors": {
+      "resendFailed": "メールを再送信できませんでした。もう一度お試しください。",
+      "serverUnreachable": "サーバーに接続できませんでした。接続を確認してもう一度お試しください。"
+    },
+    "resendButton": "確認メールを再送信",
+    "resendIn": "{{seconds}} 秒後に再送信可能",
+    "verifiedTitle": "確認済み",
+    "waiting": "確認を待っています",
+    "backToSignIn": "サインインに戻る"
+  },
+  "errorBoundary": {
+    "description": "予期しないエラーが発生しました。再読み込みしてもう一度お試しください。",
+    "reload": "再読み込み",
+    "title": "問題が発生しました"
+  },
+  "forgotPassword": {
+    "backToSignIn": "サインインに戻る",
+    "emailPlaceholder": "メールアドレスを入力",
+    "goBack": "戻る",
+    "notConfigured": "認証がまだ設定されていません。",
+    "sendResetLink": "リセットリンクを送信",
+    "sending": "送信中...",
+    "subtitle": "メールアドレスを入力するとリセットリンクを送信します",
+    "success": {
+      "description": "パスワードリセットリンクを送信しました",
+      "help": "メールが届きませんか？迷惑メールフォルダを確認するか、もう一度お試しください。",
+      "title": "メールを確認してください",
+      "tryAnother": "別のメールアドレスで試す"
+    },
+    "title": "パスワードをリセット"
+  },
+  "hotkeyInput": {
+    "ariaLabel": "キーの組み合わせを押してホットキーを設定",
+    "clickToChange": "クリックして変更",
+    "clickToChangeLower": "クリックして変更",
+    "clickToSet": "クリックしてホットキーを設定",
+    "fnCaptureHint": "組み合わせるキーを押すか、離して Globe に設定",
+    "fnHeldHint": "+ キーまたは離して Globe に設定",
+    "globe": "Globe",
+    "hotkeyLabel": "ホットキー",
+    "keyHint": "+ キー",
+    "listening": "入力待ち...",
+    "pressAnyKey": "任意のキーまたは Ctrl+Shift+K を押してください",
+    "pressAnyKeyMac": "任意のキーまたは ⌘⇧K を押してください",
+    "recording": "記録中",
+    "tryShortcut": "Ctrl+Shift+K をお試しください",
+    "tryShortcutMac": "⌘⇧K をお試しください",
+    "remove": "ホットキーを削除",
+    "addAnother": "ホットキーをもう1つ追加",
+    "duplicate": "すでに追加されています",
+    "singleModifierNeedsRightSide": "{{key}} だけではショートカットにできません。{{alternative}} を押すか、2つ目のキーを追加してください。"
+  },
+  "languageSelector": {
+    "noLanguagesFound": "言語が見つかりません",
+    "searchPlaceholder": "言語を検索"
+  },
+  "microphoneSettings": {
+    "builtIn": "（内蔵）",
+    "errors": {
+      "unableToAccess": "マイクにアクセスできません。権限を確認してください。"
+    },
+    "helpText": "特定のマイクを選択するか、システムのデフォルト設定を使用してください。",
+    "inputDevice": "入力デバイス",
+    "noBuiltInDetected": "内蔵マイクが検出されません。システムのデフォルトを使用しています。",
+    "preferBuiltIn": {
+      "label": "内蔵マイクを優先"
+    },
+    "selectPlaceholder": "マイクを選択",
+    "systemDefault": "システムデフォルト",
+    "unknownDevice": "不明なデバイス",
+    "using": "使用中: {{device}}"
+  },
+  "settingsModal": {
+    "title": "設定"
+  },
+  "settingsPage": {
+    "account": {
+      "billing": {
+        "couldNotOpenDescription": "請求ページを開く際に問題が発生しました。もう一度お試しください。",
+        "couldNotOpenTitle": "請求を開けませんでした",
+        "contactOwnerTitle": "ワークスペースのオーナーにご連絡ください",
+        "contactOwnerDescription": "このワークスペースの請求を更新できるのはオーナーのみです。"
+      },
+      "disabled": "無効",
+      "featuresDisabled": "アカウント機能が無効です",
+      "featuresDisabledDescription": ".env ファイルで VITE_AUTH_URL を設定してアカウント機能を有効にしてください。",
+      "notConfigured": "認証が設定されていません",
+      "notSignedIn": "サインインしていません",
+      "notSignedInDescription": "アカウントを作成してプレミアム機能をアンロックしましょう。",
+      "offline": "オフライン",
+      "signOut": {
+        "endMeetingDescription": "サインアウトすると、録音中の会議が終了します。それまでに記録された内容はノートに残ります。",
+        "endMeetingTitle": "会議の録音を終了しますか？",
+        "failedDescription": "サインアウト中に問題が発生しました。もう一度お試しください。",
+        "failedTitle": "サインアウトできませんでした",
+        "signOut": "サインアウト",
+        "signingOut": "サインアウト中..."
+      },
+      "title": "アカウント",
+      "user": "ユーザー",
+      "deleteAccount": {
+        "label": "アカウントを削除",
+        "labelDescription": "アカウントと個人のクラウドデータを完全に削除します。他のローカルユーザーとワークスペース所有のコンテンツは保持されます。",
+        "button": "アカウントを削除",
+        "deleting": "削除中...",
+        "title": "アカウントを削除しますか？",
+        "description": "Meethu アカウントと個人データを完全に削除します。ワークスペース所有のコンテンツと他のローカルユーザーのデータはこのデバイスに残ります。",
+        "confirmText": "アカウントを削除",
+        "eraseDeviceLabel": "このデバイス上のすべてのデータも消去する",
+        "eraseDeviceDescription": "すべてのローカルユーザーのノートとワークスペースキャッシュ、ダウンロード済みモデル、設定、カレンダー接続、認証情報、録音を削除します。",
+        "eraseDeviceWarning": "このデバイス全体の消去は元に戻せず、すべてのローカルユーザーに影響します。",
+        "successTitle": "アカウントが削除されました",
+        "successDescription": "アカウントと個人データが削除されました。他のローカルユーザー、ワークスペース、モデル、デバイス設定は保持されました。",
+        "partialCleanupDescription": "アカウントは削除されましたが、一部のローカルクリーンアップを完了できませんでした。他のユーザーとワークスペース所有のコンテンツは保持されました。",
+        "failedTitle": "削除に失敗しました",
+        "failedDescription": "アカウントの削除を完了できませんでした。デバイス全体の消去は開始されていません。もう一度お試しください。"
+      },
+      "profile": {
+        "name": {
+          "label": "表示名",
+          "placeholder": "お名前",
+          "save": "保存",
+          "saving": "保存中...",
+          "saved": "表示名を更新しました",
+          "error": "名前を更新できませんでした"
+        },
+        "password": {
+          "label": "パスワード",
+          "description": "サインインに使用するパスワードを変更します。",
+          "change": "パスワードを変更",
+          "dialogTitle": "パスワードを変更",
+          "dialogDescription": "現在のパスワードを入力し、新しいパスワードを設定してください。",
+          "currentLabel": "現在のパスワード",
+          "newLabel": "新しいパスワード",
+          "confirmLabel": "新しいパスワード（確認）",
+          "minLength": "パスワードは 8 文字以上にしてください",
+          "mismatch": "パスワードが一致しません",
+          "revokeOthers": "他のデバイスでサインアウト",
+          "submit": "パスワードを更新",
+          "saving": "更新中...",
+          "cancel": "キャンセル",
+          "saved": "パスワードを更新しました"
+        },
+        "errors": {
+          "invalidPassword": "現在のパスワードが正しくありません。",
+          "passwordTooShort": "パスワードは 8 文字以上にしてください。",
+          "passwordTooLong": "パスワードが長すぎます。",
+          "noPassword": "このアカウントにはパスワードが設定されていません。",
+          "generic": "問題が発生しました。もう一度お試しください。"
+        }
+      },
+      "signInCard": {
+        "title": "Meethu にサインイン",
+        "description": "サインインすると、プロフィールを保持し、デバイス間でノートを同期できます。Copilot はアカウントなしでも使えます。",
+        "button": "サインイン"
+      }
+    },
+    "aiModels": {
+      "modes": {
+        "selfHosted": "セルフホスト"
+      }
+    },
+    "developer": {
+      "dataManagementDescription": "キャッシュされたモデルとアプリデータを管理",
+      "dataManagementTitle": "データ管理",
+      "resetAll": {
+        "confirmText": "すべて削除",
+        "description": "すべてのローカル設定、文字起こし、音声録音、ダウンロード済みAIモデル、カレンダー接続、キャッシュデータが完全に削除されます。クラウドデータとアカウントは影響を受けません。リセット後にアプリが再起動します。",
+        "failedDescription": "問題が発生しました。もう一度試すか、アプリを再インストールしてください。",
+        "failedTitle": "リセットできませんでした",
+        "successDescription": "すべてリセットされました。アプリを再起動します。",
+        "successTitle": "完了しました",
+        "title": "すべてのアプリデータをリセット"
+      },
+      "resetAppData": "アプリデータをリセット",
+      "resetAppDataDescription": "すべてのローカル設定、文字起こし、音声録音、ダウンロード済みモデル、キャッシュデータを完全に削除"
+    },
+    "general": {
+      "appearance": {
+        "auto": "自動",
+        "dark": "ダーク",
+        "description": "Meethu の外観を設定",
+        "light": "ライト",
+        "theme": "テーマ",
+        "themeDescription": "ライト、ダーク、またはシステムに合わせる",
+        "title": "外観"
+      },
+      "hotkey": {
+        "title": "ディクテーションホットキー",
+        "linuxPttPermissionDescription": "次のコマンドを実行してログアウト/ログインしてください：sudo usermod -aG input $USER",
+        "linuxPttSetupDescription": "キーボード入力デバイスへのアクセス権が必要です。"
+      },
+      "meetingHotkey": {
+        "title": "ミーティングモードホットキー",
+        "layoutLabel": "ホットキーで起動したときに開く:",
+        "layoutFullWidth": "全幅",
+        "layoutSidePanel": "サイドパネル",
+        "startTitle": "会議を開始",
+        "startDescription": "どこからでも会議の録音を開始し、コパイロットも一緒に開きます。会議中は、ライブノートを開きます。"
+      },
+      "voiceAgentHotkey": {
+        "title": "音声アシスタントホットキー"
+      },
+      "microphone": {
+        "description": "会議で使用する入力デバイスを選択します",
+        "title": "マイク"
+      },
+      "soundEffects": {
+        "dictationSounds": "会議の音",
+        "dictationSoundsDescription": "会議の開始前、開始時、終了時にやさしいさえずりを鳴らします。録音の直前と直後に鳴るので、文字起こしには入りません",
+        "title": "サウンドエフェクト"
+      },
+      "notifications": {
+        "title": "通知",
+        "description": "Meethu が表示できる通知を設定します",
+        "disableAll": "すべての通知を無効にする",
+        "disableAllDescription": "エラーメッセージ以外をすべて消音にする",
+        "meetingDetection": "会議の検出",
+        "meetingDetectionDescription": "会議が検出されたときに通知して録音を開始できるようにする",
+        "calendarReminders": "カレンダーリマインダー",
+        "calendarRemindersDescription": "予定された会議がまもなく始まるときに通知する",
+        "autoStartOnDetection": "自動で録音を開始",
+        "autoStartOnDetectionDescription": "会議の音声を検出したら、確認せずにすぐ会議ノートを開始します"
+      },
+      "startup": {
+        "launchAtLogin": "ログイン時に起動",
+        "launchAtLoginDescription": "ログイン時に Meethu をバックグラウンドで起動します",
+        "title": "起動設定",
+        "description": "Meethu の起動時の動作を制御",
+        "startMinimized": "最小化で起動",
+        "startMinimizedDescription": "コントロールパネルウィンドウを表示せずに起動",
+        "needsApproval": {
+          "title": "システム設定での許可が必要です",
+          "description": "macOS は Meethu をログイン項目として登録しましたが、「ログイン項目」での許可を待っています。",
+          "action": "ログイン項目を開く"
+        }
+      },
+      "updates": {
+        "automaticUpdates": "自動アップデート",
+        "automaticUpdatesDescription": "アップデートをバックグラウンドでダウンロードしてインストールします",
+        "badges": {
+          "dev": "開発版",
+          "latest": "最新",
+          "update": "アップデート"
+        },
+        "checkForUpdates": "アップデートを確認",
+        "checking": "確認中...",
+        "currentVersion": "現在のバージョン",
+        "devMode": "開発モードで実行中",
+        "dialogs": {
+          "almostThere": {
+            "description": "アップデートの準備がほぼ完了しました。少々お待ちください。",
+            "title": "もうすぐです"
+          },
+          "checkFailed": {
+            "description": "アップデートの確認中に問題が発生しました。後でもう一度お試しください。",
+            "title": "アップデートを確認できませんでした"
+          },
+          "downloadFailed": {
+            "description": "アップデートのダウンロード中に問題が発生しました。もう一度お試しください。",
+            "title": "アップデートをダウンロードできませんでした"
+          },
+          "installFailed": {
+            "description": "アップデートのインストール中に問題が発生しました。もう一度お試しください。",
+            "title": "アップデートをインストールできませんでした"
+          },
+          "installUpdate": {
+            "confirmText": "インストールして再起動",
+            "description": "Meethu はアップデートを適用するために再起動します。",
+            "title": "アップデートをインストール"
+          },
+          "noUpdates": {
+            "description": "最新バージョンをお使いです。",
+            "title": "アップデートはありません"
+          }
+        },
+        "downloadUpdate": "アップデート v{{version}} をダウンロード",
+        "downloading": "ダウンロード中... {{progress}}%",
+        "installAndRestart": "インストールして再起動",
+        "latestVersion": "最新バージョンをお使いです",
+        "managedByPackageManager": "アップデートはパッケージマネージャーから行われます",
+        "newVersionAvailable": "新しいバージョンが利用可能",
+        "restarting": "再起動中...",
+        "title": "アップデート",
+        "versionPlaceholder": "—",
+        "whatsNew": "v{{version}} の新機能",
+        "easterEgg": "Meethuがあいさつしています 🦜"
+      },
+      "translationHotkey": {
+        "title": "翻訳ホットキー"
+      },
+      "copilotWindow": {
+        "title": "Copilot ウィンドウ",
+        "description": "会議中に Copilot ウィンドウを表示または非表示にします。",
+        "hotkeyLabel": "ヘルプのホットキー",
+        "hotkeyHelp": "会議中：押すとヘルプが出て、しばらく会話を追い続けます。会議外ではウィンドウの表示と非表示を切り替えます。クリックしてキーを押してください。Backspace で消去します。"
+      }
+    },
+    "permissions": {
+      "description": "Meethu の正常動作に必要なシステム権限をテスト・管理",
+      "microphoneDescription": "会議と音声入力であなたの声を取り込みます",
+      "microphoneTitle": "マイク",
+      "optional": "任意",
+      "systemAudioTitle": "システムオーディオ",
+      "systemAudioDescription": "会議、通話、講義、ポッドキャストなど、システム音声を文字起こしします。",
+      "grantAccess": "アクセスを許可",
+      "title": "権限"
+    },
+    "privacy": {
+      "audioStorageUsage": "ストレージ使用量",
+      "audioStorageFiles": "{{count}}ファイル、{{size}}",
+      "audioStorageEmpty": "保存された音声ファイルはありません",
+      "clearAllAudio": "すべての音声を削除",
+      "leavesDescription": "会議、ノート、プロジェクトファイルはこのコンピューターにのみ保存されます。機能を実行するために、次の内容が送信されます。"
+    },
+    "transcription": {
+      "modes": {
+        "providers": "クラウドプロバイダー",
+        "local": "ローカル",
+        "selfHosted": "セルフホスト",
+        "providersDesc": "自分のAPIキーを使用。",
+        "localDesc": "端末上のモデル。完全プライベート。",
+        "selfHostedDesc": "自前サーバーをネットワーク上に。"
+      },
+      "aec": {
+        "toggle": {
+          "title": "会議のエコーキャンセル",
+          "description": "マイクに漏れ込む会議の音声をキャンセルします。ヘッドフォンやイヤフォンを使用しているときはオフのままにしてください。キャンセルすべきエコーがなく、あなたの声を完全に抑制してしまう可能性があります。"
+        }
+      }
+    },
+    "about": {
+      "title": "このアプリについて",
+      "description": "会議中に使える Copilot です。通話を文字起こしし、話している間にヘルプカードを表示します。"
+    }
+  },
+  "models": {
+    "learnMore": "詳細を見る",
+    "noneAvailable": "利用可能なモデルがありません",
+    "descriptions": {
+      "cohere": {
+        "cohere_transcribe_03_2026": "最高精度のローカルASR(平均WER 5.42%、14言語)。言語の自動検出はありません"
+      },
+      "parakeet": {
+        "parakeet_tdt_0_6b_v3": "高速多言語 ASR、自動言語検出対応（25 言語）",
+        "parakeet_unified_en_0_6b": "英語専用の最先端精度ASR（平均WER 5.91%）",
+        "nemotron_speech_streaming_en_0_6b": "NVIDIA Nemotron の英語ストリーミング ASR",
+        "nemotron_3_5_asr_streaming_0_6b": "NVIDIA Nemotron の多言語ストリーミング ASR、自動言語検出対応（15 言語）",
+        "orukeet": "多言語音声認識向けに調整したParakeet"
+      },
+      "whisper": {
+        "tiny": "最速、品質は低め",
+        "base": "速度と品質のバランス",
+        "small": "より高品質、やや低速",
+        "medium": "高品質",
+        "large": "最高品質、最も低速",
+        "turbo": "高速で高品質"
+      },
+      "transcription": {
+        "openai_gpt_transcribe": "最新かつ最も正確な文字起こし",
+        "openai_gpt_4o_mini_transcribe": "高速で正確な文字起こし",
+        "openai_gpt_4o_transcribe": "最も正確な文字起こし",
+        "openai_whisper_1": "オリジナル Whisper モデル",
+        "groq_whisper_large_v3_turbo": "リアルタイムの 216 倍速",
+        "groq_whisper_large_v3": "Large v3 モデル、高速かつ高精度",
+        "mistral_voxtral_mini_latest": "高速多言語文字起こし",
+        "gemini_3_5_transcribe": "GoogleのGemini音声文字起こし",
+        "gemini_3_5_transcribe_live": "リアルタイムストリーミング文字起こし",
+        "corti_transcribe": "臨床グレードの医療文字起こし",
+        "xai_grok_stt": "xAIによる高精度音声認識",
+        "deepgram_nova_3": "Deepgram で最も高精度なリアルタイムモデル",
+        "assemblyai_universal_streaming_english": "変化しないリアルタイム文字起こし（英語）",
+        "assemblyai_universal_streaming_multilingual": "変化しないリアルタイム文字起こし（多言語）",
+        "assemblyai_universal_3_5_pro": "最高精度のリアルタイム、18言語"
+      },
+      "cloud": {
+        "openai_gpt_5_2": "強力な推論モデル",
+        "openai_gpt_5_mini": "高速で費用対効果が高い",
+        "openai_gpt_5_nano": "超高速、低レイテンシー",
+        "openai_gpt_4_1": "強力なベースライン、100 万トークンコンテキスト",
+        "openai_gpt_4_1_mini": "小型 GPT-4.1 モデル",
+        "openai_gpt_4_1_nano": "最低レイテンシーの GPT-4.1",
+        "anthropic_claude_fable_5_1": "Anthropic の最も高性能なモデル、Mythos クラス",
+        "anthropic_claude_fable_5": "前世代の Mythos クラスのフラッグシップ",
+        "anthropic_claude_opus_5_5": "複雑な推論向けの最新 Opus モデル、100 万トークンコンテキスト",
+        "anthropic_claude_sonnet_5_5": "最新の Sonnet：日常業務向けの高速かつ高性能なモデル、100 万トークンコンテキスト",
+        "anthropic_claude_haiku_5_5": "最速かつ最も低コストな Claude モデル、100 万トークンコンテキスト",
+        "anthropic_claude_sonnet_5": "低コストで高速かつ高性能なアシスタントモデル",
+        "anthropic_claude_sonnet_4_6": "バランスの取れた性能",
+        "anthropic_claude_sonnet_4_5": "前世代の Sonnet モデル",
+        "anthropic_claude_haiku_4_5": "高速でフロンティアに近い知能",
+        "gemini_gemini_3_5_flash": "最新の高速で高性能な Gemini モデル",
+        "gemini_gemini_3_5_flash_lite": "最速かつ最も低コストの 3.5 モデル",
+        "gemini_gemini_3_1_pro_preview": "複雑な推論向けの次世代フラッグシップモデル",
+        "gemini_gemini_3_1_flash_lite": "フロンティア級の性能を低コストで",
+        "gemini_gemini_3_flash_preview": "超高速・高性能の次世代モデル",
+        "gemini_gemini_2_5_flash_lite": "最低レイテンシーとコスト",
+        "gemini_gemma_4_31b_it": "Google 最大の Gemma 4、31B デンス、256K コンテキスト",
+        "gemini_gemma_4_26b_a4b_it": "Google の Gemma 4 MoE、4B アクティブパラメータ、256K コンテキスト",
+        "groq_openai_gpt_oss_120b": "OpenAI のオープンソースフラッグシップ、500 T/秒",
+        "groq_qwen_qwen3_8_27b": "高速 Qwen モデル、450 T/秒、131K コンテキスト",
+        "groq_openai_gpt_oss_20b": "高速オープンソースモデル、1000 T/秒",
+        "openai_gpt_6_astra": "コーディングと研究のための OpenAI の最も高性能なモデル",
+        "openai_gpt_5_6_sol": "複雑なコーディングと研究のためのフラッグシップ GPT-5.6",
+        "openai_gpt_5_6_terra": "日常業務向けのバランス型 GPT-5.6",
+        "openai_gpt_5_6_luna": "最速かつ最も低コストの GPT-5.6",
+        "openai_gpt_5_5": "複雑な推論のためのフロンティアモデル",
+        "anthropic_claude_opus_5": "前世代の Opus フラッグシップ、100 万トークンコンテキスト",
+        "anthropic_claude_opus_4_8": "誠実さと信頼性を重視した強力な Opus モデル",
+        "anthropic_claude_opus_4_7": "高性能な Opus モデル",
+        "anthropic_claude_opus_4_6": "前世代の Opus、100 万トークンコンテキスト",
+        "anthropic_claude_opus_4_5": "旧世代の Opus モデル",
+        "corti_corti_s1_instant": "高速なヘルスケアモデル、推論トレースなし",
+        "corti_corti_s1": "推論対応の最も高性能な臨床モデル",
+        "corti_corti_s1_mini_instant": "コンパクトなヘルスケアモデル、最速かつ最も低コスト",
+        "corti_corti_s1_mini": "推論対応のコンパクトな臨床モデルを半額で"
+      },
+      "enterprise": {
+        "bedrock_claude_fable_5": "最も高性能な Claude モデル。最も難しいアシスタントタスクに最適です。",
+        "bedrock_claude_haiku_4_5": "高速で低コスト。テキスト整形に最適です。",
+        "bedrock_claude_sonnet_5": "バランス型。アシスタントタスクの既定モデルに最適です。",
+        "bedrock_claude_opus_4_8": "最高性能。複雑なアシスタントタスクに最適です。",
+        "bedrock_gpt_oss_120b": "OpenAI のオープンウェイトモデル。低コストで高い推論力。",
+        "bedrock_deepseek_v3_2": "オープンウェイトのフロンティアモデル。アシスタントタスクに最適。",
+        "bedrock_qwen3_next_80b": "スパースなオープンウェイトモデル。高速で多言語対応。",
+        "vertex_gemini_2_5_flash": "Fast multimodal model via Vertex",
+        "vertex_gemini_2_5_pro": "Advanced reasoning via Vertex"
+      },
+      "local": {
+        "qwen_qwen3_5_9b_q4_k_m": "強力なハイブリッドモデル",
+        "qwen_qwen3_5_4b_q4_k_m": "汎用向けバランス型 Qwen3.5",
+        "qwen_qwen3_5_2b_q4_k_m": "軽量タスク向けコンパクト Qwen3.5",
+        "qwen_qwen3_8b_q4_k_m": "思考モード対応の最新 Qwen3",
+        "qwen_qwen3_8b_q5_k_m": "思考モード対応の高品質 Qwen3",
+        "qwen_qwen3_4b_q4_k_m": "推論機能を持つコンパクトな Qwen3",
+        "qwen_qwen3_1_7b_q8_0": "小型ながら高性能な Qwen3 モデル",
+        "qwen_qwen3_32b_q4_k_m": "深い推論を備えた最も強力なローカル Qwen3",
+        "qwen_qwen2_5_1_5b_instruct_q5_k_m": "小型モデル、基本的なタスクに最適",
+        "qwen_qwen2_5_3b_instruct_q5_k_m": "汎用のバランスモデル",
+        "qwen_qwen2_5_7b_instruct_q4_k_m": "高品質な大型モデル（Q4_K_M）",
+        "qwen_qwen2_5_7b_instruct_q5_k_m": "高品質推論の大型モデル（Q5_K_M）",
+        "mistral_mistral_7b_instruct_v0_3_q4_k_m": "高速で効率的な指示モデル",
+        "mistral_mistral_7b_instruct_v0_3_q5_k_m": "より高品質な指示モデル",
+        "mistral_nemo_12b_instruct_q4_k_m": "Mistral の 12B モデル、優れた多言語性能",
+        "llama_llama_3_2_1b_instruct_q4_k_m": "エッジデバイス向け超小型モデル",
+        "llama_llama_3_2_3b_instruct_q4_k_m": "小型ながら高性能な多言語モデル",
+        "llama_llama_3_1_8b_instruct_q4_k_m": "優れた性能を持つ強力なモデル",
+        "openai_oss_gpt_oss_20b_mxfp4": "一般消費者向けハードウェア用 OpenAI オープンウェイトモデル",
+        "gemma_gemma_3_4b_it_q4_k_m": "Google のオープンウェイトモデル、速度と品質の優れたバランス",
+        "gemma_gemma_4_31b_it_q4_k_m": "Google 最大の Gemma 4、最高品質",
+        "gemma_gemma_4_31b_it_qat_q4_0": "Google 公式の QAT ビルド、品質を保ちながら軽量",
+        "gemma_gemma_4_26b_a4b_it_q4_k_m": "Google の MoE Gemma 4、4B アクティブパラメータで高速",
+        "gemma_gemma_4_26b_a4b_it_qat_q4_0": "Google 公式の QAT MoE ビルド、品質を保ちながら軽量",
+        "gemma_gemma_4_e4b_it_q4_k_m": "Google の最新マルチモーダルモデル、高度な推論",
+        "gemma_gemma_4_e4b_it_qat_q4_0": "Google 公式の QAT ビルド、高度な推論をより小さく",
+        "gemma_gemma_4_e2b_it_q4_k_m": "Google のコンパクトな Gemma 4、高速で効率的",
+        "gemma_gemma_4_e2b_it_qat_q4_0": "Google 公式のコンパクトな QAT ビルド、品質を維持",
+        "gemma_gemma_3_12b_it_q4_k_m": "Google の中型モデル、強力な推論",
+        "gemma_gemma_3_1b_it_q4_k_m": "超高速 Google モデル、短い口述のクリーンアップに最適",
+        "liquidai_lfm2_5_1_2b_instruct_q4_k_m": "Liquid AIの高効率オンデバイスモデル、優れた指示追従性",
+        "liquidai_lfm2_5_8b_a1b_q4_k_m": "Liquid AIのMoE、わずか1.5Bのアクティブパラメータで高品質",
+        "liquidai_lfm2_2_6b_q4_k_m": "より高品質なクリーンアップ向けのバランス型LFM2",
+        "liquidai_lfm2_5_350m_q8_0": "高速な口述クリーンアップ向けの超軽量モデル",
+        "liquidai_lfm2_5_230m_q8_0": "小型モデル、控えめなハードウェアでも即座にクリーンアップ"
+      },
+      "diarization": {
+        "segmentation": "話者分離のための発話区間検出",
+        "embedding_en": "話者識別のための声紋認識"
+      }
+    }
+  },
+  "notes": {
+    "sidebar": {
+      "newNote": "新しいノート"
+    },
+    "editor": {
+      "transcribe": "文字起こし",
+      "staleIndicator": "強化後にコンテンツが変更されました",
+      "transcript": "文字起こし",
+      "notes": "あなたのノート",
+      "conversationWillAppear": "会話がここに表示されます...",
+      "noFolder": "フォルダなし",
+      "participants": "参加者",
+      "untitled": "無題",
+      "noteTitle": "ノートのタイトル",
+      "stop": "停止",
+      "asMarkdown": "Markdown 形式",
+      "asPlainText": "プレーンテキスト形式",
+      "asTranscriptText": "プレーンテキスト (.txt)",
+      "asSubtitles": "字幕ファイル (.srt)",
+      "asJson": "JSON (.json)",
+      "asTranscriptMarkdown": "Markdown (.md)",
+      "aiSummary": "AI要約",
+      "saving": "保存中",
+      "transcriptEmptyTitle": "文字起こしはまだありません",
+      "transcriptEmptyDescription": "録音を始めると、Meethuがすべての言葉を聞き取ります。",
+      "startRecording": "録音を開始",
+      "startWriting": "書き始める...",
+      "table": {
+        "actions": "表の操作",
+        "insertRowAbove": "上に行を挿入",
+        "insertRowBelow": "下に行を挿入",
+        "insertColumnLeft": "左に列を挿入",
+        "insertColumnRight": "右に列を挿入",
+        "deleteRow": "行を削除",
+        "deleteColumn": "列を削除",
+        "deleteTable": "表を削除"
+      },
+      "format": {
+        "toolbar": "書式",
+        "withShortcut": "{{action}}（{{shortcut}}）",
+        "bold": "太字",
+        "italic": "斜体",
+        "strike": "取り消し線",
+        "code": "コード",
+        "textStyle": "テキストスタイル",
+        "paragraph": "標準テキスト",
+        "heading1": "見出し 1",
+        "heading2": "見出し 2",
+        "heading3": "見出し 3",
+        "bulletList": "箇条書き",
+        "orderedList": "番号付きリスト",
+        "taskList": "チェックリスト",
+        "blockquote": "引用",
+        "table": "表を挿入"
+      },
+      "cards": "カード"
+    },
+    "context": {
+      "searchFolders": "フォルダを検索...",
+      "noResults": "フォルダが見つかりません",
+      "newFolder": "新しいフォルダ"
+    },
+    "actions": {
+      "done": "完了",
+      "emptyReply": "モデルから空の応答が返されました。もう一度お試しいただくか、別のモデルを選択してください。",
+      "builtin": {
+        "generateNotes": {
+          "name": "AI要約",
+          "description": "ノートを整理、構成、強化する"
+        },
+        "followUpEmail": {
+          "name": "フォローアップメール",
+          "description": "メモと文字起こしからフォローアップメールを作成",
+          "cta": "フォローアップメールを作成"
+        },
+        "detailedNotes": {
+          "name": "詳細ノート",
+          "description": "決定事項とアクションを含む正確で網羅的な会議ノート"
+        },
+        "makeTodos": {
+          "name": "ToDoを作成",
+          "description": "すべてのToDoと担当者をチャットに一覧表示"
+        },
+        "createOutline": {
+          "name": "アウトラインを作成",
+          "description": "ノートのトピックをチャットでアウトライン化"
+        },
+        "oneOnOne": {
+          "name": "1on1",
+          "description": "1on1での近況、フィードバック、成長、次のステップ"
+        },
+        "standUp": {
+          "name": "スタンドアップ",
+          "description": "各メンバーの進捗、予定、ブロッカー"
+        },
+        "salesCall": {
+          "name": "商談",
+          "description": "ニーズ、懸念点、予算、意思決定プロセス"
+        },
+        "userInterview": {
+          "name": "ユーザーインタビュー",
+          "description": "参加者のワークフロー、課題、反応、発言の引用"
+        },
+        "shorten": {
+          "name": "ノートを短くする",
+          "description": "重要な事実を残して保存済みのAI要約を短くします",
+          "cta": "ノートを短くする"
+        },
+        "addTldr": {
+          "name": "短い要約を書く",
+          "description": "2〜3文の短い要約をチャットに書きます",
+          "cta": "短い要約を書く"
+        },
+        "slackUpdate": {
+          "name": "Slack用の共有",
+          "description": "Slackに投稿するチーム向けの短い共有文を作成します",
+          "cta": "Slack用の共有を書く"
+        },
+        "lengthen": {
+          "name": "ノートを詳しくする",
+          "description": "内容に裏付けられた詳細を保存済みのAI要約に追加します",
+          "cta": "ノートを詳しくする"
+        }
+      },
+      "errors": {
+        "actionFailed": "アクションに失敗しました",
+        "outputTruncated": "AIモデルが出力の上限に達して最後まで書けなかったため、ノートは変更されていません。",
+        "nothingToSummarize": "このノートにはまだ要約できる内容がないため、AI要約はそのままです。"
+      },
+      "applied": "{{name}}でAI要約を更新しました"
+    },
+    "empty": {
+      "title": "まだノートがありません",
+      "emptyFolder": "このフォルダにノートはありません"
+    },
+    "folders": {
+      "defaults": {
+        "personal": "個人",
+        "meetings": "ミーティング",
+        "videos": "ビデオ"
+      },
+      "folderName": "フォルダ名",
+      "couldNotCreate": "フォルダを作成できませんでした"
+    },
+    "list": {
+      "newNote": "新規ノート",
+      "untitled": "無題",
+      "untitledNote": "無題のノート",
+      "timeNow": "たった今",
+      "minutesAgo": "{{count}}分前",
+      "hoursAgo": "{{count}}時間前",
+      "daysAgo": "{{count}}日前"
+    },
+    "upload": {
+      "transcriptionFailed": "文字起こしに失敗しました"
+    },
+    "meeting": {
+      "title": "議事録",
+      "unsupportedSelfHosted": "ノート録音はまだセルフホストのエンドポイントを利用できません。設定を開き、ローカルまたはストリーミング対応プロバイダーを選択してください。",
+      "unsupportedProvider": "ノート録音ではライブ文字起こしに {{provider}} を利用できません。設定を開き、ローカルまたはストリーミング対応プロバイダーを選択してください。",
+      "noProviderSelected": "ノート録音のプロバイダーが選択されていません。設定を開き、ローカルまたはストリーミング対応プロバイダーを選択してください。",
+      "signInRequired": "ノート録音にはサインインが必要です。サインインしてください。",
+      "signInExpired": "サインインの有効期限が切れたため、ノート録音の接続を更新できず、録音が停止する可能性があります。この録音が終わったら、もう一度サインインしてください。",
+      "localTranscriptionBehind": "このコンピューターはローカル文字起こしの処理が追いついていません。表示が遅れます。設定で小さいモデルを選ぶと追いつきます。",
+      "systemAudioSilent": {
+        "title": "会議の音声がまだ検出されていません",
+        "description": "これまでのところ、音声を拾っているのはマイクのみです。ビデオ会議中の場合は、会議の音声がこのコンピューターで再生されており、ミュートになっていないことを確認してください。対面で録音している場合は、この通知は無視してかまいません。マイクが室内の音を拾います。"
+      },
+      "systemAudioInterrupted": {
+        "title": "会議の音声が中断されました",
+        "description": "システム音声の取り込みが停止し、再起動しています。通話の数秒間が文字起こしから欠落する可能性があります。"
+      },
+      "systemAudioStopped": {
+        "title": "会議の音声が停止しました",
+        "description": "Meethu は他の参加者の音声を取り込めなくなりました。録音を停止してもう一度開始するか、音声出力デバイスを確認してください。"
+      },
+      "systemAudioQuiet": {
+        "title": "会議の音声が無音になりました",
+        "description": "数分間、誰の声も検出されていません。通話が続いている場合は、音声出力デバイスを確認してください。"
+      },
+      "reconnecting": {
+        "title": "文字起こしに再接続中",
+        "description": "接続が切れました。音声は保持され、復旧後に文字起こしされます。"
+      }
+    },
+    "meetingPill": {
+      "returnToNote": "録音に戻る",
+      "waitingForMicrophone": "マイクを待っています"
+    },
+    "enhance": {
+      "title": "強化エラー"
+    },
+    "speaker": {
+      "you": "あなた",
+      "them": "相手",
+      "unknown": "不明な話者",
+      "label": "話者 {{n}}",
+      "knownSpeakers": "登録済みの話者",
+      "thisIsMe": "これは自分です",
+      "meetingAttendees": "会議の参加者",
+      "selected": "{{n}}件選択中",
+      "assignTo": "割り当て…",
+      "deselectAll": "すべて選択解除",
+      "state": {
+        "provisional": "仮",
+        "confirmed": "確認済み",
+        "suggested": "候補",
+        "locked": "固定"
+      },
+      "pill": {
+        "identifying": "話者を識別中",
+        "notLabeled": "話者ラベルなし",
+        "finalizing": "話者を確定中…",
+        "justYou": "あなたのみ",
+        "assumedHint": "2人と想定 — 違う場合は変更してください",
+        "speakersLabel": "話者数",
+        "labelToggle": "話者をラベル付け",
+        "toggleAria": "この録音の話者識別を切り替える",
+        "incAria": "想定する話者数を増やす",
+        "decAria": "想定する話者数を減らす"
+      },
+      "consentNotice": "他の人を録音するときは必ず同意を得てください",
+      "createNewPrefix": "作成",
+      "emailPlaceholder": "name@example.com",
+      "nameOrEmailPlaceholder": "名前またはメールを入力",
+      "addContact": "連絡先を追加",
+      "save": "保存",
+      "cancel": "キャンセル"
+    },
+    "assistantUndo": {
+      "applied": "アシスタントが「{{title}}」を更新しました",
+      "changed": "アシスタントの編集後にノートが変更されたため、元に戻せません。",
+      "failed": "編集を元に戻せませんでした。もう一度お試しください。"
+    }
+  },
+  "sidebar": {
+    "integrations": "連携",
+    "defaultUser": "ユーザー",
+    "accountMenu": "アカウント：{{name}}"
+  },
+  "chat": {
+    "today": "今日",
+    "yesterday": "昨日",
+    "previousWeek": "過去7日間",
+    "older": "それ以前"
+  },
+  "apiKeyInput": {
+    "placeholder": "API キーを入力"
+  },
+  "gpu": {
+    "transcriptionBanner": "GPU で文字起こしを高速化",
+    "activeBackend": "{{backend}} アクセラレーション有効",
+    "readyBackend": "{{backend}} アクセラレーション準備完了",
+    "activatingBackend": "{{backend}} を有効化中...",
+    "enableBackend": "{{backend}} を有効化",
+    "cudaDescription": "対応する NVIDIA GPU 向けの CUDA アクセラレーションです。現在の互換性のある NVIDIA ドライバーが必要です。",
+    "vulkanDescription": "対応する AMD、Intel、NVIDIA GPU 向けの Vulkan アクセラレーションです。",
+    "activationFailed": "GPU アクセラレーションを利用できません",
+    "activationFailedDescription": "Meethu は CPU 文字起こしに切り替えました。",
+    "retryActivation": "GPU アクセラレーションを再試行",
+    "redownloadNeeded": "GPU パックの再ダウンロードが必要です",
+    "redownloadNeededDescription": "このバージョンの Meethu はインストール済みの GPU パックを使用できません。再ダウンロードすると GPU アクセラレーションが再び有効になります。",
+    "redownloadButton": "GPU パックを再ダウンロード",
+    "downloadFailed": "GPU パックをダウンロードできませんでした。",
+    "remove": "削除",
+    "dismiss": "後で",
+    "cancel": "キャンセル",
+    "removeConfirmTitle": "GPUアクセラレーションを削除しますか？",
+    "removeConfirmDescription": "ダウンロードしたGPUランタイムファイルをデバイスから削除します。"
+  },
+  "app": {
+    "toasts": {
+      "hotkeyChanged": {
+        "title": "ホットキーが変更されました",
+        "description": "\"{{original}}\" が使用できませんでした。代わりに \"{{fallback}}\" を使用します。設定で変更できます。"
+      },
+      "hotkeyUnavailable": {
+        "title": "ホットキーが使用できません",
+        "description": "選択したホットキーを登録できませんでした。設定から別のホットキーを選択してください。"
+      },
+      "addedToDict": "{{words}} を辞書に追加しました",
+      "undo": "元に戻す",
+      "accessibilityMissing": {
+        "title": "アクセシビリティの許可が必要です",
+        "description": "Meethu がホットキーの検出とテキストの貼り付けを行うには、アクセシビリティの許可が必要です。コントロールパネルで有効にしてください。"
+      },
+      "gpuFallback": {
+        "title": "GPU アクセラレーションを利用できません",
+        "description": "Meethu は CPU 文字起こしに切り替えました。",
+        "retry": "GPU を再試行"
+      },
+      "gpuPackMigration": {
+        "title": "GPU パックの再ダウンロードが必要です",
+        "description": "このバージョンでは以前の GPU パック（{{packs}}）を使用できません。設定から再ダウンロードすると GPU アクセラレーションが再び有効になります。"
+      },
+      "cleanupFailed": {
+        "title": "クリーンアップに失敗しました",
+        "description": "ディクテーションは AI クリーンアップなしで貼り付けられました。"
+      }
+    },
+    "mic": {
+      "hotkeyToSpeak": "{{hotkey}} で話す",
+      "recording": "録音中...",
+      "processing": "処理中...",
+      "clickToSpeak": "クリックして話す",
+      "waitingForMicrophone": "マイクを待っています…"
+    },
+    "buttons": {
+      "cancelRecording": "録音をキャンセル",
+      "cancelProcessing": "処理をキャンセル"
+    },
+    "commandMenu": {
+      "stopListening": "録音を停止",
+      "startListening": "録音を開始",
+      "hideForNow": "一時的に非表示",
+      "askAssistant": "アシスタントに質問",
+      "busyRecording": "先に録音を終了してください",
+      "startMeetingRecording": "ミーティングの録音を開始"
+    }
+  },
+  "agentMode": {
+    "chat": {
+      "errorPrefix": "エラー",
+      "emptyResponse": "モデルから応答がありませんでした。"
+    },
+    "input": {
+      "listening": "聞いています...",
+      "transcribing": "文字起こし中...",
+      "thinking": "考え中...",
+      "typeMessage": "メッセージを入力...",
+      "send": "送信",
+      "voiceDraftStreamingOnly": "現在の文字起こしプロバイダーはライブ音声入力のみに対応しているため、音声入力は利用できません。設定 → 音声テキスト変換 で別のプロバイダーを選択してください。",
+      "commands": "コマンド",
+      "slashNavigate": "で移動",
+      "slashSelect": "で選択",
+      "slashClose": "で閉じる"
+    },
+    "tools": {
+      "search_notesStatus": "ノートを検索中...",
+      "email_draftStatus": "メールを準備しています...",
+      "find_contactStatus": "連絡先を検索中...",
+      "github_search_issuesStatus": "GitHubを検索中...",
+      "github_create_issueStatus": "GitHubのIssueを準備しています...",
+      "github_commentStatus": "GitHubのコメントを準備しています...",
+      "slack_send_messageStatus": "Slackメッセージを準備しています...",
+      "linear_search_issuesStatus": "Linearを検索中...",
+      "linear_create_issueStatus": "LinearのIssueを準備しています...",
+      "linear_commentStatus": "Linearのコメントを準備しています...",
+      "web_searchStatus": "ウェブを検索中...",
+      "copy_to_clipboardStatus": "クリップボードにコピー中...",
+      "get_calendar_eventsStatus": "カレンダーを確認中...",
+      "get_calendar_availabilityStatus": "空き時間を確認中...",
+      "get_snippetStatus": "スニペットを取得中...",
+      "update_dictionaryStatus": "辞書を更新中...",
+      "update_snippetsStatus": "スニペットを更新中...",
+      "get_noteStatus": "ノートを読み込み中...",
+      "create_noteStatus": "ノートを作成中...",
+      "update_noteStatus": "ノートを更新中...",
+      "copiedToClipboard": "クリップボードにコピーしました",
+      "openNote": "ノートを開く",
+      "search_meethu_helpStatus": "Meethuのヘルプを検索中...",
+      "read_meethu_helpStatus": "Meethuのヘルプを読み込み中...",
+      "get_meethu_contextStatus": "Meethuの設定を読み込み中..."
+    }
+  },
+  "assistant": {
+    "toolActivity": {
+      "verbs": {
+        "invoking": "呼び出し中",
+        "calling": "実行中",
+        "using": "使用中"
+      },
+      "toolFallback": "ツール"
+    }
+  },
+  "integrations": {
+    "googleCalendar": {
+      "title": "Google カレンダー",
+      "description": "カレンダーから会議名と参加者を自動で入力します。",
+      "connect": "Google カレンダーを接続",
+      "connecting": "接続中...",
+      "connected": "接続済み",
+      "addAnother": "別のカレンダーを追加",
+      "primaryOnly": "メインカレンダーのみ同期",
+      "primaryOnlyDescription": "共有されたカレンダーの予定は無視します。",
+      "disconnect": "切断",
+      "disconnectConfirm": "{{email}} を切断しますか？",
+      "disconnectDescription": "このカレンダーからの会議メモは記録されなくなります。",
+      "systemAudioRequired": "システムオーディオの権限が必要です",
+      "systemAudioDescription": "会議を文字起こしするには、Meethu に他の参加者の音声を録音するためのシステムオーディオの権限が必要です。画面を録画することはありません。システム設定に移動して有効にします。",
+      "openSettings": "システム設定を開く",
+      "connectFailed": "接続に失敗しました",
+      "connectFailedDescription": "Google Calendar への接続中にエラーが発生しました。もう一度お試しください。"
+    },
+    "microsoftCalendar": {
+      "title": "Microsoft カレンダー",
+      "description": "Outlook または Microsoft 365 のカレンダーから会議を読み取ります。",
+      "connect": "Microsoft カレンダーを接続",
+      "connected": "接続済み",
+      "addAnother": "別のカレンダーを追加",
+      "primaryOnly": "メインカレンダーのみ同期",
+      "primaryOnlyDescription": "共有されたカレンダーの予定は無視します。",
+      "disconnect": "切断",
+      "disconnectConfirm": "{{email}} を切断しますか？",
+      "disconnectDescription": "このカレンダーからの会議メモは記録されなくなります。",
+      "connectFailed": "接続に失敗しました",
+      "connectFailedDescription": "Microsoft Calendar への接続中にエラーが発生しました。もう一度お試しください。"
+    },
+    "appleCalendar": {
+      "title": "Apple カレンダー",
+      "description": "Calendar.app から会議を読み取ります — iCloud、Google、Exchange、Outlook をまとめて。",
+      "connect": "Apple カレンダーを接続",
+      "connected": "接続済み",
+      "disconnect": "切断",
+      "disconnectConfirm": "Apple カレンダーを切断しますか？",
+      "disconnectDescription": "Apple カレンダーからの会議メモは記録されなくなります。",
+      "permissionDenied": "カレンダーへのアクセスが必要です",
+      "permissionDeniedDescription": "会議を検出するには、Meethu にカレンダーへのアクセスが必要です。システム設定の「プライバシーとセキュリティ」→「カレンダー」で Meethu を有効にしてください。",
+      "openSettings": "システム設定を開く",
+      "connectFailed": "接続に失敗しました",
+      "connectFailedDescription": "Calendar.app への接続中にエラーが発生しました。Meethu を再起動してもう一度お試しください。"
+    },
+    "api": {
+      "viewPlans": "プランを表示"
+    },
+    "notABot": {
+      "description": "Meethu はシステムから直接オーディオをキャプチャします — 参加者としてミーティングに参加することはありません。カレンダーを接続して、通常通りノートを取るだけです。"
+    },
+    "nav": {
+      "sections": {
+        "calendars": "カレンダー"
+      }
+    },
+    "readDocs": "ドキュメントを読む"
+  },
+  "noteEditor": {
+    "deleteConfirmTitle": "ノートを削除しますか？",
+    "deleteConfirmDescription": "このノートは完全に削除され、復元できません。",
+    "deleteConfirm": "削除",
+    "deleteConfirmDescriptionWithTitle": "「{{title}}」は完全に削除され、復元できません。",
+    "export": "エクスポート"
+  },
+  "embeddedChat": {
+    "askPlaceholder": "ノートについて何でも質問",
+    "close": "チャットを閉じる",
+    "newChat": "新しいチャット",
+    "conversationSelector": "会話を切り替え",
+    "history": "履歴"
+  },
+  "transcript": {
+    "speaker": {
+      "you": "あなた",
+      "others": "他の人"
+    },
+    "missingAudio": "[音声欠落 {{from}}-{{to}}]"
+  },
+  "meetingNotification": {
+    "title": "会議を検出しました",
+    "body": {
+      "detected": "会議中のようです。メモを取りますか？",
+      "starting": "まもなく会議が始まります。メモを取りますか？",
+      "underway": "会議はすでに進行中のようです。メモを取りますか？"
+    },
+    "start": "メモを取る",
+    "join": "参加して文字起こし",
+    "folders": {
+      "choose": "会議フォルダーを選択",
+      "search": "フォルダーを検索",
+      "clear": "検索をクリア",
+      "private": "プライベート",
+      "shared": "共有",
+      "current": "現在の保存先",
+      "recent": "最近使用したフォルダー",
+      "folders": "フォルダー",
+      "new": "新しいフォルダー",
+      "name": "名前",
+      "location": "保存先",
+      "cancel": "キャンセル",
+      "create": "作成して選択",
+      "empty": "フォルダーが見つかりません。別の名前を検索するか、作成してください。",
+      "loading": "フォルダーを読み込み中…",
+      "unavailable": "フォルダーを読み込めませんでした。",
+      "retry": "再試行",
+      "dismiss": "会議通知を閉じる",
+      "selected": "{{destination}}を選択しました",
+      "linked": "この会議にはすでにノートがあります。参加しても{{destination}}に保存されます。",
+      "errors": {
+        "STALE_NOTIFICATION": "この通知は無効になりました。",
+        "INVALID_REQUEST": "完了できませんでした。再試行してください。",
+        "FOLDERS_UNAVAILABLE": "フォルダーを読み込めませんでした。",
+        "FOLDER_UNAVAILABLE": "この保存先は利用できません。別のフォルダーを選択してください。",
+        "SPACE_UNAVAILABLE": "この保存先は利用できません。別のフォルダーを選択してください。",
+        "FOLDER_NAME_REQUIRED": "フォルダー名を入力してください。",
+        "FOLDER_NAME_TAKEN": "この保存先には同名のフォルダーがあります。",
+        "CREATE_FAILED": "完了できませんでした。再試行してください。",
+        "LINKED_NOTE_CHANGED": "保存先を確認し、もう一度参加してください。",
+        "NOTE_UNAVAILABLE": "このノートは利用できません。新規作成せずに再試行してください。",
+        "START_FAILED": "完了できませんでした。再試行してください。"
+      }
+    }
+  },
+  "providerErrors": {
+    "authFailed": "{{provider}} がAPIキーを拒否しました。",
+    "accessDenied": "{{provider}} がアクセスを拒否しました。お使いのキーがこのモデルに対応していない可能性があります。",
+    "quotaExhausted": "{{provider}} アカウントのクレジットが不足しています。",
+    "rateLimited": "{{provider}} がリクエストを制限しました。しばらく待ってからもう一度お試しください。",
+    "modelNotFound": "{{provider}} はモデル「{{model}}」を認識できません。",
+    "modelNotFoundNoModel": "{{provider}} は選択されたモデルを認識できません。",
+    "payloadTooLarge": "この録音は {{provider}} には大きすぎます。",
+    "requestTooLarge": "このリクエストは {{provider}} には大きすぎます。",
+    "badRequest": "{{provider}} はこのリクエストを処理できませんでした。",
+    "unavailable": "{{provider}} で現在問題が発生しています。しばらくしてから再度お試しください。",
+    "timeout": "{{provider}} からの応答に時間がかかりすぎました。",
+    "unreachable": "{{provider}} に接続できませんでした。接続を確認してください。",
+    "noResponse": "{{provider}} から応答がありませんでした。APIキーと接続を確認してください。",
+    "unknown": "{{provider}} から予期しないエラーが返されました。",
+    "keyMissing": "{{provider}} のAPIキーが設定されていません。設定 → Copilot から追加してください。",
+    "selfHosted": {
+      "authFailed": "サーバーがAPIキーを拒否しました。",
+      "accessDenied": "サーバーがアクセスを拒否しました。キーがこのモデルに対応していない可能性があります。",
+      "quotaExhausted": "サーバーがアカウントのクレジット不足を報告しています。",
+      "rateLimited": "サーバーがリクエストを制限しました。しばらく待ってからもう一度お試しください。",
+      "modelNotFound": "サーバーはモデル「{{model}}」を認識できません。",
+      "modelNotFoundNoModel": "サーバーは選択されたモデルを認識できません。",
+      "payloadTooLarge": "この録音はサーバーには大きすぎます。",
+      "requestTooLarge": "このリクエストはサーバーには大きすぎます。",
+      "badRequest": "サーバーはこのリクエストを処理できませんでした。",
+      "unavailable": "サーバーで現在問題が発生しています。しばらくしてから再度お試しください。",
+      "timeout": "サーバーからの応答に時間がかかりすぎました。",
+      "unreachable": "サーバーに接続できませんでした。サーバーが起動しているか確認してください。",
+      "noResponse": "サーバーから応答がありませんでした。APIキーとサーバーが起動しているかを確認してください。",
+      "unknown": "サーバーから予期しないエラーが返されました。"
+    },
+    "openSettings": "設定を開く",
+    "copyDetails": "詳細をコピー",
+    "titles": {
+      "transcription": "文字起こしに失敗しました",
+      "llm": "AIリクエストに失敗しました"
+    },
+    "details": {
+      "provider": "プロバイダー",
+      "requestId": "リクエストID"
+    }
+  },
+  "oauthResult": {
+    "connected": "カレンダーを接続しました。このタブを閉じて Meethu に戻ってください。",
+    "failed": "カレンダーを接続できませんでした。このタブを閉じて Meethu でもう一度お試しください。"
+  },
+  "copilotHome": {
+    "project": {
+      "fromCalendar": "カレンダーからプロジェクトを選択",
+      "fromCalendarElse": "カレンダーで判定、該当なしは {{name}}",
+      "none": "プロジェクトなし"
+    }
+  },
+  "leavesThisComputer": {
+    "meetingSound": {
+      "label": "会議の音声",
+      "text": "選択した音声サービス（Soniox など）にリアルタイムで送られます。ローカル音声モデルを使う場合は外に出ません"
+    },
+    "answer": {
+      "label": "回答に使う発言とファイル",
+      "text": "直近の会話と、質問に合うプロジェクトファイル・ノート・コードの該当箇所が OpenRouter 経由で AI モデルに送られます。OpenRouter でデータを収集しないと記載されたプロバイダーのみを使います。ご自身の Anthropic キーがある場合、Claude モデルには直接問い合わせます"
+    },
+    "files": {
+      "label": "プロジェクトファイル（初回のみ）",
+      "text": "追加した各ファイルは、検索できるように AI モデルが一度読み取ります"
+    },
+    "web": {
+      "label": "ウェブ検索",
+      "text": "カードがウェブを必要とする場合、質問をもとに作った短い検索語が送られます。Copilot の設定でオフにできます"
+    },
+    "screen": {
+      "label": "画面の画像",
+      "text": "Copilot の設定で画面の参照をオンにした場合のみ、しかも会議で画面が話題になったときだけです"
+    },
+    "never": {
+      "label": "送信されないもの",
+      "text": "キーはそのキーのサービスにのみ送られます。Meethu は利用状況を追跡しません"
+    }
+  }
+}

@@ -1,0 +1,1640 @@
+{
+  "hooks": {
+    "audioRecording": {
+      "micDisconnected": {
+        "title": "تم فصل الميكروفون",
+        "meetingDescription": "لا يزال الاجتماع يسجل صوت النظام وسيستأنف التقاط الميكروفون تلقائيًا."
+      },
+      "micRestored": {
+        "title": "تمت استعادة الميكروفون",
+        "description": "تم استئناف التقاط الصوت."
+      },
+      "errorDescriptions": {
+        "sessionExpired": "جلسة Meethu Cloud الخاصة بك غير متاحة. يرجى تسجيل الدخول مرة أخرى من الإعدادات.",
+        "providerRateLimited": "قام مزود التفريغ بتقييد معدل الطلب. انتظر لحظة وحاول مرة أخرى.",
+        "customEndpointInvalid": "نقطة نهاية التفريغ المخصصة غير مهيأة أو عنوان URL الخاص بها غير صالح. حدّثها في الإعدادات ← تحويل الكلام إلى نص (Speech to Text).",
+        "streamingOnlyProvider": "هذا المزود يدعم التفريغ المباشر فقط. اختر مزودًا آخر لرفع الملفات وإعادة المحاولة.",
+        "providerKeyMissing": "لم يتم تعيين مفتاح API لمزود التفريغ الخاص بك. أضفه في الإعدادات ← تحويل الكلام إلى نص (Speech to Text).",
+        "cleanupTruncated": "نفدت مساحة الإخراج لدى نموذج الذكاء الاصطناعي قبل أن يُكمل تنقيح إملائك.",
+        "cleanupEmptyReply": "أرجع نموذج الذكاء الاصطناعي ردًا فارغًا بدلًا من الإملاء المنقَّح."
+      },
+      "pastePermission": {
+        "copyFailed": "تعذّر النسخ"
+      }
+    },
+    "hotkeyRegistration": {
+      "titles": {
+        "invalidHotkey": "اختصار غير صالح",
+        "notRegistered": "لم يتم تسجيل الاختصار",
+        "saved": "تم حفظ الاختصار",
+        "error": "خطأ في الاختصار"
+      },
+      "errors": {
+        "enterValidHotkey": "يرجى إدخال اختصار صالح",
+        "unsupportedShortcut": "هذا الاختصار غير مدعوم.",
+        "couldNotRegister": "تعذر تسجيل هذا المفتاح. يرجى اختيار مفتاح مختلف.",
+        "failedToRegister": "فشل تسجيل الاختصار. يرجى المحاولة مرة أخرى."
+      },
+      "messages": {
+        "nowUsing": "يتم الآن استخدام {{hotkey}} للإملاء"
+      }
+    },
+    "modelDownload": {
+      "errors": {
+        "timeout": "انتهت مهلة التنزيل. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+        "notFound": "تعذر الوصول إلى خادم التنزيل. تحقق من اتصالك بالإنترنت.",
+        "corrupted": "كان التنزيل غير مكتمل أو تالفًا. يرجى المحاولة مرة أخرى.",
+        "rateLimited": "يقوم خادم التنزيل بتقييد المعدل. يرجى الانتظار بضع دقائق والمحاولة مرة أخرى.",
+        "server": "خطأ في الخادم ({{error}}). يرجى المحاولة مرة أخرى لاحقًا.",
+        "generic": "فشل التنزيل: {{error}}",
+        "extractionFailed": "تم تنزيل النموذج ولكن فشل التثبيت. انقر فوق تنزيل لإعادة محاولة التثبيت دون إعادة التنزيل.",
+        "tlsError": "خطأ في الشهادة — قد تستخدم شبكتك فحص SSL الذي يحظر التنزيلات. حاول التنزيل من شبكة مختلفة.",
+        "unknown": "خطأ غير معروف"
+      },
+      "downloadFailed": {
+        "title": "فشل التنزيل"
+      },
+      "installationFailed": {
+        "title": "فشل التثبيت"
+      },
+      "downloadInProgress": {
+        "title": "التنزيل قيد التقدم",
+        "description": "يرجى الانتظار حتى يكتمل التنزيل الحالي أو قم بإلغائه أولًا."
+      },
+      "modelDeleted": {
+        "title": "تم حذف النموذج",
+        "descriptionWithSpace": "تم حذف النموذج بنجاح! تم تحرير {{sizeMb}} ميغابايت من مساحة القرص."
+      },
+      "deleteFailed": {
+        "title": "فشل الحذف",
+        "description": "فشل حذف النموذج: {{error}}"
+      },
+      "downloadCancelled": {
+        "title": "تم إلغاء التنزيل",
+        "description": "تم إلغاء التنزيل."
+      }
+    },
+    "permissions": {
+      "paths": {
+        "windowsMicrophone": "الإعدادات ← الخصوصية ← الميكروفون",
+        "linuxSound": "إعدادات صوت النظام الخاص بك",
+        "defaultSound": "إعدادات النظام ← الصوت ← الإدخال",
+        "linuxPrivacy": "إعدادات خصوصية النظام الخاص بك",
+        "defaultPrivacy": "إعدادات النظام ← الخصوصية والأمان ← الميكروفون"
+      },
+      "micErrors": {
+        "accessFailed": "فشل الوصول إلى الميكروفون. يرجى المحاولة مرة أخرى.",
+        "noMicrophones": "لم يتم اكتشاف أي ميكروفونات. قم بتوصيل أو تحديد ميكروفون في {{settingsPath}}.",
+        "permissionDenied": "تم رفض الإذن. افتح {{privacyPath}} واسمح لـ Meethu.",
+        "couldNotStart": "تعذر بدء تشغيل الميكروفون المحدد. اختر جهاز إدخال في {{settingsPath}}، ثم أعد تشغيل الاختبار.",
+        "noActiveInput": "لم يتم العثور على إدخال صوتي نشط. اختر ميكروفونًا في {{settingsPath}}.",
+        "unknown": "فشل الوصول إلى الميكروفون: {{error}}. حدد جهاز إدخال مختلفًا وحاول مرة أخرى.",
+        "unknownFallback": "خطأ غير معروف"
+      },
+      "settingsTitles": {
+        "microphone": "إعدادات الميكروفون",
+        "sound": "إعدادات الصوت",
+        "accessibility": "إعدادات تسهيلات الاستخدام"
+      },
+      "settingsErrors": {
+        "unableToOpenMicrophone": "تعذر فتح إعدادات الميكروفون. يرجى فتح إعدادات النظام يدويًا.",
+        "unableToOpenSound": "تعذر فتح إعدادات الصوت. يرجى فتح إعدادات النظام يدويًا.",
+        "unableToOpenAccessibility": "تعذر فتح إعدادات تسهيلات الاستخدام. يرجى فتح إعدادات النظام يدويًا."
+      },
+      "micUnavailable": "واجهات برمجة تطبيقات الميكروفون (APIs) غير متوفرة في هذه البيئة. يرجى إعادة تشغيل التطبيق.",
+      "titles": {
+        "microphoneUnavailable": "الميكروفون غير متوفر",
+        "microphonePermissionRequired": "إذن الميكروفون مطلوب"
+      },
+      "warning": {
+        "messages": {
+          "macos": "تحقق من إعدادات الصوت (Sound) لتحديد جهاز الإدخال الخاص بك",
+          "windows": "تحقق من إعدادات Windows لتحديد جهاز الإدخال الخاص بك",
+          "linux": "تحقق من إعدادات صوت النظام لتحديد جهاز الإدخال الخاص بك"
+        },
+        "soundLabel": "الصوت",
+        "privacyLabel": "الخصوصية"
+      }
+    }
+  },
+  "models": {
+    "learnMore": "اعرف المزيد",
+    "noneAvailable": "لا توجد نماذج متاحة",
+    "descriptions": {
+      "cohere": {
+        "cohere_transcribe_03_2026": "أدق نموذج محلي للتعرف على الكلام (متوسط معدل خطأ الكلمة 5.42%، 14 لغة). بدون اكتشاف تلقائي للغة"
+      },
+      "parakeet": {
+        "parakeet_tdt_0_6b_v3": "تعرف سريع على الكلام متعدد اللغات مع اكتشاف تلقائي للغة (25 لغة)",
+        "parakeet_unified_en_0_6b": "تعرف على الكلام باللغة الإنجليزية فقط بدقة رائدة (5.91% متوسط معدل خطأ الكلمة)",
+        "nemotron_speech_streaming_en_0_6b": "تعرف على الكلام المتدفق باللغة الإنجليزية من NVIDIA Nemotron",
+        "nemotron_3_5_asr_streaming_0_6b": "تعرف على الكلام المتدفق متعدد اللغات من NVIDIA Nemotron مع اكتشاف تلقائي للغة (15 لغة)",
+        "orukeet": "نسخة مضبوطة من Parakeet للتعرف على الكلام متعدد اللغات"
+      },
+      "diarization": {
+        "segmentation": "اكتشاف حدود الكلام للتعرف على المتحدثين",
+        "embedding_en": "بصمة صوت المتحدث للتعرف على الهوية"
+      },
+      "whisper": {
+        "tiny": "الأسرع، جودة أقل",
+        "base": "توازن جيد",
+        "small": "جودة أفضل، أبطأ",
+        "medium": "جودة عالية",
+        "large": "أفضل جودة، الأبطأ",
+        "turbo": "سريع بجودة جيدة"
+      },
+      "transcription": {
+        "openai_gpt_transcribe": "الأحدث والأكثر دقة في التفريغ",
+        "openai_gpt_4o_mini_transcribe": "تفريغ سريع ودقيق",
+        "openai_gpt_4o_transcribe": "التفريغ الأكثر دقة",
+        "openai_whisper_1": "نموذج Whisper الأصلي",
+        "groq_whisper_large_v3": "تعرف على الكلام بدقة عالية",
+        "groq_whisper_large_v3_turbo": "أسرع من الوقت الفعلي بـ216 ضعفًا",
+        "mistral_voxtral_mini_latest": "تفريغ سريع متعدد اللغات",
+        "gemini_3_5_transcribe": "تحويل الكلام إلى نص من Google Gemini",
+        "gemini_3_5_transcribe_live": "تحويل الكلام إلى نص بالبث في الوقت الفعلي",
+        "corti_transcribe": "تفريغ طبي بدرجة سريرية",
+        "xai_grok_stt": "تعرف على الكلام بدقة عالية من xAI",
+        "deepgram_nova_3": "نموذج Deepgram الأكثر دقة في الوقت الفعلي",
+        "assemblyai_universal_streaming_english": "نصوص مفرَّغة ثابتة في الوقت الفعلي، الإنجليزية",
+        "assemblyai_universal_streaming_multilingual": "نصوص مفرَّغة ثابتة في الوقت الفعلي، متعددة اللغات",
+        "assemblyai_universal_3_5_pro": "أعلى دقة في الوقت الفعلي، 18 لغة"
+      },
+      "cloud": {
+        "openai_gpt_5_2": "نموذج استنتاج قوي",
+        "openai_gpt_5_mini": "سريع وفعال من حيث التكلفة",
+        "openai_gpt_5_nano": "فائق السرعة، زمن انتقال منخفض",
+        "openai_gpt_4_1": "أساس قوي، سياق 1 مليون",
+        "openai_gpt_4_1_mini": "نموذج GPT-4.1 أصغر",
+        "openai_gpt_4_1_nano": "GPT-4.1 بأقل زمن انتقال",
+        "anthropic_claude_fable_5_1": "نموذج Anthropic الأكثر قدرة، فئة Mythos",
+        "anthropic_claude_fable_5": "الرائد السابق من فئة Mythos",
+        "anthropic_claude_opus_5_5": "أحدث نموذج Opus للاستنتاج المعقد، سياق 1 مليون",
+        "anthropic_claude_sonnet_5_5": "أحدث Sonnet: سريع وقادر للعمل اليومي، سياق 1 مليون",
+        "anthropic_claude_haiku_5_5": "أسرع نموذج Claude وأقلّه تكلفة، سياق 1 مليون",
+        "anthropic_claude_sonnet_5": "نموذج مساعد سريع وقادر بتكلفة أقل",
+        "anthropic_claude_sonnet_4_6": "أداء متوازن",
+        "anthropic_claude_sonnet_4_5": "جيل Sonnet السابق",
+        "anthropic_claude_haiku_4_5": "سريع بذكاء يقترب من مستوى النماذج الرائدة",
+        "gemini_gemini_3_5_flash": "أحدث نموذج Gemini سريع وعالي القدرة",
+        "gemini_gemini_3_5_flash_lite": "نموذج 3.5 الأسرع والأكثر فعالية من حيث التكلفة",
+        "gemini_gemini_3_1_pro_preview": "نموذج رائد من الجيل التالي للاستنتاج المعقد",
+        "gemini_gemini_3_1_flash_lite": "أداء من الدرجة الأولى بتكلفة منخفضة",
+        "gemini_gemini_3_flash_preview": "نموذج من الجيل التالي فائق السرعة وعالي القدرة",
+        "gemini_gemini_2_5_flash_lite": "أقل زمن انتقال وتكلفة",
+        "gemini_gemma_4_31b_it": "أكبر نموذج Gemma 4 من Google، نموذج كثيف بحجم 31B، سياق 256K",
+        "gemini_gemma_4_26b_a4b_it": "نموذج Gemma 4 MoE من Google، بمعلمات نشطة 4B، سياق 256K",
+        "groq_openai_gpt_oss_120b": "نموذج OpenAI مفتوح المصدر الرائد، 500 رمز/ثانية",
+        "groq_qwen_qwen3_8_27b": "نموذج Qwen سريع، 450 رمز/ثانية، سياق 131K",
+        "groq_openai_gpt_oss_20b": "نموذج سريع مفتوح المصدر، 1000 رمز/ثانية",
+        "openai_gpt_6_astra": "نموذج OpenAI الأكثر قدرة للبرمجة والبحث",
+        "openai_gpt_5_6_sol": "GPT-5.6 الرائد للبرمجة والبحوث المعقدة",
+        "openai_gpt_5_6_terra": "GPT-5.6 متوازن للعمل اليومي",
+        "openai_gpt_5_6_luna": "GPT-5.6 الأسرع والأقل تكلفة",
+        "openai_gpt_5_5": "نموذج رائد للاستنتاج المعقد",
+        "anthropic_claude_opus_5": "نموذج Opus الرائد السابق، سياق 1 مليون",
+        "anthropic_claude_opus_4_8": "نموذج Opus قوي مضبوط من أجل الصدق والموثوقية",
+        "anthropic_claude_opus_4_7": "نموذج Opus قوي",
+        "anthropic_claude_opus_4_6": "جيل Opus السابق، سياق 1 مليون",
+        "anthropic_claude_opus_4_5": "نموذج Opus أقدم",
+        "corti_corti_s1_instant": "نموذج رعاية صحية سريع، بدون تتبع الاستنتاج",
+        "corti_corti_s1": "النموذج السريري الأكثر قدرة مع الاستنتاج",
+        "corti_corti_s1_mini_instant": "نموذج رعاية صحية مدمج، الأسرع والأقل تكلفة",
+        "corti_corti_s1_mini": "نموذج سريري مدمج مع استنتاج بنصف السعر"
+      },
+      "enterprise": {
+        "bedrock_claude_fable_5": "نموذج Claude الأكثر قدرة. الأفضل لأصعب مهام المساعد.",
+        "bedrock_claude_haiku_4_5": "سريع ورخيص. خيار افتراضي رائع لتنظيف النص.",
+        "bedrock_claude_sonnet_5": "نموذج موثوق متوازن للاستخدام اليومي. أفضل خيار افتراضي لمهام المساعد.",
+        "bedrock_claude_opus_4_8": "أقصى درجات الذكاء. الأفضل لمهام المساعد المعقدة.",
+        "bedrock_gpt_oss_120b": "نموذج OpenAI مفتوح الوزن. استنتاج قوي بتكلفة منخفضة.",
+        "bedrock_deepseek_v3_2": "نموذج رائد مفتوح الوزن. قيمة رائعة لمهام المساعد.",
+        "bedrock_qwen3_next_80b": "نموذج متناثر مفتوح الوزن. سريع ومتعدد اللغات.",
+        "vertex_gemini_2_5_flash": "نموذج متعدد الوسائط سريع عبر Vertex",
+        "vertex_gemini_2_5_pro": "استنتاج متقدم عبر Vertex"
+      },
+      "local": {
+        "qwen_qwen3_5_9b_q4_k_m": "نموذج هجين قوي",
+        "qwen_qwen3_5_4b_q4_k_m": "نموذج Qwen3.5 متوازن للاستخدام العام",
+        "qwen_qwen3_5_2b_q4_k_m": "نموذج Qwen3.5 صغير للمهام السريعة",
+        "qwen_qwen3_8b_q4_k_m": "أحدث إصدار من Qwen3 مع دعم وضع التفكير",
+        "qwen_qwen3_8b_q5_k_m": "نموذج Qwen3 بجودة أعلى مع وضع التفكير",
+        "qwen_qwen3_4b_q4_k_m": "نموذج Qwen3 مدمج مع قدرات استنتاج",
+        "qwen_qwen3_1_7b_q8_0": "نموذج Qwen3 صغير ولكنه قادر",
+        "qwen_qwen3_32b_q4_k_m": "أقوى نموذج Qwen3 محلي باستنتاج عميق",
+        "qwen_qwen2_5_1_5b_instruct_q5_k_m": "نموذج صغير، جيد للمهام الأساسية",
+        "qwen_qwen2_5_3b_instruct_q5_k_m": "نموذج متوازن للاستخدام العام",
+        "qwen_qwen2_5_7b_instruct_q4_k_m": "نموذج كبير بجودة عالية (Q4_K_M)",
+        "qwen_qwen2_5_7b_instruct_q5_k_m": "نموذج كبير، استنتاج عالي الجودة (Q5_K_M)",
+        "mistral_mistral_7b_instruct_v0_3_q4_k_m": "نموذج تعليمات سريع وفعال",
+        "mistral_mistral_7b_instruct_v0_3_q5_k_m": "نموذج تعليمات بجودة أعلى",
+        "mistral_nemo_12b_instruct_q4_k_m": "نموذج Mistral بحجم 12B، أداء قوي متعدد اللغات",
+        "llama_llama_3_2_1b_instruct_q4_k_m": "نموذج صغير جدًا لأجهزة الحافة",
+        "llama_llama_3_2_3b_instruct_q4_k_m": "نموذج صغير ولكنه قادر ومتعدد اللغات",
+        "llama_llama_3_1_8b_instruct_q4_k_m": "نموذج قوي بأداء رائع",
+        "openai_oss_gpt_oss_20b_mxfp4": "نموذج مفتوح الوزن من OpenAI لأجهزة المستهلكين",
+        "gemma_gemma_3_4b_it_q4_k_m": "نموذج مفتوح الوزن من Google، توازن رائع بين السرعة والجودة",
+        "gemma_gemma_4_31b_it_q4_k_m": "أكبر نموذج Gemma 4 من Google، أفضل جودة",
+        "gemma_gemma_4_31b_it_qat_q4_0": "إصدار QAT الرسمي من Google، أصغر حجمًا مع الحفاظ على الجودة",
+        "gemma_gemma_4_26b_a4b_it_q4_k_m": "نموذج MoE Gemma 4 من Google، سريع مع معلمات نشطة 4B",
+        "gemma_gemma_4_26b_a4b_it_qat_q4_0": "إصدار QAT MoE الرسمي من Google، أصغر حجمًا مع الحفاظ على الجودة",
+        "gemma_gemma_4_e4b_it_q4_k_m": "أحدث نموذج متعدد الوسائط من Google، استنتاج قوي",
+        "gemma_gemma_4_e4b_it_qat_q4_0": "إصدار QAT الرسمي من Google، استنتاج قوي، حجم أصغر",
+        "gemma_gemma_4_e2b_it_q4_k_m": "نموذج Gemma 4 المدمج من Google، سريع وفعال",
+        "gemma_gemma_4_e2b_it_qat_q4_0": "إصدار QAT المدمج الرسمي من Google، مع الحفاظ على الجودة",
+        "gemma_gemma_3_12b_it_q4_k_m": "نموذج متوسط المدى من Google، استنتاج قوي",
+        "gemma_gemma_3_1b_it_q4_k_m": "نموذج Google فائق السرعة، الأفضل لتنظيف الإملاء القصير",
+        "liquidai_lfm2_5_1_2b_instruct_q4_k_m": "نموذج فعال على الجهاز من Liquid AI، اتباع ممتاز للتعليمات",
+        "liquidai_lfm2_5_8b_a1b_q4_k_m": "نموذج MoE من Liquid AI، جودة عالية مع معلمات نشطة 1.5B فقط",
+        "liquidai_lfm2_2_6b_q4_k_m": "نموذج LFM2 متوازن لتنظيف بجودة أعلى",
+        "liquidai_lfm2_5_350m_q8_0": "نموذج خفيف للغاية للتنظيف السريع للإملاء",
+        "liquidai_lfm2_5_230m_q8_0": "نموذج صغير جدًا، تنظيف فوري على الأجهزة المتواضعة"
+      }
+    }
+  },
+  "reasoning": {
+    "custom": {
+      "endpointUnauthorized": "رفضت نقطة النهاية الطلب (401/403). أضف مفتاح API أو اضبط إعدادات مصادقة الخادم."
+    },
+    "getApiKey": "احصل على مفتاح API الخاص بك ←",
+    "enterprise": {
+      "technicalDetails": {
+        "title": "التفاصيل التقنية",
+        "httpStatus": "حالة HTTP",
+        "awsException": "استثناء AWS",
+        "awsRequestId": "معرّف طلب AWS",
+        "underlyingError": "الخطأ الأساسي",
+        "copy": "نسخ التفاصيل التقنية",
+        "copyCommand": "نسخ أمر الاسترداد"
+      }
+    },
+    "modelRetiredTitle": "النموذج لم يعد متاحًا",
+    "groq": {
+      "modelRetired": "قام Groq بإيقاف {{from}}. تم التبديل إلى {{to}}."
+    }
+  },
+  "controlPanel": {
+    "update": {
+      "readyTitle": "التحديث جاهز للتثبيت",
+      "readyDescription": "انقر فوق «تثبيت التحديث» لإعادة التشغيل باستخدام أحدث إصدار.",
+      "installTitle": "تثبيت التحديث",
+      "installDescription": "سيتم إعادة تشغيل Meethu لتطبيق التحديث. سيتم حفظ أي عمل قيد التقدم.",
+      "couldNotInstallTitle": "تعذر تثبيت التحديث",
+      "couldNotInstallDescription": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "couldNotDownloadTitle": "تعذر تنزيل التحديث",
+      "couldNotDownloadDescription": "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+      "installing": "جاري التثبيت...",
+      "installButton": "تثبيت التحديث",
+      "availableButton": "التحديث متاح"
+    },
+    "history": {
+      "dateGroups": {
+        "today": "اليوم",
+        "yesterday": "أمس"
+      }
+    }
+  },
+  "integrations": {
+    "googleCalendar": {
+      "title": "تقويم Google",
+      "description": "الملء التلقائي لعناوين الاجتماعات والحاضرين من التقويم الخاص بك.",
+      "connect": "ربط تقويم Google",
+      "connecting": "جاري الربط...",
+      "connected": "متصل",
+      "addAnother": "إضافة تقويم آخر",
+      "primaryOnly": "مزامنة التقويم الأساسي فقط",
+      "primaryOnlyDescription": "تجاهل الأحداث من التقاويم المشتركة معك.",
+      "disconnect": "قطع الاتصال",
+      "disconnectConfirm": "هل تريد قطع اتصال {{email}}؟",
+      "disconnectDescription": "لن يتم تسجيل ملاحظات الاجتماع من هذا التقويم بعد الآن.",
+      "systemAudioRequired": "إذن صوت النظام مطلوب",
+      "systemAudioDescription": "لتفريغ الاجتماعات، يحتاج Meethu إلى إذن صوت النظام لالتقاط صوت المشاركين الآخرين. نحن لا نسجل شاشتك أبدًا. سيتم توجيهك إلى إعدادات النظام لتمكين ذلك.",
+      "openSettings": "فتح إعدادات النظام",
+      "connectFailed": "فشل الاتصال",
+      "connectFailedDescription": "حدث خطأ ما أثناء الاتصال بتقويم Google. يرجى المحاولة مرة أخرى."
+    },
+    "microsoftCalendar": {
+      "title": "تقويم Microsoft",
+      "description": "قراءة الاجتماعات من تقويم Outlook أو Microsoft 365 الخاص بك.",
+      "connect": "ربط تقويم Microsoft",
+      "connected": "متصل",
+      "addAnother": "إضافة تقويم آخر",
+      "primaryOnly": "مزامنة التقويم الأساسي فقط",
+      "primaryOnlyDescription": "تجاهل الأحداث من التقاويم المشتركة معك.",
+      "disconnect": "قطع الاتصال",
+      "disconnectConfirm": "هل تريد قطع اتصال {{email}}؟",
+      "disconnectDescription": "لن يتم تسجيل ملاحظات الاجتماع من هذا التقويم بعد الآن.",
+      "connectFailed": "فشل الاتصال",
+      "connectFailedDescription": "حدث خطأ ما أثناء الاتصال بتقويم Microsoft. يرجى المحاولة مرة أخرى."
+    },
+    "appleCalendar": {
+      "title": "تقويم Apple",
+      "description": "قراءة الاجتماعات من تطبيق التقويم (Calendar.app) — iCloud وGoogle وExchange وOutlook في مكان واحد.",
+      "connect": "ربط تقويم Apple",
+      "connected": "متصل",
+      "disconnect": "قطع الاتصال",
+      "disconnectConfirm": "هل تريد قطع اتصال تقويم Apple؟",
+      "disconnectDescription": "لن يتم تسجيل ملاحظات الاجتماع من تقويم Apple الخاص بك بعد الآن.",
+      "permissionDenied": "الوصول إلى التقويم مطلوب",
+      "permissionDeniedDescription": "يحتاج Meethu إلى الوصول إلى التقويم لاكتشاف الاجتماعات. قم بتمكين Meethu في إعدادات النظام ضمن الخصوصية والأمان ← التقاويم.",
+      "openSettings": "فتح إعدادات النظام",
+      "connectFailed": "فشل الاتصال",
+      "connectFailedDescription": "حدث خطأ ما أثناء الاتصال بتطبيق Calendar.app. يرجى إعادة تشغيل Meethu والمحاولة مرة أخرى."
+    },
+    "api": {
+      "viewPlans": "عرض الخطط"
+    },
+    "notABot": {
+      "description": "يلتقط Meethu الصوت مباشرة من نظامك — فهو لا ينضم أبدًا إلى اجتماعاتك كمشارك. ما عليك سوى ربط التقويم الخاص بك وتدوين الملاحظات كالمعتاد."
+    },
+    "nav": {
+      "sections": {
+        "calendars": "التقويمات"
+      }
+    },
+    "readDocs": "اقرأ الوثائق"
+  },
+  "auth": {
+    "cloudNotConfigured": "السحابة غير مهيأة",
+    "common": {
+      "back": "رجوع",
+      "continue": "متابعة",
+      "or": "أو"
+    },
+    "emailStep": {
+      "checkingEmail": "جاري التحقق من بريدك الإلكتروني...",
+      "continueWithEmail": "المتابعة باستخدام البريد الإلكتروني",
+      "continueWithoutAccount": "المتابعة بدون حساب",
+      "emailLabel": "البريد الإلكتروني",
+      "emailPlaceholder": "الاسم@example.com"
+    },
+    "errors": {
+      "accountExistsSignIn": "يوجد حساب بهذا البريد الإلكتروني. يرجى تسجيل الدخول.",
+      "accountNotFoundCreate": "لم يتم العثور على حساب بهذا البريد الإلكتروني. يرجى إنشاء حساب.",
+      "authNotConfigured": "المصادقة غير مهيأة",
+      "createAccountFailed": "فشل إنشاء الحساب",
+      "failedProviderSignIn": "فشل تسجيل الدخول باستخدام {{provider}}",
+      "failedUserCheck": "فشل التحقق من حساب المستخدم",
+      "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صالحة",
+      "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا"
+    },
+    "getStarted": "البدء",
+    "legal": {
+      "and": "و",
+      "prefix": "بمتابعتك، فإنك توافق على",
+      "privacy": "سياسة الخصوصية",
+      "suffix": "الخاصة بنا",
+      "terms": "شروط الخدمة"
+    },
+    "passwordForm": {
+      "createAccountButton": "المتابعة باستخدام البريد الإلكتروني",
+      "createAccountLink": "إنشاء حساب",
+      "creatingAccount": "جاري إنشاء الحساب...",
+      "forgotPassword": "هل نسيت كلمة المرور؟",
+      "fullNamePlaceholder": "أضف اسمك",
+      "nameLabel": "الاسم",
+      "passwordLabel": "كلمة المرور",
+      "signIn": "المتابعة باستخدام البريد الإلكتروني",
+      "signInLink": "تسجيل الدخول",
+      "signingIn": "جاري تسجيل الدخول..."
+    },
+    "signedIn": {
+      "welcomeBack": "مرحبًا بك مرة أخرى",
+      "welcomeBackNamed": "مرحبًا بك مرة أخرى، {{name}}",
+      "notYou": "لست أنت؟ تسجيل الخروج"
+    },
+    "social": {
+      "protocolUnavailable": "تسجيل الدخول عبر المتصفح غير متوفر — أعد تسجيل بروتوكول meethu:// في إعدادات التطبيقات الافتراضية بنظامك."
+    },
+    "welcomeSubtitle": "قوة صوتك. بشروطك.",
+    "welcomeTitle": "مرحبًا بك في Meethu",
+    "sessionExpired": "انتهت الجلسة. يرجى إعادة بدء عملية التسجيل."
+  },
+  "developerSection": {
+    "currentLogFile": "ملف السجل الحالي",
+    "debugMode": {
+      "disabledDescription": "فعّل هذا الخيار لالتقاط معلومات تشخيصية مفصلة",
+      "enabledDescription": "تسجيل معالجة الصوت، وطلبات API، وعمليات النظام",
+      "label": "وضع تصحيح الأخطاء"
+    },
+    "description": "التقاط سجلات مفصلة للمساعدة في تشخيص المشكلات",
+    "openLogsFolder": "فتح مجلد السجلات",
+    "performanceNote": {
+      "description": "يكتب تسجيل تصحيح الأخطاء على القرص باستمرار وقد يؤثر قليلًا على الأداء. عطّله عندما لا تحتاج إليه.",
+      "label": "ملاحظة"
+    },
+    "sharing": {
+      "footer": "لا تحتوي السجلات على مفاتيح API أو بيانات حساسة",
+      "steps": {
+        "0": "كرّر حدوث المشكلة أثناء تفعيل وضع تصحيح الأخطاء",
+        "1": "انقر على \"فتح مجلد السجلات\" أعلاه",
+        "2": "أرفق أحدث ملف سجل بتقرير الأخطاء الخاص بك"
+      },
+      "title": "مشاركة السجلات للدعم"
+    },
+    "title": "تسجيل تصحيح الأخطاء",
+    "toasts": {
+      "copied": {
+        "description": "تم نسخ مسار ملف السجل إلى الحافظة",
+        "title": "تم النسخ"
+      },
+      "copyFailed": {
+        "description": "حدث خطأ ما أثناء النسخ إلى الحافظة.",
+        "title": "تعذر النسخ"
+      },
+      "debugDisabled": {
+        "description": "تم إيقاف تشغيل تسجيل تصحيح الأخطاء",
+        "title": "تم تعطيل تسجيل تصحيح الأخطاء"
+      },
+      "debugEnabled": {
+        "description": "تتم الآن كتابة السجلات المفصلة على القرص",
+        "title": "تم تمكين تسجيل تصحيح الأخطاء"
+      },
+      "loadFailed": {
+        "description": "حدث خطأ ما. حاول إعادة فتح الإعدادات.",
+        "title": "تعذر تحميل إعدادات تصحيح الأخطاء"
+      },
+      "openLogsFailed": {
+        "description": "حدث خطأ ما أثناء فتح دليل السجلات.",
+        "title": "تعذر فتح مجلد السجلات"
+      },
+      "updateFailed": {
+        "description": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+        "title": "تعذر تحديث تسجيل تصحيح الأخطاء"
+      }
+    },
+    "whatGetsLogged": {
+      "items": {
+        "apiRequests": "طلبات API",
+        "audioProcessing": "معالجة الصوت",
+        "errorDetails": "تفاصيل الخطأ",
+        "ffmpegOperations": "عمليات FFmpeg",
+        "systemDiagnostics": "تشخيصات النظام",
+        "transcriptionPipeline": "مسار التفريغ الصوتي"
+      },
+      "title": "ما يتم تسجيله"
+    }
+  },
+  "agentMode": {
+    "chat": {
+      "errorPrefix": "خطأ",
+      "emptyResponse": "لم يُرجِع النموذج أي رد."
+    },
+    "input": {
+      "listening": "جاري الاستماع...",
+      "transcribing": "جاري التفريغ الصوتي...",
+      "thinking": "جاري التفكير...",
+      "typeMessage": "اكتب رسالة...",
+      "send": "إرسال",
+      "voiceDraftStreamingOnly": "الإدخال الصوتي غير متاح مع مزود التفريغ الخاص بك: فهو يدعم الإملاء المباشر فقط. اختر مزودًا آخر في الإعدادات ← تحويل الكلام إلى نص (Speech to Text).",
+      "commands": "الأوامر",
+      "slashNavigate": "للتنقل",
+      "slashSelect": "للاختيار",
+      "slashClose": "للإغلاق"
+    },
+    "tools": {
+      "search_notesStatus": "جاري البحث في الملاحظات...",
+      "email_draftStatus": "جارٍ تحضير بريد إلكتروني...",
+      "find_contactStatus": "جارٍ البحث عن جهات الاتصال...",
+      "github_search_issuesStatus": "جارٍ البحث في GitHub...",
+      "github_create_issueStatus": "جارٍ تحضير مشكلة GitHub...",
+      "github_commentStatus": "جارٍ تحضير تعليق GitHub...",
+      "slack_send_messageStatus": "جارٍ تحضير رسالة Slack...",
+      "linear_search_issuesStatus": "جاري البحث في Linear...",
+      "linear_create_issueStatus": "جارٍ تحضير مشكلة Linear...",
+      "linear_commentStatus": "جارٍ تحضير تعليق Linear...",
+      "web_searchStatus": "جاري البحث في الويب...",
+      "copy_to_clipboardStatus": "جاري النسخ إلى الحافظة...",
+      "get_calendar_eventsStatus": "جاري التحقق من التقويم...",
+      "get_calendar_availabilityStatus": "جاري التحقق من الأوقات المتاحة...",
+      "get_snippetStatus": "جاري جلب المقتطف...",
+      "update_dictionaryStatus": "جاري تحديث القاموس...",
+      "update_snippetsStatus": "جاري تحديث المقتطفات...",
+      "get_noteStatus": "جاري قراءة الملاحظة...",
+      "create_noteStatus": "جاري إنشاء الملاحظة...",
+      "update_noteStatus": "جاري تحديث الملاحظة...",
+      "copiedToClipboard": "تم النسخ إلى حافظتك",
+      "openNote": "فتح الملاحظة",
+      "search_meethu_helpStatus": "جاري البحث في مساعدة Meethu...",
+      "read_meethu_helpStatus": "جاري قراءة مساعدة Meethu...",
+      "get_meethu_contextStatus": "جاري قراءة إعدادات Meethu..."
+    }
+  },
+  "noteEditor": {
+    "deleteConfirmTitle": "هل تريد حذف الملاحظة؟",
+    "deleteConfirmDescription": "سيتم حذف هذه الملاحظة نهائيًا ولا يمكن استعادتها.",
+    "deleteConfirm": "حذف",
+    "deleteConfirmDescriptionWithTitle": "سيتم حذف «{{title}}» نهائيًا ولا يمكن استعادتها.",
+    "export": "تصدير"
+  },
+  "app": {
+    "toasts": {
+      "hotkeyChanged": {
+        "title": "تم تغيير مفتاح الاختصار",
+        "description": "\"{{original}}\" غير متوفر. يتم استخدام \"{{fallback}}\" بدلًا منه. يمكنك تغيير هذا في الإعدادات."
+      },
+      "hotkeyUnavailable": {
+        "title": "مفتاح الاختصار غير متوفر",
+        "description": "تعذر تسجيل مفتاح الاختصار المحدد. يرجى اختيار مفتاح مختلف في الإعدادات."
+      },
+      "addedToDict": "تمت إضافة {{words}} إلى قاموسك",
+      "undo": "تراجع",
+      "accessibilityMissing": {
+        "title": "أذونات تسهيلات الاستخدام مطلوبة",
+        "description": "يحتاج Meethu إلى أذونات تسهيلات الاستخدام لاكتشاف مفتاح الاختصار الخاص بك ولصق النص. يرجى تمكينها في لوحة التحكم."
+      },
+      "gpuFallback": {
+        "title": "تسريع GPU غير متوفر",
+        "description": "انتقل Meethu إلى استخدام وحدة المعالجة المركزية (CPU) للتفريغ الصوتي.",
+        "retry": "إعادة تجربة GPU"
+      },
+      "gpuPackMigration": {
+        "title": "تحتاج حزمة GPU إلى إعادة التنزيل",
+        "description": "لا يمكن لهذا الإصدار استخدام حزمة GPU السابقة ({{packs}}). أعد تنزيلها من الإعدادات لإعادة تشغيل تسريع GPU."
+      },
+      "cleanupFailed": {
+        "title": "فشل التنقيح",
+        "description": "تم لصق الإملاء الأصلي دون تنقيح بالذكاء الاصطناعي."
+      }
+    },
+    "mic": {
+      "hotkeyToSpeak": "{{hotkey}} للتحدث",
+      "recording": "جاري التسجيل...",
+      "processing": "جاري المعالجة...",
+      "clickToSpeak": "انقر للتحدث",
+      "waitingForMicrophone": "في انتظار الميكروفون…"
+    },
+    "buttons": {
+      "cancelRecording": "إلغاء التسجيل",
+      "cancelProcessing": "إلغاء المعالجة"
+    },
+    "commandMenu": {
+      "stopListening": "إيقاف الاستماع",
+      "startListening": "بدء الاستماع",
+      "hideForNow": "إخفاء الآن",
+      "askAssistant": "اسأل المساعد",
+      "busyRecording": "أنهِ التسجيل الحالي أولاً",
+      "startMeetingRecording": "بدء تسجيل الاجتماع"
+    }
+  },
+  "notes": {
+    "sidebar": {
+      "newNote": "ملاحظة جديدة"
+    },
+    "folders": {
+      "defaults": {
+        "personal": "شخصي",
+        "meetings": "الاجتماعات",
+        "videos": "الفيديوهات"
+      },
+      "folderName": "اسم المجلد",
+      "couldNotCreate": "تعذر إنشاء المجلد"
+    },
+    "list": {
+      "newNote": "ملاحظة جديدة",
+      "untitled": "بدون عنوان",
+      "untitledNote": "ملاحظة بدون عنوان",
+      "timeNow": "الآن",
+      "minutesAgo": "منذ {{count}} د",
+      "hoursAgo": "منذ {{count}} س",
+      "daysAgo": "منذ {{count}} ي"
+    },
+    "editor": {
+      "untitled": "بدون عنوان",
+      "noteTitle": "عنوان الملاحظة",
+      "stop": "إيقاف",
+      "transcribe": "تفريغ",
+      "asMarkdown": "بصيغة Markdown",
+      "asPlainText": "كنص عادي",
+      "asTranscriptText": "كنص عادي (.txt)",
+      "asSubtitles": "كترجمة (.srt)",
+      "asJson": "بصيغة JSON (.json)",
+      "asTranscriptMarkdown": "بصيغة Markdown (.md)",
+      "aiSummary": "ملخص بالذكاء الاصطناعي",
+      "saving": "جاري الحفظ",
+      "transcriptEmptyTitle": "لا يوجد نص مفرَّغ بعد",
+      "transcriptEmptyDescription": "ابدأ التسجيل وسيلتقط Meethu كل كلمة.",
+      "startRecording": "بدء التسجيل",
+      "startWriting": "ابدأ الكتابة...",
+      "staleIndicator": "تم تغيير المحتوى منذ التحسين",
+      "transcript": "النص المفرَّغ",
+      "notes": "ملاحظاتك",
+      "conversationWillAppear": "ستظهر المحادثة هنا...",
+      "noFolder": "بدون مجلد",
+      "participants": "المشاركون",
+      "table": {
+        "actions": "إجراءات الجدول",
+        "insertRowAbove": "إدراج صف أعلى",
+        "insertRowBelow": "إدراج صف أسفل",
+        "insertColumnLeft": "إدراج عمود إلى اليسار",
+        "insertColumnRight": "إدراج عمود إلى اليمين",
+        "deleteRow": "حذف الصف",
+        "deleteColumn": "حذف العمود",
+        "deleteTable": "حذف الجدول"
+      },
+      "format": {
+        "toolbar": "التنسيق",
+        "withShortcut": "{{action}} ({{shortcut}})",
+        "bold": "غامق",
+        "italic": "مائل",
+        "strike": "يتوسطه خط",
+        "code": "تعليمات برمجية",
+        "textStyle": "نمط النص",
+        "paragraph": "نص عادي",
+        "heading1": "عنوان 1",
+        "heading2": "عنوان 2",
+        "heading3": "عنوان 3",
+        "bulletList": "قائمة نقطية",
+        "orderedList": "قائمة مرقمة",
+        "taskList": "قائمة مهام",
+        "blockquote": "اقتباس",
+        "table": "إدراج جدول"
+      },
+      "cards": "البطاقات"
+    },
+    "upload": {
+      "transcriptionFailed": "فشل التفريغ"
+    },
+    "meeting": {
+      "title": "ملاحظات الاجتماع",
+      "systemAudioSilent": {
+        "title": "لم يتم اكتشاف صوت الاجتماع بعد",
+        "description": "لم يلتقط الصوت حتى الآن سوى ميكروفونك. هل أنت في مكالمة فيديو؟ تحقق من أن صوت الاجتماع يُشغَّل على هذا الكمبيوتر وأنه غير مكتوم. هل تسجّل اجتماعًا حضوريًا؟ يمكنك تجاهل هذا — فالميكروفون يلتقط صوت الغرفة."
+      },
+      "unsupportedSelfHosted": "لا يمكن لتسجيل الملاحظات استخدام نقطة نهاية مستضافة ذاتيًا بعد. افتح الإعدادات واختر «محلي» أو مزودًا يدعم البث.",
+      "unsupportedProvider": "لا يمكن لتسجيل الملاحظات استخدام {{provider}} للتفريغ المباشر. افتح الإعدادات واختر «محلي» أو مزودًا يدعم البث.",
+      "noProviderSelected": "لم يتم اختيار أي مزود لتسجيل الملاحظات. افتح الإعدادات واختر «محلي» أو مزودًا يدعم البث.",
+      "signInRequired": "يتطلب تسجيل الملاحظات تسجيل الدخول. يرجى تسجيل الدخول.",
+      "signInExpired": "انتهت صلاحية تسجيل الدخول، لذا لا يمكن لتسجيل الملاحظات تجديد اتصاله وقد يتوقف. سجّل الدخول مجددًا بعد انتهاء هذا التسجيل.",
+      "localTranscriptionBehind": "هذا الكمبيوتر متأخر في النسخ المحلي. ستصل الأسطر متأخرة. يمكن لنموذج أصغر من الإعدادات أن يواكب الكلام.",
+      "systemAudioInterrupted": {
+        "title": "انقطع صوت الاجتماع",
+        "description": "توقف التقاط صوت النظام وتجري إعادة تشغيله. قد تفقد بضع ثوانٍ من المكالمة في النص المفرَّغ."
+      },
+      "systemAudioStopped": {
+        "title": "توقف صوت الاجتماع",
+        "description": "لم يعد Meethu يلتقط أصوات المشاركين الآخرين. أوقف التسجيل ثم ابدأه من جديد، أو تحقق من جهاز إخراج الصوت."
+      },
+      "systemAudioQuiet": {
+        "title": "خفت صوت الاجتماع",
+        "description": "لم يُسمع أي شخص منذ بضع دقائق. إذا كانت المكالمة لا تزال جارية، فتحقق من جهاز إخراج الصوت."
+      },
+      "reconnecting": {
+        "title": "جارٍ إعادة الاتصال بالتفريغ",
+        "description": "انقطع الاتصال. يتم الاحتفاظ بالصوت وسيتم تفريغه عند عودة الاتصال."
+      }
+    },
+    "meetingPill": {
+      "returnToNote": "العودة إلى التسجيل",
+      "waitingForMicrophone": "في انتظار الميكروفون"
+    },
+    "empty": {
+      "title": "لا توجد ملاحظات هنا بعد",
+      "emptyFolder": "لا توجد ملاحظات في هذا المجلد"
+    },
+    "context": {
+      "searchFolders": "البحث في المجلدات...",
+      "noResults": "لم يتم العثور على مجلدات",
+      "newFolder": "مجلد جديد"
+    },
+    "actions": {
+      "done": "تم",
+      "emptyReply": "أعاد النموذج ردًا فارغًا. حاول مرة أخرى، أو اختر نموذجًا آخر.",
+      "builtin": {
+        "generateNotes": {
+          "name": "ملخص بالذكاء الاصطناعي",
+          "description": "تنظيف وتنظيم وتحسين ملاحظاتك"
+        },
+        "followUpEmail": {
+          "name": "بريد متابعة",
+          "description": "صِغ بريد متابعة من ملاحظاتك والنص المكتوب",
+          "cta": "صياغة بريد متابعة"
+        },
+        "detailedNotes": {
+          "name": "ملاحظات مفصلة",
+          "description": "ملاحظات اجتماع دقيقة وشاملة تتضمن القرارات والمهام"
+        },
+        "makeTodos": {
+          "name": "إنشاء قائمة مهام",
+          "description": "سرد كل مهمة والمسؤول عنها في الدردشة"
+        },
+        "createOutline": {
+          "name": "إنشاء مخطط",
+          "description": "تنظيم موضوعات الملاحظة في مخطط داخل الدردشة"
+        },
+        "oneOnOne": {
+          "name": "اجتماع فردي",
+          "description": "المستجدات والملاحظات والتطور والخطوات التالية من اجتماع فردي"
+        },
+        "standUp": {
+          "name": "الاجتماع اليومي",
+          "description": "تقدّم كل شخص وخططه والعوائق التي تواجهه"
+        },
+        "salesCall": {
+          "name": "مكالمة مبيعات",
+          "description": "الاحتياجات والاعتراضات والميزانية وآلية اتخاذ القرار"
+        },
+        "userInterview": {
+          "name": "مقابلة مستخدم",
+          "description": "سير العمل والمشكلات وردود الفعل والاقتباسات من أحد المشاركين"
+        },
+        "shorten": {
+          "name": "اختصار الملاحظات",
+          "description": "اختصر ملخص الذكاء الاصطناعي المحفوظ مع الحفاظ على الحقائق الأساسية",
+          "cta": "اختصار الملاحظات"
+        },
+        "addTldr": {
+          "name": "كتابة خلاصة موجزة",
+          "description": "اكتب خلاصة من جملتين أو ثلاث في المحادثة",
+          "cta": "كتابة خلاصة موجزة"
+        },
+        "slackUpdate": {
+          "name": "تحديث لـ Slack",
+          "description": "اكتب تحديثًا قصيرًا للفريق لنشره على Slack",
+          "cta": "اكتب تحديثًا لـ Slack"
+        },
+        "lengthen": {
+          "name": "توسيع الملاحظات",
+          "description": "وسّع ملخص الذكاء الاصطناعي المحفوظ بتفاصيل يدعمها المحتوى",
+          "cta": "توسيع الملاحظات"
+        }
+      },
+      "errors": {
+        "actionFailed": "فشل الإجراء",
+        "outputTruncated": "نفدت المساحة لدى نموذج الذكاء الاصطناعي قبل أن ينتهي، لذا بقيت الملاحظة كما هي.",
+        "nothingToSummarize": "لا يوجد في هذه الملاحظة ما يمكن تلخيصه بعد، لذا بقي الملخص بالذكاء الاصطناعي كما هو."
+      },
+      "applied": "تم تحديث الملخص بالذكاء الاصطناعي باستخدام {{name}}"
+    },
+    "enhance": {
+      "title": "خطأ في التحسين"
+    },
+    "speaker": {
+      "you": "أنت",
+      "them": "الطرف الآخر",
+      "unknown": "متحدث غير معروف",
+      "label": "المتحدث {{n}}",
+      "nameOrEmailPlaceholder": "اكتب اسمًا أو بريدًا إلكترونيًا",
+      "knownSpeakers": "متحدثون معروفون",
+      "thisIsMe": "هذا أنا",
+      "meetingAttendees": "حاضرو الاجتماع",
+      "createNewPrefix": "إنشاء",
+      "addContact": "إضافة جهة اتصال",
+      "emailPlaceholder": "name@example.com",
+      "save": "حفظ",
+      "cancel": "إلغاء",
+      "selected": "تم تحديد {{n}}",
+      "assignTo": "تعيين إلى…",
+      "deselectAll": "إلغاء تحديد الكل",
+      "state": {
+        "provisional": "مؤقت",
+        "confirmed": "مؤكد",
+        "suggested": "مقترح",
+        "locked": "مقفول"
+      },
+      "pill": {
+        "identifying": "التعرف على المتحدثين",
+        "notLabeled": "متحدثون غير مُسمّين",
+        "finalizing": "جاري إنهاء تحديد المتحدثين…",
+        "justYou": "أنت فقط",
+        "assumedHint": "بافتراض 2 — قم بالتعديل إذا كان هناك المزيد",
+        "speakersLabel": "المتحدثون",
+        "labelToggle": "تسمية المتحدثين",
+        "toggleAria": "تبديل تحديد المتحدثين لهذا التسجيل",
+        "incAria": "زيادة عدد المتحدثين المتوقع",
+        "decAria": "تقليل عدد المتحدثين المتوقع"
+      },
+      "consentNotice": "احصل دائمًا على الموافقة عند تسجيل الآخرين"
+    },
+    "assistantUndo": {
+      "applied": "حدّث المساعد «{{title}}»",
+      "changed": "تغيّرت هذه الملاحظة بعد تعديل المساعد. لم يعد التراجع متاحًا.",
+      "failed": "تعذّر التراجع عن التعديل. حاول مرة أخرى."
+    }
+  },
+  "onboarding": {
+    "rehaul": {
+      "permissions": {
+        "title": "قم بإعداد Meethu في 3 دقائق",
+        "microphoneDescription": "يستمع أثناء التسجيل فقط.",
+        "systemAudioTitle": "صوت النظام",
+        "systemAudioDescription": "يسجّل الآخرين في مكالماتك.",
+        "enable": "تمكين",
+        "enabled": "مُمكّن"
+      },
+      "notes": {
+        "hero": {
+          "description": "سجل اجتماعك ودع Meethu يحول المحادثة إلى ملاحظات واضحة ومنظمة.",
+          "chat": "دردش مع ملاحظات اجتماعك",
+          "transcript": "راجع النص المفرَّغ الكامل",
+          "speakers": "اعرف من قال ماذا"
+        },
+        "connectors": {
+          "connect": "ربط",
+          "googleTitle": "Google Calendar",
+          "googleDescription": "مزامنة اجتماعاتك.",
+          "microsoftTitle": "Microsoft Outlook",
+          "microsoftDescription": "استيراد اجتماعات العمل والدعوات.",
+          "appleTitle": "Apple Calendar",
+          "appleDescription": "مزامنة الأحداث من جهازي Mac وiPhone الخاصين بك."
+        }
+      },
+      "provider": {
+        "testing": "جاري الاختبار...",
+        "connected": "متصل",
+        "connectionFailed": "تعذر التحقق من الاتصال.",
+        "unverified": "تعذر التحقق: {{reason}}",
+        "errors": {
+          "endpointRequired": "أدخل عنوان URL لنقطة النهاية قبل الاختبار.",
+          "invalidUrl": "يجب أن تكون نقطة النهاية عنوان URL صالحًا لـ HTTP أو HTTPS.",
+          "httpsRequired": "يجب أن تستخدم نقاط النهاية العامة HTTPS. يُسمح بـ HTTP فقط على العناوين الخاصة.",
+          "unsupportedProvider": "اختبار الاتصال غير متوفر لهذا المزود.",
+          "apiKeyRequired": "أضف مفتاح API قبل الاختبار.",
+          "credentialsRejected": "رفض المزود بيانات الاعتماد هذه.",
+          "endpointNotFound": "لا توفر نقطة النهاية قائمة نماذج متوافقة مع OpenAI.",
+          "transcriptionEndpointNotFound": "لا يستقبل هذا العنوان طلبات التفريغ الصوتي.",
+          "modelNotFound": "النموذج المحدد غير متوفر من هذا المزود.",
+          "providerStatus": "أعاد المزود رمز الحالة {{status}}.",
+          "timeout": "انتهت مهلة اختبار الاتصال.",
+          "network": "تعذر الوصول إلى المزود."
+        }
+      },
+      "local": {
+        "downloadInProgress": "التنزيل قيد التقدم",
+        "cancelDownload": "إلغاء تنزيل {{model}}",
+        "downloads": "تنزيلات النماذج",
+        "installing": "جاري التثبيت"
+      }
+    },
+    "permissions": {
+      "microphoneTitle": "الميكروفون",
+      "grantAccess": "منح الوصول",
+      "optional": "اختياري"
+    },
+    "activation": {
+      "holdDescription": "استمر في الضغط أثناء التحدث"
+    },
+    "permissionGuide": {
+      "label": "دليل الأذونات",
+      "return": "العودة إلى الإعداد",
+      "missingApp": "أو اختر التطبيق عبر +",
+      "failed": "تعذر التحقق من الوصول.",
+      "microphone": "فعّل Meethu ضمن الميكروفون.",
+      "accessibility": "اسحب Meethu إلى تسهيلات الاستخدام، ثم فعّله.",
+      "systemAudio": "فعّل Meethu ضمن تسجيل صوت النظام فقط.",
+      "screenContext": "اسحب Meethu إلى تسجيل الشاشة وصوت النظام، ثم فعّله.",
+      "settings": "فتح الإعدادات",
+      "check": "التحقق مجددًا",
+      "restart": "إعادة التشغيل",
+      "restartRequired": "أعد تشغيل Meethu لتطبيق الوصول إلى الشاشة."
+    },
+    "meethu": {
+      "skipForNow": "تخطَّ الآن",
+      "finish": "إنهاء",
+      "openrouter": {
+        "title": "اربط OpenRouter",
+        "description": "يعمل مساعد Meethu على نماذج OpenRouter. الصق مفتاح API للبدء."
+      },
+      "transcription": {
+        "title": "كيف يسمع Meethu اجتماعاتك؟",
+        "description": "استخدم مزوّد نسخ بمفتاح API الخاص بك، أو نموذجًا يعمل على هذا الكمبيوتر."
+      },
+      "calendar": {
+        "title": "اربط تقويمك",
+        "description": "اختياري. يذكّرك Meethu قبل الاجتماعات ويربط ملاحظاتك بها."
+      },
+      "permissions": {
+        "screenTitle": "تسجيل الشاشة",
+        "screenDescription": "يتيح للمساعد رؤية ما تتم مشاركته على الشاشة.",
+        "screenRelaunchHint": "تم منح إذن تسجيل الشاشة أثناء تشغيل Meethu. أغلق Meethu وأعد فتحه ليتمكن المساعد من رؤية الشاشة."
+      },
+      "leaves": {
+        "title": "ما الذي يغادر هذا الكمبيوتر",
+        "body": "تُحفظ اجتماعاتك وملفاتك على هذا الكمبيوتر. ولكي يعمل Meethu، يرسل أجزاءً منها، مثل الصوت والنص ولقطات الشاشة، إلى المزوّدين الذين تختارهم.",
+        "more": "اطّلع على ما يُرسل (متاح أيضًا في Settings → Privacy & data)"
+      },
+      "intro": {
+        "welcome": {
+          "title": "تعرّف على Meethu",
+          "description": "مساعدك في الاجتماعات المباشرة. يستمع معك ويساعدك على قول الشيء المناسب."
+        },
+        "listen": {
+          "title": "يتابع الحديث",
+          "description": "يدوّن Meethu كلامك وكلام الآخرين أثناء الاجتماع."
+        },
+        "help": {
+          "title": "يساعدك وقت الحاجة",
+          "description": "بطاقة قصيرة يمكنك قراءتها لحظة توجيه السؤال إليك."
+        },
+        "question": "هل يمكنكم تسليم التقرير يوم الجمعة؟",
+        "reply": "دعني أتحقق من وضعنا.",
+        "card": "نعم. المسودة جاهزة، والجمعة يترك يومين للمراجعة."
+      }
+    }
+  },
+  "settingsPage": {
+    "account": {
+      "billing": {
+        "couldNotOpenDescription": "واجهنا مشكلة في فتح صفحة الفوترة. يرجى المحاولة مرة أخرى.",
+        "couldNotOpenTitle": "تعذر فتح الفوترة",
+        "contactOwnerTitle": "اتصل بمالك مساحة العمل الخاصة بك",
+        "contactOwnerDescription": "يمكن لمالك مساحة العمل فقط تحديث الفوترة لمساحة العمل هذه."
+      },
+      "disabled": "معطل",
+      "featuresDisabled": "ميزات الحساب معطلة",
+      "featuresDisabledDescription": "قم بتعيين VITE_AUTH_URL في ملف .env الخاص بك لتمكين ميزات الحساب.",
+      "notConfigured": "لم يتم تكوين المصادقة",
+      "notSignedIn": "لم يتم تسجيل الدخول",
+      "notSignedInDescription": "أنشئ حسابًا للوصول إلى الميزات المميزة.",
+      "offline": "غير متصل بالإنترنت",
+      "signOut": {
+        "endMeetingDescription": "يؤدي تسجيل الخروج إلى إيقاف تسجيل الاجتماع الجاري. يبقى ما تم تسجيله حتى الآن في ملاحظته.",
+        "endMeetingTitle": "إنهاء تسجيل الاجتماع؟",
+        "failedDescription": "حدث خطأ أثناء تسجيل الخروج. يرجى المحاولة مرة أخرى.",
+        "failedTitle": "تعذر تسجيل الخروج",
+        "signOut": "تسجيل الخروج",
+        "signingOut": "جاري تسجيل الخروج..."
+      },
+      "title": "الحساب",
+      "user": "المستخدم",
+      "deleteAccount": {
+        "label": "حذف الحساب",
+        "labelDescription": "حذف حسابك وبياناتك السحابية الشخصية نهائيًا. ستبقى بيانات المستخدمين المحليين الآخرين والمحتوى المملوك لمساحة العمل محفوظة.",
+        "button": "حذف حسابي",
+        "deleting": "جاري الحذف...",
+        "title": "هل تريد حذف حسابك؟",
+        "description": "يؤدي هذا إلى حذف حساب Meethu وبياناتك الشخصية نهائيًا. سيبقى المحتوى المملوك لمساحة العمل وبيانات المستخدمين المحليين الآخرين على هذا الجهاز.",
+        "eraseDeviceLabel": "مسح جميع البيانات من هذا الجهاز أيضًا",
+        "eraseDeviceDescription": "يحذف ملاحظات جميع المستخدمين المحليين وبيانات مساحة العمل المخزنة مؤقتًا والنماذج التي تم تنزيلها والإعدادات واتصالات التقويم وبيانات الاعتماد والتسجيلات.",
+        "eraseDeviceWarning": "لا يمكن التراجع عن هذا المسح الشامل للجهاز، وهو يؤثر على جميع المستخدمين المحليين.",
+        "confirmText": "حذف الحساب",
+        "successTitle": "تم حذف الحساب",
+        "successDescription": "تم حذف حسابك وبياناتك الشخصية. بقيت بيانات المستخدمين المحليين الآخرين ومساحات العمل والنماذج وإعدادات الجهاز محفوظة.",
+        "failedTitle": "فشل الحذف",
+        "failedDescription": "تعذر إكمال حذف الحساب. لم تبدأ عملية مسح شاملة للجهاز. يُرجى المحاولة مرة أخرى.",
+        "partialCleanupDescription": "تم حذف حسابك، لكن تعذر إكمال بعض عمليات التنظيف المحلي. تم الاحتفاظ ببيانات المستخدمين الآخرين والمحتوى المملوك لمساحة العمل."
+      },
+      "profile": {
+        "name": {
+          "label": "اسم العرض",
+          "placeholder": "اسمك",
+          "save": "حفظ",
+          "saving": "جاري الحفظ...",
+          "saved": "تم تحديث اسم العرض",
+          "error": "تعذر تحديث اسمك"
+        },
+        "password": {
+          "label": "كلمة المرور",
+          "description": "غيّر كلمة المرور التي تستخدمها لتسجيل الدخول.",
+          "change": "تغيير كلمة المرور",
+          "dialogTitle": "تغيير كلمة المرور",
+          "dialogDescription": "أدخل كلمة المرور الحالية واختر كلمة مرور جديدة.",
+          "currentLabel": "كلمة المرور الحالية",
+          "newLabel": "كلمة المرور الجديدة",
+          "confirmLabel": "تأكيد كلمة المرور الجديدة",
+          "minLength": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل",
+          "mismatch": "كلمات المرور غير متطابقة",
+          "revokeOthers": "تسجيل الخروج من الأجهزة الأخرى",
+          "submit": "تحديث كلمة المرور",
+          "saving": "جاري التحديث...",
+          "cancel": "إلغاء",
+          "saved": "تم تحديث كلمة المرور"
+        },
+        "errors": {
+          "invalidPassword": "كلمة المرور الحالية غير صحيحة.",
+          "passwordTooShort": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+          "passwordTooLong": "كلمة المرور طويلة جدًا.",
+          "noPassword": "لم يتم تعيين كلمة مرور لهذا الحساب.",
+          "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+        }
+      },
+      "signInCard": {
+        "title": "تسجيل الدخول إلى Meethu",
+        "description": "سجّل الدخول للاحتفاظ بملفك الشخصي ومزامنة الملاحظات بين أجهزتك. يعمل المساعد من دون حساب.",
+        "button": "تسجيل الدخول"
+      }
+    },
+    "aiModels": {
+      "modes": {
+        "selfHosted": "مستضاف ذاتيًا"
+      }
+    },
+    "developer": {
+      "dataManagementDescription": "إدارة النماذج المخزنة مؤقتًا وبيانات التطبيق",
+      "dataManagementTitle": "إدارة البيانات",
+      "resetAll": {
+        "confirmText": "حذف كل شيء",
+        "description": "سيؤدي هذا إلى حذف جميع الإعدادات المحلية والنصوص المفرَّغة والتسجيلات الصوتية ونماذج الذكاء الاصطناعي التي تم تنزيلها واتصالات التقويم والبيانات المخزنة مؤقتًا بشكل دائم. لن تتأثر البيانات السحابية وحسابك. سيتم إعادة تشغيل التطبيق بعد إعادة التعيين.",
+        "failedDescription": "حدث خطأ ما. يرجى المحاولة مرة أخرى أو إعادة تثبيت التطبيق.",
+        "failedTitle": "تعذر إعادة التعيين",
+        "successDescription": "تمت إعادة تعيين كل شيء. سيتم إعادة تشغيل التطبيق الآن.",
+        "successTitle": "تم الانتهاء",
+        "title": "إعادة تعيين جميع بيانات التطبيق"
+      },
+      "resetAppData": "إعادة تعيين بيانات التطبيق",
+      "resetAppDataDescription": "حذف جميع الإعدادات المحلية والنصوص المفرَّغة والتسجيلات الصوتية والنماذج التي تم تنزيلها والبيانات المخزنة مؤقتًا بشكل دائم"
+    },
+    "general": {
+      "appearance": {
+        "auto": "تلقائي",
+        "dark": "داكن",
+        "description": "تحكم في مظهر Meethu",
+        "light": "فاتح",
+        "theme": "السمة",
+        "themeDescription": "اختر المظهر الفاتح أو الداكن أو مطابقة إعدادات النظام",
+        "title": "المظهر"
+      },
+      "hotkey": {
+        "title": "مفتاح اختصار الإملاء",
+        "linuxPttPermissionDescription": "قم بتشغيل هذا الأمر وتسجيل الخروج/الدخول: sudo usermod -aG input $USER",
+        "linuxPttSetupDescription": "يحتاج المستخدم الخاص بك إلى الوصول إلى أجهزة إدخال لوحة المفاتيح."
+      },
+      "meetingHotkey": {
+        "title": "مفتاح اختصار وضع الاجتماع",
+        "layoutLabel": "عند تشغيله بواسطة مفتاح الاختصار، افتح في:",
+        "layoutFullWidth": "عرض كامل",
+        "layoutSidePanel": "لوحة جانبية",
+        "startTitle": "بدء اجتماع",
+        "startDescription": "يبدأ تسجيل اجتماع من أي مكان ويفتح معه المساعد. أثناء الاجتماع، يفتح الملاحظة المباشرة."
+      },
+      "voiceAgentHotkey": {
+        "title": "مفتاح اختصار المساعد الصوتي"
+      },
+      "microphone": {
+        "description": "اختر جهاز الإدخال المستخدم في الاجتماعات",
+        "title": "الميكروفون"
+      },
+      "soundEffects": {
+        "dictationSounds": "أصوات الاجتماع",
+        "dictationSoundsDescription": "زقزقة هادئة قبل بدء الاجتماع وعند بدايته وعند نهايته. تُشغَّل قبل التسجيل وبعده مباشرة، فلا تظهر في النص",
+        "title": "المؤثرات الصوتية"
+      },
+      "notifications": {
+        "title": "الإشعارات",
+        "description": "تحكم في الإشعارات التي يمكن لـ Meethu إظهارها",
+        "disableAll": "تعطيل جميع الإشعارات",
+        "disableAllDescription": "كتم كل شيء باستثناء رسائل الخطأ",
+        "meetingDetection": "اكتشاف الاجتماع",
+        "meetingDetectionDescription": "إعلام عند اكتشاف اجتماع حتى تتمكن من بدء التسجيل",
+        "calendarReminders": "تذكيرات التقويم",
+        "calendarRemindersDescription": "إعلام عند اقتراب موعد بدء اجتماع مجدول",
+        "autoStartOnDetection": "بدء التسجيل تلقائيًا",
+        "autoStartOnDetectionDescription": "عند اكتشاف كلام اجتماع، ابدأ ملاحظة الاجتماع فورًا بدلًا من السؤال أولًا"
+      },
+      "startup": {
+        "launchAtLogin": "بدء التشغيل عند تسجيل الدخول",
+        "launchAtLoginDescription": "تشغيل Meethu في الخلفية عند تسجيل الدخول",
+        "title": "بدء التشغيل",
+        "description": "تحكم في كيفية تصرف Meethu عند تشغيله",
+        "startMinimized": "البدء مصغرًا",
+        "startMinimizedDescription": "التشغيل دون إظهار نافذة لوحة التحكم",
+        "needsApproval": {
+          "title": "الموافقة مطلوبة في إعدادات النظام",
+          "description": "سجل macOS Meethu كعنصر تسجيل دخول ولكنه ينتظر منك السماح له ضمن عناصر تسجيل الدخول.",
+          "action": "فتح عناصر تسجيل الدخول"
+        }
+      },
+      "updates": {
+        "automaticUpdates": "التحديثات التلقائية",
+        "automaticUpdatesDescription": "تنزيل التحديثات وتثبيتها في الخلفية",
+        "badges": {
+          "dev": "تطوير",
+          "latest": "الأحدث",
+          "update": "تحديث"
+        },
+        "checkForUpdates": "التحقق من وجود تحديثات",
+        "checking": "جاري التحقق...",
+        "currentVersion": "الإصدار الحالي",
+        "devMode": "قيد التشغيل في وضع التطوير",
+        "dialogs": {
+          "almostThere": {
+            "description": "التحديث جاهز تقريبًا. يرجى الانتظار لحظة.",
+            "title": "أوشكنا على الانتهاء"
+          },
+          "checkFailed": {
+            "description": "واجهنا مشكلة في التحقق من وجود تحديثات. يرجى المحاولة مرة أخرى لاحقًا.",
+            "title": "تعذر التحقق من التحديثات"
+          },
+          "downloadFailed": {
+            "description": "واجهنا مشكلة في تنزيل التحديث. يرجى المحاولة مرة أخرى.",
+            "title": "تعذر تنزيل التحديث"
+          },
+          "installFailed": {
+            "description": "واجهنا مشكلة في تثبيت التحديث. يرجى المحاولة مرة أخرى.",
+            "title": "تعذر تثبيت التحديث"
+          },
+          "installUpdate": {
+            "confirmText": "تثبيت وإعادة التشغيل",
+            "description": "سيتم إعادة تشغيل Meethu لتطبيق التحديث.",
+            "title": "تثبيت التحديث"
+          },
+          "noUpdates": {
+            "description": "أنت تستخدم أحدث إصدار.",
+            "title": "لا توجد تحديثات"
+          }
+        },
+        "downloadUpdate": "تنزيل التحديث {{version}}",
+        "downloading": "جاري التنزيل... {{progress}}%",
+        "installAndRestart": "تثبيت وإعادة التشغيل",
+        "latestVersion": "أنت تستخدم أحدث إصدار",
+        "managedByPackageManager": "يتم تثبيت التحديثات عبر مدير الحزم لديك",
+        "newVersionAvailable": "يتوفر إصدار جديد",
+        "restarting": "جاري إعادة التشغيل...",
+        "title": "التحديثات",
+        "versionPlaceholder": "—",
+        "whatsNew": "ما الجديد في v{{version}}",
+        "easterEgg": "ميثو يلقي التحية 🦜"
+      },
+      "translationHotkey": {
+        "title": "مفتاح اختصار الترجمة"
+      },
+      "copilotWindow": {
+        "title": "نافذة المساعد",
+        "description": "تُظهر نافذة المساعد أو تخفيها أثناء الاجتماع.",
+        "hotkeyLabel": "اختصار المساعدة",
+        "hotkeyHelp": "أثناء الاجتماع: اضغط للحصول على المساعدة، ويستمر في المتابعة لفترة. خارج الاجتماع يُظهر النافذة أو يخفيها. انقر ثم اضغط المفاتيح، ومفتاح Backspace للمسح."
+      }
+    },
+    "permissions": {
+      "description": "اختبار وإدارة أذونات النظام المطلوبة لعمل Meethu بشكل صحيح",
+      "microphoneDescription": "يلتقط صوتك في الاجتماعات وللإدخال الصوتي",
+      "microphoneTitle": "الميكروفون",
+      "optional": "اختياري",
+      "systemAudioTitle": "صوت النظام",
+      "systemAudioDescription": "تفريغ الاجتماعات والمكالمات والمحاضرات والبودكاست وصوت النظام الآخر.",
+      "grantAccess": "منح الوصول",
+      "title": "الأذونات"
+    },
+    "privacy": {
+      "audioStorageUsage": "استخدام التخزين",
+      "audioStorageFiles": "{{count}} ملفات، {{size}}",
+      "audioStorageFiles_zero": "{{count}} ملفات، {{size}}",
+      "audioStorageFiles_one": "{{count}} ملف، {{size}}",
+      "audioStorageFiles_two": "{{count}} ملفان، {{size}}",
+      "audioStorageFiles_few": "{{count}} ملفات، {{size}}",
+      "audioStorageFiles_many": "{{count}} ملفًا، {{size}}",
+      "audioStorageFiles_other": "{{count}} ملف، {{size}}",
+      "audioStorageEmpty": "لا توجد ملفات صوتية مخزنة",
+      "clearAllAudio": "مسح كل الصوت",
+      "leavesDescription": "تُحفظ الاجتماعات والملاحظات وملفات المشاريع هنا فقط. ولكي تعمل، تُرسل الأجزاء التالية:"
+    },
+    "transcription": {
+      "modes": {
+        "providers": "مزودو الخدمات السحابية",
+        "local": "محلي",
+        "selfHosted": "مستضاف ذاتيًا",
+        "providersDesc": "أحضر مفتاح API الخاص بك.",
+        "localDesc": "نماذج على الجهاز. خاصة بالكامل.",
+        "selfHostedDesc": "خادمك الخاص على شبكتك."
+      },
+      "aec": {
+        "toggle": {
+          "title": "إلغاء الصدى في الاجتماعات",
+          "description": "يلغي صوت الاجتماع الذي يتسرب إلى الميكروفون. اتركه متوقفًا عند استخدام سماعات الرأس أو سماعات الأذن، إذ لا يوجد صدى لإلغائه وقد يكتم صوتك تمامًا."
+        }
+      }
+    },
+    "about": {
+      "title": "حول",
+      "description": "مساعد مباشر للاجتماعات: يفرّغ مكالماتك نصيًا ويعرض بطاقات مساعدة أثناء حديثك."
+    }
+  },
+  "settings": {
+    "language": {
+      "sectionTitle": "اللغة",
+      "sectionDescription": "تعيين لغات الواجهة والتفريغ الصوتي بشكل مستقل",
+      "uiLabel": "لغة الواجهة",
+      "uiDescription": "اختر اللغة المستخدمة في واجهة Meethu",
+      "transcriptionLabel": "لغة التفريغ الصوتي",
+      "transcriptionDescription": "اختر اللغة التي تتحدث بها للحصول على تفريغ صوتي أكثر دقة",
+      "meetingLabel": "اللغات المستخدمة في الاجتماعات",
+      "meetingDescription": "اختر كل لغة يتحدث بها الناس في اجتماعاتك. كلما قلّت اللغات زادت الدقة.",
+      "addLanguage": "إضافة لغة",
+      "removeLanguage": "إزالة {{language}}"
+    },
+    "noteFiles": {
+      "title": "حفظ الملاحظات كملفات",
+      "description": "حفظ الملاحظات والنصوص المفرَّغة تلقائيًا كملفات على القرص، منظمة في مجلدات",
+      "path": "موقع الحفظ",
+      "changePath": "تغيير الموقع",
+      "rebuild": "إعادة بناء جميع الملفات",
+      "rebuildDescription": "إعادة مزامنة جميع الملاحظات والنصوص المفرَّغة على القرص",
+      "rebuildError": {
+        "title": "فشل إعادة البناء",
+        "description": "تعذر إعادة بناء ملفات الملاحظات. تأكد من تفعيل الميزة وأن المجلد قابل للكتابة."
+      }
+    },
+    "meeting": {
+      "speakerDetection": {
+        "title": "تحديد وتسمية المتحدثين",
+        "description": "عند الإيقاف، تعرض النصوص المفرَّغة المتحدثين كـ \"أنت\" و\"آخرون\""
+      }
+    }
+  },
+  "tray": {
+    "openControlPanel": "فتح لوحة التحكم",
+    "hideControlPanel": "إخفاء لوحة التحكم",
+    "quit": "إنهاء Meethu",
+    "tooltip": "Meethu"
+  },
+  "menu": {
+    "appLabel": "Meethu",
+    "quit": "إنهاء Meethu",
+    "speech": "النطق",
+    "settings": "الإعدادات...",
+    "help": "المساعدة",
+    "learnMore": "معرفة المزيد",
+    "file": "ملف",
+    "closeWindow": "إغلاق النافذة"
+  },
+  "window": {
+    "controlPanelTitle": "لوحة التحكم"
+  },
+  "dialog": {
+    "openLink": {
+      "title": "تعذر فتح الرابط",
+      "message": "فشل فتح الرابط في متصفحك:\n{{url}}\n\nخطأ: {{error}}"
+    },
+    "loadFailure": {
+      "title": "فشل تحميل Meethu",
+      "message": "تعذر على Meethu تحميل واجهة المستخدم الخاصة به.",
+      "detail": {
+        "window": "النافذة: {{windowName}}",
+        "error": "خطأ {{errorCode}}: {{errorDescription}}",
+        "url": "الرابط: {{url}}",
+        "hint": "حاول إعادة تثبيت التطبيق أو تشغيله باستخدام --log-level=debug."
+      }
+    }
+  },
+  "startup": {
+    "error": {
+      "title": "خطأ في بدء تشغيل Meethu",
+      "message": "فشل في بدء تشغيل التطبيق:\n\n{{error}}\n\nيرجى الإبلاغ عن هذه المشكلة."
+    }
+  },
+  "hotkey": {
+    "errors": {
+      "callbackRequired": "دالة الاستدعاء مطلوبة لإعداد اختصار لوحة المفاتيح",
+      "globeOnlyMac": "مفتاح Globe متوفر فقط على نظام macOS.",
+      "fnCombinationUnsupported": "يمكن استخدام مفتاح Globe/Fn بمفرده فقط.",
+      "mouseButtonOnlyMac": "اختصارات أزرار الماوس مدعومة حاليًا على نظام macOS فقط.",
+      "alreadyRegistered": "\"{{hotkey}}\" مسجل بالفعل بواسطة تطبيق آخر.",
+      "osReserved": "قد يكون \"{{hotkey}}\" محجوزًا بواسطة بيئة سطح المكتب لديك.",
+      "keyNotInKeymap": "لا يمكن لـ GNOME استخدام \"{{hotkey}}\" مع تخطيط لوحة المفاتيح الحالي. اختر مفتاحًا آخر.",
+      "keyReservedByGnome": "يستخدم GNOME بالفعل \"{{hotkey}}\" لأحد اختصاراته الخاصة. اختر مفتاحًا آخر.",
+      "rightModifierNeedsListener": "لا يمكن استخدام \"{{hotkey}}\" على سطح المكتب هذا، إذ تحتاج اختصاراته إلى مفتاح عادي. أضف مفتاحًا، مثل Control+Alt+Space.",
+      "holdNeedsReleaseKey": "يحتاج الضغط المستمر للتحدث إلى مفتاح يمكن لـ macOS أن يرصد تحريره: Globe، أو مفتاح جانبي أيمن مثل Option الأيمن، أو اختصار مع مفتاح تعديل. أما النقر فيعمل مع أي مفتاح.",
+      "holdNeedsRegularKey": "لاستخدام «استمرار الضغط»، أضف مفتاحًا عاديًا إلى الاختصار، مثل Control+Alt+Space. لا يستطيع سطح المكتب لديك رصد الضغط المستمر على مفاتيح التعديل وحدها.",
+      "holdNeedsGnomePortal": "لاستخدام «استمرار الضغط»، يحتاج GNOME إلى بوابة الاختصارات العامة المتوفرة في GNOME 48 والإصدارات الأحدث. أما «نقر» فيعمل بدونها.",
+      "registrationFailed": "تعذر تسجيل \"{{hotkey}}\". قد يكون قيد الاستخدام بواسطة تطبيق آخر.",
+      "windowsKeyListenerMissing": "يحتاج \"{{hotkey}}\" إلى مستمع مفاتيح Windows، وهو غير موجود في هذا التثبيت. اختر اختصارًا يتضمن مفتاحًا عاديًا.",
+      "updateFailedCheckFormat": "فشل تحديث الاختصار إلى \"{{hotkey}}\". تأكد من أن التنسيق صالح.",
+      "trySuggestions": "جرّب: {{suggestions}}",
+      "slotConflict": "هذا الاختصار مستخدم بالفعل لـ {{slot}}."
+    }
+  },
+  "systemSettings": {
+    "microphone": "يرجى فتح إعدادات النظام لديك لضبط أذونات الميكروفون.",
+    "sound": "يرجى فتح إعدادات صوت النظام لديك (على سبيل المثال، pavucontrol).",
+    "accessibility": "إعدادات إمكانية الوصول غير متوفرة على هذه المنصة.",
+    "systemAudio": "إعدادات صوت النظام غير متوفرة على هذه المنصة.",
+    "screenRecording": "إعدادات تسجيل الشاشة غير متوفرة على هذه المنصة.",
+    "loginItems": "إعدادات عناصر تسجيل الدخول غير متوفرة على هذه المنصة."
+  },
+  "windowControls": {
+    "minimize": "تصغير",
+    "maximize": "تكبير",
+    "restore": "استعادة",
+    "close": "إغلاق"
+  },
+  "windows": {
+    "pttUnavailable": "مستمع مفاتيح Meethu غير متوفر."
+  },
+  "common": {
+    "continue": "متابعة",
+    "retry": "إعادة المحاولة",
+    "back": "رجوع",
+    "reset": "إعادة تعيين",
+    "download": "تنزيل",
+    "cancel": "إلغاء",
+    "recommended": "موصى به",
+    "active": "نشط",
+    "managedByOrg": "مُدار بواسطة مؤسستك",
+    "signInRequired": "تسجيل الدخول مطلوب",
+    "signIn": "تسجيل الدخول",
+    "comingSoon": "قريبًا",
+    "cloud": "سحابي",
+    "local": "محلي",
+    "apiKey": "مفتاح API",
+    "model": "النموذج",
+    "loading": "جاري التحميل...",
+    "unknown": "غير معروف",
+    "close": "إغلاق",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "skip": "تخطي",
+    "resizePanel": "تغيير حجم اللوحة"
+  },
+  "streaming": {
+    "errors": {
+      "cloudUnreachable": {
+        "dnsBlocked": "لا يستطيع DNS تحليل meethu.example — قد يقوم مانع الإعلانات أو مرشح بحظره.",
+        "refused": "تم رفض الاتصال — على الأرجح بسبب جدار حماية أو VPN.",
+        "timeout": "انتهت مهلة الشبكة — بسبب VPN أو صفحة تسجيل دخول للشبكة (captive portal) أو اتصال غير مستقر.",
+        "tls": "فشلت مصافحة TLS — تحقق من ساعة نظامك أو وجود وكيل شبكة خاص بالشركة."
+      }
+    }
+  },
+  "transcription": {
+    "modelCard": "بطاقة النموذج",
+    "deleteModel": {
+      "title": "حذف النموذج",
+      "description": "هل أنت متأكد من أنك تريد حذف هذا النموذج؟ ستحتاج إلى إعادة تنزيله إذا أردت استخدامه مرة أخرى."
+    },
+    "parakeet": {
+      "requiresMacOS": "macOS {{version}}+",
+      "unavailable": "غير متوفر"
+    },
+    "apiKeyOptional": "API Key (اختياري)",
+    "getKey": "الحصول على مفتاح ←",
+    "endpointUrl": "عنوان URL لنقطة النهاية",
+    "azureHint": "Azure AI Foundry: أدخل نقطة نهاية موردك (مثال: https://your-resource.cognitiveservices.azure.com) وقم بتعيين النموذج إلى اسم النشر الدقيق الخاص بك.",
+    "customProvider": "مخصص",
+    "fallback": {
+      "whisperModelDescription": "النموذج",
+      "parakeetModelDescription": "نموذج NVIDIA Parakeet"
+    },
+    "corti": {
+      "clientId": "معرف العميل (Client ID)",
+      "clientSecret": "سر العميل (Client Secret)",
+      "environment": "منطقة البيانات",
+      "tenant": "المستأجر"
+    },
+    "keysNotEncrypted": "لا توجد سلسلة مفاتيح للنظام على هذا الكمبيوتر، لذا لا تُشفَّر مفاتيح API المحفوظة هنا."
+  },
+  "cleanupPrompt": "التنظيف",
+  "dictionarySuffix": "لاحقة القاموس",
+  "emailVerification": {
+    "checkEmailDescription": "لقد أرسلنا رابط تحقق إلى بريدك الإلكتروني:",
+    "checkEmailTitle": "تم إرسال بريد التحقق",
+    "errors": {
+      "resendFailed": "لم نتمكن من إعادة إرسال البريد الإلكتروني. يرجى المحاولة مرة أخرى.",
+      "serverUnreachable": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى."
+    },
+    "resendButton": "إعادة إرسال بريد التحقق",
+    "resendIn": "إعادة الإرسال بعد {{seconds}} ث",
+    "verifiedTitle": "تم التحقق",
+    "waiting": "في انتظار التحقق",
+    "backToSignIn": "العودة إلى تسجيل الدخول"
+  },
+  "errorBoundary": {
+    "description": "حدث خطأ غير متوقع. يرجى إعادة التحميل للمحاولة مرة أخرى.",
+    "reload": "إعادة التحميل",
+    "title": "حدث خطأ ما"
+  },
+  "forgotPassword": {
+    "backToSignIn": "العودة إلى تسجيل الدخول",
+    "emailPlaceholder": "أدخل بريدك الإلكتروني",
+    "goBack": "العودة",
+    "notConfigured": "لم يتم إعداد المصادقة بعد.",
+    "sendResetLink": "إرسال رابط إعادة التعيين",
+    "sending": "جاري الإرسال...",
+    "subtitle": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين",
+    "success": {
+      "description": "لقد أرسلنا رابط إعادة تعيين كلمة المرور إلى",
+      "help": "لم تتلق البريد الإلكتروني؟ تحقق من مجلد البريد العشوائي أو حاول مرة أخرى.",
+      "title": "تحقق من بريدك الإلكتروني",
+      "tryAnother": "جرب بريدًا إلكترونيًا آخر"
+    },
+    "title": "إعادة تعيين كلمة المرور الخاصة بك"
+  },
+  "hotkeyInput": {
+    "ariaLabel": "اضغط على مجموعة مفاتيح لتعيين اختصار",
+    "clickToChange": "انقر للتغيير",
+    "clickToChangeLower": "انقر للتغيير",
+    "clickToSet": "انقر لتعيين اختصار",
+    "fnCaptureHint": "اضغط على مفتاح للدمج، أو حرره لمفتاح Globe",
+    "fnHeldHint": "+ مفتاح أو حرره لمفتاح Globe",
+    "globe": "Globe",
+    "hotkeyLabel": "اختصار لوحة المفاتيح",
+    "keyHint": "+ مفتاح",
+    "listening": "جاري الاستماع...",
+    "pressAnyKey": "اضغط على أي مفتاح أو Ctrl+Shift+K",
+    "pressAnyKeyMac": "اضغط على أي مفتاح أو ⌘⇧K",
+    "recording": "جاري التسجيل",
+    "tryShortcut": "جرّب Ctrl+Shift+K",
+    "tryShortcutMac": "جرّب ⌘⇧K",
+    "remove": "إزالة الاختصار",
+    "addAnother": "إضافة اختصار آخر",
+    "duplicate": "تمت إضافته بالفعل",
+    "singleModifierNeedsRightSide": "لا يمكن أن يكون {{key}} بمفرده اختصارًا. اضغط على {{alternative}} بدلًا من ذلك، أو أضف مفتاحًا ثانيًا."
+  },
+  "languageSelector": {
+    "noLanguagesFound": "لم يتم العثور على لغات",
+    "searchPlaceholder": "البحث في اللغات"
+  },
+  "microphoneSettings": {
+    "builtIn": "(مدمج)",
+    "errors": {
+      "unableToAccess": "تعذر الوصول إلى الميكروفون. يرجى التحقق من الأذونات."
+    },
+    "helpText": "حدد ميكروفونًا معينًا أو استخدم الإعداد الافتراضي للنظام.",
+    "inputDevice": "جهاز الإدخال",
+    "noBuiltInDetected": "لم يتم اكتشاف ميكروفون مدمج. سيتم استخدام الإعداد الافتراضي للنظام.",
+    "preferBuiltIn": {
+      "label": "تفضيل الميكروفون المدمج"
+    },
+    "selectPlaceholder": "حدد ميكروفونًا",
+    "systemDefault": "الافتراضي للنظام",
+    "unknownDevice": "جهاز غير معروف",
+    "using": "مستخدم حاليًا: {{device}}"
+  },
+  "settingsModal": {
+    "title": "الإعدادات"
+  },
+  "sidebar": {
+    "integrations": "التكاملات",
+    "defaultUser": "مستخدم",
+    "accountMenu": "الحساب: {{name}}"
+  },
+  "chat": {
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "previousWeek": "آخر 7 أيام",
+    "older": "أقدم"
+  },
+  "apiKeyInput": {
+    "placeholder": "الصق مفتاح API الخاص بك"
+  },
+  "gpu": {
+    "transcriptionBanner": "اجعل التفريغ الصوتي أسرع باستخدام تسريع GPU",
+    "activeBackend": "تسريع {{backend}} نشط",
+    "readyBackend": "تسريع {{backend}} جاهز",
+    "activatingBackend": "جاري تفعيل {{backend}}...",
+    "enableBackend": "تفعيل {{backend}}",
+    "cudaDescription": "تسريع CUDA لوحدات معالجة الرسومات NVIDIA المدعومة. يتطلب تعريف NVIDIA حديثًا ومتوافقًا.",
+    "vulkanDescription": "تسريع Vulkan لوحدات معالجة الرسومات المتوافقة من AMD وIntel وNVIDIA.",
+    "activationFailed": "تسريع GPU غير متاح",
+    "activationFailedDescription": "انتقل Meethu إلى استخدام وحدة المعالجة المركزية (CPU) للتفريغ الصوتي.",
+    "retryActivation": "إعادة محاولة تفعيل GPU",
+    "redownloadNeeded": "تحتاج حزمة GPU إلى إعادة التنزيل",
+    "redownloadNeededDescription": "لا يمكن لهذا الإصدار من Meethu استخدام حزمة GPU المثبتة. أعد تنزيلها لإعادة تشغيل تسريع GPU.",
+    "redownloadButton": "إعادة تنزيل حزمة GPU",
+    "downloadFailed": "تعذّر تنزيل حزمة GPU.",
+    "remove": "إزالة",
+    "dismiss": "ليس الآن",
+    "cancel": "إلغاء",
+    "removeConfirmTitle": "إزالة تسريع GPU؟",
+    "removeConfirmDescription": "سيؤدي هذا إلى إزالة ملفات تشغيل GPU التي تم تنزيلها من جهازك."
+  },
+  "assistant": {
+    "toolActivity": {
+      "verbs": {
+        "invoking": "جاري استدعاء",
+        "calling": "جاري تنفيذ",
+        "using": "جاري استخدام"
+      },
+      "toolFallback": "أداة"
+    }
+  },
+  "embeddedChat": {
+    "askPlaceholder": "اسأل أي شيء عن ملاحظتك",
+    "close": "إغلاق الدردشة",
+    "newChat": "محادثة جديدة",
+    "conversationSelector": "تبديل المحادثة",
+    "history": "السجل"
+  },
+  "transcript": {
+    "speaker": {
+      "you": "أنت",
+      "others": "آخرون"
+    },
+    "missingAudio": "[صوت مفقود {{from}}-{{to}}]"
+  },
+  "meetingNotification": {
+    "title": "تم اكتشاف اجتماع",
+    "body": {
+      "detected": "يبدو أنك في اجتماع. هل ترغب في تدوين الملاحظات؟",
+      "starting": "يبدأ اجتماعك. هل ترغب في تدوين الملاحظات؟",
+      "underway": "يبدو أن اجتماعك جارٍ بالفعل. هل ترغب في تدوين الملاحظات؟"
+    },
+    "start": "تدوين الملاحظات",
+    "join": "انضمام وتفريغ صوتي",
+    "folders": {
+      "choose": "اختيار مجلد الاجتماع",
+      "search": "البحث عن مجلدات",
+      "clear": "مسح البحث",
+      "private": "خاص",
+      "shared": "مشترك",
+      "current": "الموقع الحالي",
+      "recent": "المستخدمة مؤخرًا",
+      "folders": "المجلدات",
+      "new": "مجلد جديد",
+      "name": "الاسم",
+      "location": "الموقع",
+      "cancel": "إلغاء",
+      "create": "إنشاء واختيار",
+      "empty": "لم يتم العثور على مجلدات. جرّب اسمًا آخر أو أنشئ مجلدًا.",
+      "loading": "جارٍ تحميل المجلدات…",
+      "unavailable": "تعذر تحميل المجلدات.",
+      "retry": "إعادة المحاولة",
+      "dismiss": "إغلاق إشعار الاجتماع",
+      "selected": "تم اختيار {{destination}}",
+      "linked": "لهذا الاجتماع ملاحظة بالفعل. ستبقى في {{destination}} عند الانضمام.",
+      "errors": {
+        "STALE_NOTIFICATION": "لم يعد هذا الإشعار ساريًا.",
+        "INVALID_REQUEST": "تعذر الإكمال. حاول مجددًا.",
+        "FOLDERS_UNAVAILABLE": "تعذر تحميل المجلدات.",
+        "FOLDER_UNAVAILABLE": "هذا الموقع غير متاح. اختر مجلدًا آخر.",
+        "SPACE_UNAVAILABLE": "هذا الموقع غير متاح. اختر مجلدًا آخر.",
+        "FOLDER_NAME_REQUIRED": "أدخل اسم المجلد.",
+        "FOLDER_NAME_TAKEN": "يوجد مجلد بهذا الاسم في هذا الموقع.",
+        "CREATE_FAILED": "تعذر الإكمال. حاول مجددًا.",
+        "LINKED_NOTE_CHANGED": "راجع الموقع، ثم انضم مجددًا.",
+        "NOTE_UNAVAILABLE": "هذه الملاحظة غير متاحة. أعد المحاولة دون إنشاء بديل.",
+        "START_FAILED": "تعذر الإكمال. حاول مجددًا."
+      }
+    }
+  },
+  "providerErrors": {
+    "authFailed": "رفض {{provider}} مفتاح API الخاص بك.",
+    "accessDenied": "رفض {{provider}} الوصول. قد لا يشمل مفتاحك هذا النموذج.",
+    "quotaExhausted": "نفذ الرصيد في حساب {{provider}} الخاص بك.",
+    "rateLimited": "قام {{provider}} بتقييد معدل الطلب. انتظر لحظة وحاول مرة أخرى.",
+    "modelNotFound": "لا يتعرّف {{provider}} على النموذج “{{model}}”.",
+    "modelNotFoundNoModel": "لا يتعرّف {{provider}} على النموذج المحدد.",
+    "payloadTooLarge": "هذا التسجيل أكبر من أن يقبله {{provider}}.",
+    "requestTooLarge": "هذا الطلب أكبر من أن يقبله {{provider}}.",
+    "badRequest": "تعذّر على {{provider}} معالجة هذا الطلب.",
+    "unavailable": "يواجه {{provider}} مشكلات الآن. حاول مرة أخرى بعد قليل.",
+    "timeout": "استغرق {{provider}} وقتًا طويلاً للاستجابة.",
+    "unreachable": "تعذّر الوصول إلى {{provider}}. تحقق من اتصالك.",
+    "noResponse": "تعذّر الحصول على رد من {{provider}}. تحقق من مفتاح API واتصالك.",
+    "unknown": "أعاد {{provider}} خطأ غير متوقع.",
+    "keyMissing": "لا يوجد مفتاح API مضبوط لـ {{provider}}. أضفه في الإعدادات ← Copilot.",
+    "selfHosted": {
+      "authFailed": "رفض خادمك مفتاح API.",
+      "accessDenied": "رفض خادمك الوصول. قد لا يشمل المفتاح هذا النموذج.",
+      "quotaExhausted": "يفيد خادمك بأن الحساب قد نفذ رصيده.",
+      "rateLimited": "قام خادمك بتقييد معدل الطلب. انتظر لحظة وحاول مرة أخرى.",
+      "modelNotFound": "لا يتعرّف خادمك على النموذج “{{model}}”.",
+      "modelNotFoundNoModel": "لا يتعرّف خادمك على النموذج المحدد.",
+      "payloadTooLarge": "هذا التسجيل أكبر من أن يقبله خادمك.",
+      "requestTooLarge": "هذا الطلب أكبر من أن يقبله خادمك.",
+      "badRequest": "تعذّر على خادمك معالجة هذا الطلب.",
+      "unavailable": "يواجه خادمك مشكلات الآن. حاول مرة أخرى بعد قليل.",
+      "timeout": "استغرق خادمك وقتًا طويلاً للاستجابة.",
+      "unreachable": "تعذّر الوصول إلى خادمك. تحقق من أنه قيد التشغيل.",
+      "noResponse": "تعذّر الحصول على رد من خادمك. تحقق من مفتاح API الخاص به ومن أنه قيد التشغيل.",
+      "unknown": "أعاد خادمك خطأ غير متوقع."
+    },
+    "openSettings": "فتح الإعدادات",
+    "copyDetails": "نسخ التفاصيل",
+    "titles": {
+      "transcription": "فشل التفريغ الصوتي",
+      "llm": "فشل طلب الذكاء الاصطناعي"
+    },
+    "details": {
+      "provider": "المزوّد",
+      "requestId": "معرّف الطلب"
+    }
+  },
+  "oauthResult": {
+    "connected": "تم ربط التقويم. يمكنك إغلاق علامة التبويب هذه والعودة إلى Meethu.",
+    "failed": "لم يتم ربط التقويم. أغلق علامة التبويب هذه وحاول مرة أخرى في Meethu."
+  },
+  "copilotHome": {
+    "project": {
+      "fromCalendar": "المشروع من التقويم",
+      "fromCalendarElse": "من التقويم، وإلا {{name}}",
+      "none": "بدون مشروع"
+    }
+  },
+  "leavesThisComputer": {
+    "meetingSound": {
+      "label": "صوت الاجتماع",
+      "text": "يُرسل مباشرةً إلى خدمة تحويل الكلام التي اخترتها، مثل Soniox. ومع نموذج محلي للكلام يبقى هنا."
+    },
+    "answer": {
+      "label": "الكلام والملفات اللازمة للإجابة",
+      "text": "تُرسل أحدث سطور الحديث والمقاطع المناسبة للسؤال من ملفات مشروعك وملاحظاتك وشيفرتك إلى نموذج الذكاء الاصطناعي عبر OpenRouter، ولا يُستخدم إلا المزوّدون المدرجون هناك على أنهم لا يجمعون بياناتك. ومع مفتاح Anthropic الخاص بك تُطلب نماذج Claude مباشرةً."
+    },
+    "files": {
+      "label": "ملفات المشروع، مرة واحدة",
+      "text": "يقرأ نموذج ذكاء اصطناعي كل ملف تضيفه ليصبح قابلًا للبحث."
+    },
+    "web": {
+      "label": "عمليات البحث على الويب",
+      "text": "عندما تحتاج بطاقة إلى الويب، يُرسل بحث قصير مكتوب من السؤال. يمكنك إيقاف ذلك في إعدادات Copilot."
+    },
+    "screen": {
+      "label": "صور شاشتك",
+      "text": "فقط إذا فعّلت النظر إلى الشاشة في إعدادات Copilot، وعندها فقط حين يشير الاجتماع إلى الشاشة."
+    },
+    "never": {
+      "label": "لا يُرسل أبدًا",
+      "text": "لا تذهب مفاتيحك إلا إلى الخدمة التي تخصّها. لا يتتبّع Meethu استخدامك."
+    }
+  }
+}

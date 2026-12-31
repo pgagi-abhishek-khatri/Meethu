@@ -1,0 +1,1634 @@
+{
+  "settings": {
+    "language": {
+      "sectionTitle": "Sprache",
+      "sectionDescription": "Oberflächen- und Transkriptionssprache unabhängig einstellen",
+      "uiLabel": "Sprache der Oberfläche",
+      "uiDescription": "Wählen Sie die Sprache für die Meethu-Oberfläche",
+      "transcriptionLabel": "Transkriptionssprache",
+      "transcriptionDescription": "Wählen Sie die Sprache, die Sie sprechen, für genauere Transkription",
+      "meetingLabel": "In Meetings gesprochene Sprachen",
+      "meetingDescription": "Wählen Sie jede Sprache, die in Ihren Meetings gesprochen wird. Weniger Sprachen sind genauer.",
+      "addLanguage": "Sprache hinzufügen",
+      "removeLanguage": "{{language}} entfernen"
+    },
+    "noteFiles": {
+      "title": "Notizen als Dateien speichern",
+      "description": "Notizen und Transkripte automatisch als Dateien auf der Festplatte speichern, nach Ordner sortiert",
+      "path": "Speicherort",
+      "changePath": "Speicherort ändern",
+      "rebuild": "Alle Dateien neu erstellen",
+      "rebuildDescription": "Alle Notizen und Transkripte erneut auf die Festplatte synchronisieren",
+      "rebuildError": {
+        "title": "Neuerstellung fehlgeschlagen",
+        "description": "Die Notizdateien konnten nicht neu erstellt werden. Stellen Sie sicher, dass die Funktion aktiviert ist und der Ordner beschreibbar ist."
+      }
+    },
+    "meeting": {
+      "speakerDetection": {
+        "title": "Sprecher erkennen und beschriften",
+        "description": "Wenn deaktiviert, zeigen Transkripte „Du“ und „Andere“"
+      }
+    }
+  },
+  "tray": {
+    "openControlPanel": "Kontrollzentrum öffnen",
+    "hideControlPanel": "Kontrollzentrum ausblenden",
+    "quit": "Meethu beenden",
+    "tooltip": "Meethu"
+  },
+  "menu": {
+    "appLabel": "Meethu",
+    "quit": "Meethu beenden",
+    "speech": "Sprache",
+    "settings": "Einstellungen …",
+    "help": "Hilfe",
+    "learnMore": "Mehr erfahren",
+    "file": "Datei",
+    "closeWindow": "Fenster schließen"
+  },
+  "window": {
+    "controlPanelTitle": "Kontrollzentrum"
+  },
+  "dialog": {
+    "openLink": {
+      "title": "Link konnte nicht geöffnet werden",
+      "message": "Der Link konnte im Browser nicht geöffnet werden:\n{{url}}\n\nFehler: {{error}}"
+    },
+    "loadFailure": {
+      "title": "Meethu konnte nicht geladen werden",
+      "message": "Meethu konnte die Benutzeroberfläche nicht laden.",
+      "detail": {
+        "window": "Fenster: {{windowName}}",
+        "error": "Fehler {{errorCode}}: {{errorDescription}}",
+        "url": "URL: {{url}}",
+        "hint": "Versuchen Sie, die App neu zu installieren oder mit --log-level=debug zu starten."
+      }
+    }
+  },
+  "startup": {
+    "error": {
+      "title": "Meethu-Startfehler",
+      "message": "Die Anwendung konnte nicht gestartet werden:\n\n{{error}}\n\nBitte melden Sie dieses Problem."
+    }
+  },
+  "hotkey": {
+    "errors": {
+      "callbackRequired": "Eine Callback-Funktion ist für das Hotkey-Setup erforderlich",
+      "globeOnlyMac": "Die Globe-Taste ist nur auf macOS verfügbar.",
+      "fnCombinationUnsupported": "Die Globe/Fn-Taste kann nur allein verwendet werden.",
+      "mouseButtonOnlyMac": "Maustasten-Hotkeys werden derzeit nur auf macOS unterstützt.",
+      "alreadyRegistered": "\"{{hotkey}}\" ist bereits von einer anderen Anwendung registriert.",
+      "osReserved": "\"{{hotkey}}\" ist möglicherweise von Ihrer Desktop-Umgebung reserviert.",
+      "keyNotInKeymap": "GNOME kann „{{hotkey}}“ mit Ihrer Tastaturbelegung nicht verwenden. Wählen Sie eine andere Taste.",
+      "keyReservedByGnome": "GNOME verwendet „{{hotkey}}“ bereits für eines seiner eigenen Tastenkürzel. Wählen Sie eine andere Taste.",
+      "rightModifierNeedsListener": "„{{hotkey}}“ kann auf diesem Desktop nicht verwendet werden, da seine Tastenkürzel eine normale Taste benötigen. Fügen Sie eine Taste hinzu, z. B. Control+Alt+Space.",
+      "holdNeedsReleaseKey": "Halten zum Sprechen braucht eine Taste, deren Loslassen macOS erkennt: Globe, eine rechte Taste wie Rechte Option oder ein Kürzel mit Modifikator. Tippen funktioniert mit jeder Taste.",
+      "holdNeedsRegularKey": "Um Halten zu nutzen, fügen Sie dem Kürzel eine normale Taste hinzu, z. B. Control+Alt+Space. Ihr Desktop kann das Halten reiner Modifikatortasten nicht melden.",
+      "holdNeedsGnomePortal": "Um Halten zu nutzen, braucht GNOME das Portal für globale Tastenkürzel, das ab GNOME 48 enthalten ist. Tippen funktioniert auch ohne.",
+      "registrationFailed": "\"{{hotkey}}\" konnte nicht registriert werden. Möglicherweise wird es von einer anderen Anwendung verwendet.",
+      "windowsKeyListenerMissing": "\"{{hotkey}}\" benötigt den Windows-Tasten-Listener, der in dieser Installation fehlt. Wählen Sie ein Tastenkürzel mit einer normalen Taste.",
+      "updateFailedCheckFormat": "Hotkey konnte nicht auf \"{{hotkey}}\" aktualisiert werden. Prüfen Sie, ob das Format gültig ist.",
+      "trySuggestions": "Versuchen Sie: {{suggestions}}",
+      "slotConflict": "Diese Tastenkombination wird bereits für {{slot}} verwendet."
+    }
+  },
+  "systemSettings": {
+    "microphone": "Bitte öffnen Sie die Systemeinstellungen, um Mikrofonberechtigungen zu konfigurieren.",
+    "sound": "Bitte öffnen Sie die Sound-Einstellungen des Systems (z. B. pavucontrol).",
+    "accessibility": "Bedienungshilfen-Einstellungen sind auf dieser Plattform nicht verfügbar.",
+    "systemAudio": "Systemaudio-Einstellungen sind auf dieser Plattform nicht verfügbar.",
+    "screenRecording": "Einstellungen zur Bildschirmaufnahme sind auf dieser Plattform nicht verfügbar.",
+    "loginItems": "Einstellungen für Anmeldeobjekte sind auf dieser Plattform nicht verfügbar."
+  },
+  "windowControls": {
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Wiederherstellen",
+    "close": "Schließen"
+  },
+  "windows": {
+    "pttUnavailable": "Der Meethu-Tasten-Listener ist nicht verfügbar."
+  },
+  "common": {
+    "continue": "Weiter",
+    "retry": "Erneut versuchen",
+    "back": "Zurück",
+    "reset": "Zurücksetzen",
+    "download": "Herunterladen",
+    "cancel": "Abbrechen",
+    "recommended": "Empfohlen",
+    "active": "Aktiv",
+    "managedByOrg": "Von Ihrer Organisation verwaltet",
+    "signInRequired": "Anmeldung erforderlich",
+    "signIn": "Anmelden",
+    "comingSoon": "Demnächst verfügbar",
+    "cloud": "Cloud",
+    "local": "Lokal",
+    "apiKey": "API-Schlüssel",
+    "model": "Modell",
+    "loading": "Laden...",
+    "unknown": "Unbekannt",
+    "close": "Schließen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "skip": "Überspringen",
+    "resizePanel": "Bereichsgröße ändern"
+  },
+  "onboarding": {
+    "rehaul": {
+      "permissions": {
+        "title": "Meethu in 3 Minuten einrichten",
+        "microphoneDescription": "Hört nur während der Aufnahme zu.",
+        "systemAudioTitle": "Systemaudio",
+        "systemAudioDescription": "Nimmt Ihre Gesprächspartner auf.",
+        "enable": "Aktivieren",
+        "enabled": "Aktiviert"
+      },
+      "notes": {
+        "hero": {
+          "description": "Zeichnen Sie Ihr Meeting auf und lassen Sie Meethu das Gespräch in klare, strukturierte Notizen verwandeln.",
+          "chat": "Mit Ihren Meeting-Notizen chatten",
+          "transcript": "Das vollständige Transkript ansehen",
+          "speakers": "Sehen, wer was gesagt hat"
+        },
+        "connectors": {
+          "connect": "Verbinden",
+          "googleTitle": "Google Calendar",
+          "googleDescription": "Synchronisieren Sie Ihre Meetings.",
+          "microsoftTitle": "Microsoft Outlook",
+          "microsoftDescription": "Arbeitsmeetings und Einladungen übernehmen.",
+          "appleTitle": "Apple Kalender",
+          "appleDescription": "Termine von Ihrem Mac und iPhone synchronisieren."
+        }
+      },
+      "provider": {
+        "testing": "Test läuft…",
+        "connected": "Verbunden",
+        "connectionFailed": "Die Verbindung konnte nicht überprüft werden.",
+        "unverified": "Konnte nicht überprüft werden: {{reason}}",
+        "errors": {
+          "endpointRequired": "Gib vor dem Test eine Endpoint-URL ein.",
+          "invalidUrl": "Der Endpoint muss eine gültige HTTP- oder HTTPS-URL sein.",
+          "httpsRequired": "Öffentliche Endpunkte müssen HTTPS verwenden. HTTP ist nur für private Adressen erlaubt.",
+          "unsupportedProvider": "Der Verbindungstest ist für diesen Anbieter nicht verfügbar.",
+          "apiKeyRequired": "Füge vor dem Test einen API-Schlüssel hinzu.",
+          "credentialsRejected": "Der Anbieter hat diese Zugangsdaten abgelehnt.",
+          "endpointNotFound": "Der Endpoint stellt keine OpenAI-kompatible Modellliste bereit.",
+          "transcriptionEndpointNotFound": "Unter dieser Adresse werden keine Transkriptionen angenommen.",
+          "modelNotFound": "Das ausgewählte Modell ist bei diesem Anbieter nicht verfügbar.",
+          "providerStatus": "Der Anbieter hat den Status {{status}} zurückgegeben.",
+          "timeout": "Der Verbindungstest hat das Zeitlimit überschritten.",
+          "network": "Der Anbieter ist nicht erreichbar."
+        }
+      },
+      "local": {
+        "downloadInProgress": "Download läuft",
+        "cancelDownload": "Download von {{model}} abbrechen",
+        "downloads": "Modell-Downloads",
+        "installing": "Wird installiert"
+      }
+    },
+    "permissions": {
+      "microphoneTitle": "Mikrofon",
+      "grantAccess": "Zugriff gewähren",
+      "optional": "Optional"
+    },
+    "activation": {
+      "holdDescription": "Gedrückt halten beim Sprechen"
+    },
+    "permissionGuide": {
+      "label": "Berechtigungsassistent",
+      "return": "Zurück zur Einrichtung",
+      "missingApp": "Oder wähle die App über +",
+      "failed": "Zugriff konnte nicht geprüft werden.",
+      "microphone": "Aktiviere Meethu unter Mikrofon.",
+      "accessibility": "Ziehe Meethu in Bedienungshilfen und aktiviere es.",
+      "systemAudio": "Aktiviere Meethu unter „Nur Systemaudioaufnahme“.",
+      "screenContext": "Ziehe Meethu in „Bildschirm- & Systemaudioaufnahme“ und aktiviere es.",
+      "settings": "Einstellungen",
+      "check": "Erneut prüfen",
+      "restart": "App neu starten",
+      "restartRequired": "Starte Meethu für den Bildschirmzugriff neu."
+    },
+    "meethu": {
+      "skipForNow": "Vorerst überspringen",
+      "finish": "Fertig",
+      "openrouter": {
+        "title": "OpenRouter verbinden",
+        "description": "Der Copilot von Meethu nutzt Modelle von OpenRouter. Füge deinen API-Schlüssel ein, um loszulegen."
+      },
+      "transcription": {
+        "title": "Wie soll Meethu deine Meetings hören?",
+        "description": "Nutze einen Transkriptionsanbieter mit deinem eigenen API-Schlüssel oder ein Modell, das auf diesem Computer läuft."
+      },
+      "calendar": {
+        "title": "Kalender verbinden",
+        "description": "Optional. Meethu erinnert dich vor Meetings und verknüpft deine Notizen mit ihnen."
+      },
+      "permissions": {
+        "screenTitle": "Bildschirmaufnahme",
+        "screenDescription": "Lässt den Copilot sehen, was auf dem Bildschirm geteilt wird.",
+        "screenRelaunchHint": "Die Bildschirmaufnahme wurde erlaubt, während Meethu lief. Beende Meethu und öffne es erneut, damit der Copilot den Bildschirm sehen kann."
+      },
+      "leaves": {
+        "title": "Was diesen Computer verlässt",
+        "body": "Deine Meetings und Dateien werden auf diesem Computer gespeichert. Damit Meethu funktioniert, werden Teile davon, etwa Audio, Text und Screenshots, an die von dir gewählten Anbieter gesendet.",
+        "more": "Gesendete Daten ansehen (auch unter Settings → Privacy & data)"
+      },
+      "intro": {
+        "welcome": {
+          "title": "Das ist Meethu",
+          "description": "Dein Copilot für Live-Meetings. Er hört mit und hilft dir, das Richtige zu sagen."
+        },
+        "listen": {
+          "title": "Folgt dem Gespräch",
+          "description": "Meethu schreibt während des Meetings beide Seiten mit."
+        },
+        "help": {
+          "title": "Hilft, wenn du es brauchst",
+          "description": "Eine kurze Karte zum Vorlesen, genau dann, wenn du gefragt wirst."
+        },
+        "question": "Könnt ihr den Bericht bis Freitag liefern?",
+        "reply": "Ich prüfe kurz den Stand.",
+        "card": "Ja. Der Entwurf steht, und bis Freitag bleiben zwei Tage zur Prüfung."
+      }
+    }
+  },
+  "streaming": {
+    "errors": {
+      "cloudUnreachable": {
+        "dnsBlocked": "DNS löst meethu.example nicht auf — ein Werbeblocker oder Filter blockiert es möglicherweise.",
+        "refused": "Verbindung wurde abgelehnt — wahrscheinlich eine Firewall oder ein VPN.",
+        "timeout": "Netzwerk-Zeitüberschreitung — VPN, Captive Portal oder instabile Verbindung.",
+        "tls": "TLS-Handshake fehlgeschlagen — prüfen Sie Ihre Systemuhr oder einen Unternehmens-Proxy."
+      }
+    }
+  },
+  "controlPanel": {
+    "update": {
+      "readyTitle": "Update bereit zur Installation",
+      "readyDescription": "Klicken Sie auf 'Update installieren', um mit der neuesten Version neu zu starten.",
+      "installTitle": "Update installieren",
+      "installDescription": "Meethu startet neu, um das Update anzuwenden. Laufende Arbeit wird gespeichert.",
+      "couldNotInstallTitle": "Update konnte nicht installiert werden",
+      "couldNotInstallDescription": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "couldNotDownloadTitle": "Update konnte nicht heruntergeladen werden",
+      "couldNotDownloadDescription": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+      "installing": "Wird installiert...",
+      "installButton": "Update installieren",
+      "availableButton": "Update verfügbar"
+    },
+    "history": {
+      "dateGroups": {
+        "today": "Heute",
+        "yesterday": "Gestern"
+      }
+    }
+  },
+  "reasoning": {
+    "custom": {
+      "endpointUnauthorized": "Der Endpoint hat die Anfrage abgelehnt (401/403). Fügen Sie einen API-Schlüssel hinzu oder passen Sie die Server-Authentifizierung an."
+    },
+    "getApiKey": "API-Schlüssel holen ->",
+    "enterprise": {
+      "technicalDetails": {
+        "title": "Technische Details",
+        "httpStatus": "HTTP-Status",
+        "awsException": "AWS-Ausnahme",
+        "awsRequestId": "AWS-Anfrage-ID",
+        "underlyingError": "Zugrunde liegender Fehler",
+        "copy": "Technische Details kopieren",
+        "copyCommand": "Wiederherstellungsbefehl kopieren"
+      }
+    },
+    "modelRetiredTitle": "Modell nicht mehr verfügbar",
+    "groq": {
+      "modelRetired": "Groq hat {{from}} eingestellt. Zu {{to}} gewechselt."
+    }
+  },
+  "transcription": {
+    "modelCard": "Modellkarte",
+    "deleteModel": {
+      "title": "Modell löschen",
+      "description": "Möchten Sie dieses Modell wirklich löschen? Sie müssen es erneut herunterladen, wenn Sie es wieder verwenden möchten."
+    },
+    "parakeet": {
+      "requiresMacOS": "macOS {{version}}+",
+      "unavailable": "Nicht verfügbar"
+    },
+    "apiKeyOptional": "API-Schlüssel (optional)",
+    "getKey": "Schlüssel holen ->",
+    "endpointUrl": "Endpoint-URL",
+    "azureHint": "Azure AI Foundry: Geben Sie Ihren Ressourcen-Endpunkt ein (z. B. https://your-resource.cognitiveservices.azure.com) und setzen Sie „Model“ auf den exakten Namen Ihrer Bereitstellung.",
+    "customProvider": "Benutzerdefiniert",
+    "fallback": {
+      "whisperModelDescription": "Modell",
+      "parakeetModelDescription": "NVIDIA-Parakeet-Modell"
+    },
+    "corti": {
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Secret",
+      "environment": "Datenregion",
+      "tenant": "Tenant"
+    },
+    "keysNotEncrypted": "Dieser Computer hat keinen System-Schlüsselbund. Hier gespeicherte API-Schlüssel werden daher nicht verschlüsselt."
+  },
+  "hooks": {
+    "audioRecording": {
+      "micDisconnected": {
+        "title": "Mikrofon getrennt",
+        "meetingDescription": "Das Meeting zeichnet weiterhin Systemaudio auf und setzt die Mikrofonaufnahme automatisch fort."
+      },
+      "micRestored": {
+        "title": "Mikrofon wiederhergestellt",
+        "description": "Die Audioaufnahme wurde fortgesetzt."
+      },
+      "errorDescriptions": {
+        "sessionExpired": "Deine Meethu-Cloud-Sitzung ist nicht verfügbar. Bitte melde dich erneut über die Einstellungen an.",
+        "providerRateLimited": "Dein Transkriptionsanbieter hat die Anfrage begrenzt. Warte kurz und versuch es erneut.",
+        "customEndpointInvalid": "Ihr benutzerdefinierter Transkriptionsendpunkt ist nicht konfiguriert oder seine URL ist ungültig. Aktualisieren Sie ihn unter Einstellungen → Sprache zu Text.",
+        "streamingOnlyProvider": "Dieser Anbieter unterstützt nur Live-Transkription. Wähle für Datei-Uploads und Wiederholungen einen anderen Anbieter.",
+        "providerKeyMissing": "Für Ihren Transkriptionsanbieter ist kein API-Schlüssel hinterlegt. Fügen Sie ihn unter Einstellungen → Sprache zu Text hinzu.",
+        "cleanupTruncated": "Dem KI-Modell ging der Platz aus, bevor es dein Diktat fertig bereinigt hatte.",
+        "cleanupEmptyReply": "Das KI-Modell lieferte eine leere Antwort statt des bereinigten Diktats."
+      },
+      "pastePermission": {
+        "copyFailed": "Kopieren fehlgeschlagen"
+      }
+    },
+    "hotkeyRegistration": {
+      "titles": {
+        "invalidHotkey": "Ungültiger Hotkey",
+        "notRegistered": "Hotkey nicht registriert",
+        "saved": "Hotkey gespeichert",
+        "error": "Hotkey-Fehler"
+      },
+      "errors": {
+        "enterValidHotkey": "Bitte geben Sie einen gültigen Hotkey ein",
+        "unsupportedShortcut": "Diese Tastenkombination wird nicht unterstützt.",
+        "couldNotRegister": "Diese Taste konnte nicht registriert werden. Bitte wählen Sie eine andere.",
+        "failedToRegister": "Hotkey konnte nicht registriert werden. Bitte versuchen Sie es erneut."
+      },
+      "messages": {
+        "nowUsing": "{{hotkey}} wird jetzt für das Diktat verwendet"
+      }
+    },
+    "modelDownload": {
+      "errors": {
+        "timeout": "Download-Zeitüberschreitung. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+        "notFound": "Download-Server konnte nicht erreicht werden. Prüfen Sie Ihre Internetverbindung.",
+        "corrupted": "Download war unvollständig oder beschädigt. Bitte versuchen Sie es erneut.",
+        "rateLimited": "Download-Server begrenzt Anfragen. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
+        "server": "Serverfehler ({{error}}). Bitte versuchen Sie es später erneut.",
+        "generic": "Download fehlgeschlagen: {{error}}",
+        "extractionFailed": "Modell heruntergeladen, aber Installation fehlgeschlagen. Klicken Sie auf „Herunterladen“, um die Installation ohne erneuten Download zu wiederholen.",
+        "tlsError": "Zertifikatsfehler — Ihr Netzwerk verwendet möglicherweise SSL-Inspektion, die Downloads blockiert. Versuchen Sie es über ein anderes Netzwerk.",
+        "unknown": "Unbekannter Fehler"
+      },
+      "downloadFailed": {
+        "title": "Download fehlgeschlagen"
+      },
+      "installationFailed": {
+        "title": "Installation fehlgeschlagen"
+      },
+      "downloadInProgress": {
+        "title": "Download läuft",
+        "description": "Bitte warten Sie, bis der aktuelle Download abgeschlossen ist, oder brechen Sie ihn zuerst ab."
+      },
+      "modelDeleted": {
+        "title": "Modell gelöscht",
+        "descriptionWithSpace": "Modell erfolgreich gelöscht! {{sizeMb}} MB Speicherplatz freigegeben."
+      },
+      "deleteFailed": {
+        "title": "Löschen fehlgeschlagen",
+        "description": "Modell konnte nicht gelöscht werden: {{error}}"
+      },
+      "downloadCancelled": {
+        "title": "Download abgebrochen",
+        "description": "Der Download wurde abgebrochen."
+      }
+    },
+    "permissions": {
+      "paths": {
+        "windowsMicrophone": "Einstellungen -> Datenschutz -> Mikrofon",
+        "linuxSound": "Ihre System-Toneinstellungen",
+        "defaultSound": "Systemeinstellungen -> Ton -> Eingabe",
+        "linuxPrivacy": "Ihre System-Datenschutzeinstellungen",
+        "defaultPrivacy": "Systemeinstellungen -> Datenschutz & Sicherheit -> Mikrofon"
+      },
+      "micErrors": {
+        "accessFailed": "Mikrofonzugriff fehlgeschlagen. Bitte versuchen Sie es erneut.",
+        "noMicrophones": "Keine Mikrofone erkannt. Verbinden oder wählen Sie ein Mikrofon in {{settingsPath}}.",
+        "permissionDenied": "Berechtigung verweigert. Öffnen Sie {{privacyPath}} und erlauben Sie Meethu.",
+        "couldNotStart": "Ausgewähltes Mikrofon konnte nicht gestartet werden. Wählen Sie ein Eingabegerät in {{settingsPath}} und führen Sie den Test erneut aus.",
+        "noActiveInput": "Keine aktive Audioeingabe gefunden. Wählen Sie ein Mikrofon in {{settingsPath}}.",
+        "unknown": "Mikrofonzugriff fehlgeschlagen: {{error}}. Wählen Sie ein anderes Eingabegerät und versuchen Sie es erneut.",
+        "unknownFallback": "Unbekannter Fehler"
+      },
+      "settingsTitles": {
+        "microphone": "Mikrofoneinstellungen",
+        "sound": "Toneinstellungen",
+        "accessibility": "Bedienungshilfen-Einstellungen"
+      },
+      "settingsErrors": {
+        "unableToOpenMicrophone": "Mikrofoneinstellungen konnten nicht geöffnet werden. Bitte öffnen Sie die Systemeinstellungen manuell.",
+        "unableToOpenSound": "Toneinstellungen konnten nicht geöffnet werden. Bitte öffnen Sie die Systemeinstellungen manuell.",
+        "unableToOpenAccessibility": "Bedienungshilfen konnten nicht geöffnet werden. Bitte öffnen Sie die Systemeinstellungen manuell."
+      },
+      "micUnavailable": "Mikrofon-APIs sind in dieser Umgebung nicht verfügbar. Bitte starten Sie die App neu.",
+      "titles": {
+        "microphoneUnavailable": "Mikrofon nicht verfügbar",
+        "microphonePermissionRequired": "Mikrofonberechtigung erforderlich"
+      },
+      "warning": {
+        "messages": {
+          "macos": "Prüfen Sie die Toneinstellungen, um Ihr Eingabegerät auszuwählen",
+          "windows": "Prüfen Sie die Windows-Einstellungen, um Ihr Eingabegerät auszuwählen",
+          "linux": "Prüfen Sie die System-Toneinstellungen, um Ihr Eingabegerät auszuwählen"
+        },
+        "soundLabel": "Ton",
+        "privacyLabel": "Datenschutz"
+      }
+    }
+  },
+  "auth": {
+    "cloudNotConfigured": "Cloud nicht konfiguriert",
+    "common": {
+      "back": "Zurück",
+      "continue": "Weiter",
+      "or": "oder"
+    },
+    "emailStep": {
+      "checkingEmail": "E-Mail-Adresse wird überprüft...",
+      "continueWithEmail": "Weiter mit E-Mail",
+      "continueWithoutAccount": "Ohne Konto fortfahren",
+      "emailLabel": "E-Mail",
+      "emailPlaceholder": "sie@beispiel.de"
+    },
+    "errors": {
+      "accountExistsSignIn": "Ein Konto mit dieser E-Mail-Adresse existiert bereits. Bitte melden Sie sich an.",
+      "accountNotFoundCreate": "Kein Konto mit dieser E-Mail-Adresse gefunden. Bitte erstellen Sie ein Konto.",
+      "authNotConfigured": "Authentifizierung ist nicht konfiguriert",
+      "createAccountFailed": "Konto konnte nicht erstellt werden",
+      "failedProviderSignIn": "Anmeldung mit {{provider}} fehlgeschlagen",
+      "failedUserCheck": "Kontostatus konnte nicht überprüft werden",
+      "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "invalidCredentials": "Ungültige E-Mail-Adresse oder ungültiges Passwort",
+      "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein"
+    },
+    "getStarted": "Jetzt starten",
+    "legal": {
+      "and": "und",
+      "prefix": "Durch Fortfahren stimmen Sie unseren",
+      "privacy": "Datenschutzrichtlinie",
+      "suffix": "zu",
+      "terms": "Nutzungsbedingungen"
+    },
+    "passwordForm": {
+      "createAccountButton": "Mit E-Mail fortfahren",
+      "createAccountLink": "Konto erstellen",
+      "creatingAccount": "Konto wird erstellt...",
+      "forgotPassword": "Passwort vergessen?",
+      "fullNamePlaceholder": "Namen hinzufügen",
+      "nameLabel": "Name",
+      "passwordLabel": "Passwort",
+      "signIn": "Mit E-Mail fortfahren",
+      "signInLink": "Anmelden",
+      "signingIn": "Anmeldung läuft..."
+    },
+    "signedIn": {
+      "welcomeBack": "Willkommen zurück",
+      "welcomeBackNamed": "Willkommen zurück, {{name}}",
+      "notYou": "Nicht Sie? Abmelden"
+    },
+    "social": {
+      "protocolUnavailable": "Browser-Anmeldung nicht verfügbar — registrieren Sie das meethu://-Protokoll in den Standardanwendungs-Einstellungen Ihres Systems erneut."
+    },
+    "welcomeSubtitle": "Die Kraft Ihrer Stimme. Zu Ihren Bedingungen.",
+    "welcomeTitle": "Willkommen bei Meethu",
+    "sessionExpired": "Sitzung abgelaufen"
+  },
+  "cleanupPrompt": "Textbereinigung",
+  "developerSection": {
+    "currentLogFile": "Aktuelle Protokolldatei",
+    "debugMode": {
+      "disabledDescription": "Aktivieren, um detaillierte Diagnoseinformationen zu erfassen",
+      "enabledDescription": "Protokolliert Audioverarbeitung, API-Anfragen und Systemoperationen",
+      "label": "Debug-Modus"
+    },
+    "description": "Detaillierte Protokolle zur Fehlerdiagnose erfassen",
+    "openLogsFolder": "Protokollordner öffnen",
+    "performanceNote": {
+      "description": "Debug-Protokollierung schreibt kontinuierlich auf die Festplatte und kann die Leistung leicht beeinträchtigen. Deaktivieren Sie sie, wenn keine Fehlersuche stattfindet.",
+      "label": "Hinweis"
+    },
+    "sharing": {
+      "footer": "Protokolle enthalten keine API-Schlüssel oder sensiblen Daten",
+      "steps": {
+        "0": "Reproduzieren Sie das Problem bei aktiviertem Debug-Modus",
+        "1": "Klicken Sie oben auf 'Protokollordner öffnen'",
+        "2": "Hängen Sie die neueste Protokolldatei an Ihren Fehlerbericht an"
+      },
+      "title": "Protokolle für den Support teilen"
+    },
+    "title": "Debug-Protokollierung",
+    "toasts": {
+      "copied": {
+        "description": "Protokolldateipfad wurde in die Zwischenablage kopiert",
+        "title": "Kopiert"
+      },
+      "copyFailed": {
+        "description": "Beim Kopieren in die Zwischenablage ist ein Fehler aufgetreten.",
+        "title": "Kopieren fehlgeschlagen"
+      },
+      "debugDisabled": {
+        "description": "Debug-Protokollierung wurde deaktiviert",
+        "title": "Debug-Protokollierung deaktiviert"
+      },
+      "debugEnabled": {
+        "description": "Detaillierte Protokolle werden jetzt auf die Festplatte geschrieben",
+        "title": "Debug-Protokollierung aktiviert"
+      },
+      "loadFailed": {
+        "description": "Etwas ist schiefgelaufen. Versuchen Sie, die Einstellungen erneut zu öffnen.",
+        "title": "Debug-Einstellungen konnten nicht geladen werden"
+      },
+      "openLogsFailed": {
+        "description": "Beim Öffnen des Protokollverzeichnisses ist ein Fehler aufgetreten.",
+        "title": "Protokollordner konnte nicht geöffnet werden"
+      },
+      "updateFailed": {
+        "description": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+        "title": "Debug-Protokollierung konnte nicht aktualisiert werden"
+      }
+    },
+    "whatGetsLogged": {
+      "items": {
+        "apiRequests": "API-Anfragen",
+        "audioProcessing": "Audioverarbeitung",
+        "errorDetails": "Fehlerdetails",
+        "ffmpegOperations": "FFmpeg-Operationen",
+        "systemDiagnostics": "Systemdiagnose",
+        "transcriptionPipeline": "Transkriptionspipeline"
+      },
+      "title": "Was protokolliert wird"
+    }
+  },
+  "dictionarySuffix": "Wörterbuch-Suffix",
+  "emailVerification": {
+    "checkEmailDescription": "Wir haben einen Bestätigungslink an Ihre E-Mail-Adresse gesendet:",
+    "checkEmailTitle": "Bestätigungs-E-Mail gesendet",
+    "errors": {
+      "resendFailed": "Die E-Mail konnte nicht erneut gesendet werden. Bitte versuchen Sie es erneut.",
+      "serverUnreachable": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    },
+    "resendButton": "Bestätigungs-E-Mail erneut senden",
+    "resendIn": "Erneut senden in {{seconds}}s",
+    "verifiedTitle": "Bestätigt",
+    "waiting": "Warten auf Bestätigung",
+    "backToSignIn": "Zurück zur Anmeldung"
+  },
+  "errorBoundary": {
+    "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte laden Sie die Seite neu.",
+    "reload": "Neu laden",
+    "title": "Etwas ist schiefgelaufen"
+  },
+  "forgotPassword": {
+    "backToSignIn": "Zurück zur Anmeldung",
+    "emailPlaceholder": "E-Mail-Adresse eingeben",
+    "goBack": "Zurück",
+    "notConfigured": "Authentifizierung ist noch nicht eingerichtet.",
+    "sendResetLink": "Link zum Zurücksetzen senden",
+    "sending": "Wird gesendet...",
+    "subtitle": "Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen Link zum Zurücksetzen",
+    "success": {
+      "description": "Wir haben einen Link zum Zurücksetzen des Passworts gesendet an",
+      "help": "Keine E-Mail erhalten? Prüfen Sie Ihren Spam-Ordner oder versuchen Sie es erneut.",
+      "title": "Prüfen Sie Ihre E-Mail",
+      "tryAnother": "Andere E-Mail-Adresse versuchen"
+    },
+    "title": "Passwort zurücksetzen"
+  },
+  "hotkeyInput": {
+    "ariaLabel": "Drücken Sie eine Tastenkombination, um den Hotkey festzulegen",
+    "clickToChange": "Klicken zum Ändern",
+    "clickToChangeLower": "klicken zum Ändern",
+    "clickToSet": "Klicken, um Hotkey festzulegen",
+    "fnCaptureHint": "Drücken Sie eine Taste zum Kombinieren oder loslassen für Globe",
+    "fnHeldHint": "+ Taste oder loslassen für Globe",
+    "globe": "Globe",
+    "hotkeyLabel": "Hotkey",
+    "keyHint": "+ Taste",
+    "listening": "Lauscht...",
+    "pressAnyKey": "Beliebige Taste drücken oder Ctrl+Shift+K",
+    "pressAnyKeyMac": "Beliebige Taste drücken oder ⌘⇧K",
+    "recording": "Aufnahme",
+    "tryShortcut": "Versuchen Sie Ctrl+Shift+K",
+    "tryShortcutMac": "Versuchen Sie ⌘⇧K",
+    "remove": "Hotkey entfernen",
+    "addAnother": "Weiteren Hotkey hinzufügen",
+    "duplicate": "Bereits hinzugefügt",
+    "singleModifierNeedsRightSide": "{{key}} allein kann kein Kürzel sein. Drücke stattdessen {{alternative}} oder füge eine zweite Taste hinzu."
+  },
+  "languageSelector": {
+    "noLanguagesFound": "Keine Sprachen gefunden",
+    "searchPlaceholder": "Sprachen suchen"
+  },
+  "microphoneSettings": {
+    "builtIn": "(Integriert)",
+    "errors": {
+      "unableToAccess": "Zugriff auf das Mikrofon nicht möglich. Bitte prüfen Sie die Berechtigungen."
+    },
+    "helpText": "Wählen Sie ein bestimmtes Mikrofon oder verwenden Sie die Systemstandardeinstellung.",
+    "inputDevice": "Eingabegerät",
+    "noBuiltInDetected": "Kein integriertes Mikrofon erkannt. Systemstandard wird verwendet.",
+    "preferBuiltIn": {
+      "label": "Integriertes Mikrofon bevorzugen"
+    },
+    "selectPlaceholder": "Mikrofon auswählen",
+    "systemDefault": "Systemstandard",
+    "unknownDevice": "Unbekanntes Gerät",
+    "using": "Verwendet: {{device}}"
+  },
+  "settingsModal": {
+    "title": "Einstellungen"
+  },
+  "settingsPage": {
+    "account": {
+      "billing": {
+        "couldNotOpenDescription": "Die Abrechnungsseite konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
+        "couldNotOpenTitle": "Abrechnung konnte nicht geöffnet werden",
+        "contactOwnerTitle": "Wenden Sie sich an den Workspace-Inhaber",
+        "contactOwnerDescription": "Nur der Workspace-Inhaber kann die Abrechnung für diesen Workspace ändern."
+      },
+      "disabled": "Deaktiviert",
+      "featuresDisabled": "Kontofunktionen deaktiviert",
+      "featuresDisabledDescription": "Setzen Sie VITE_AUTH_URL in Ihrer .env-Datei, um Kontofunktionen zu aktivieren.",
+      "notConfigured": "Authentifizierung ist nicht konfiguriert",
+      "notSignedIn": "Nicht angemeldet",
+      "notSignedInDescription": "Erstellen Sie ein Konto, um Premium-Funktionen freizuschalten.",
+      "offline": "Offline",
+      "signOut": {
+        "endMeetingDescription": "Beim Abmelden wird die laufende Meeting-Aufnahme beendet. Was bisher aufgenommen wurde, bleibt in der Notiz.",
+        "endMeetingTitle": "Meeting-Aufnahme beenden?",
+        "failedDescription": "Beim Abmelden ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+        "failedTitle": "Abmeldung fehlgeschlagen",
+        "signOut": "Abmelden",
+        "signingOut": "Abmeldung läuft..."
+      },
+      "title": "Konto",
+      "user": "Benutzer",
+      "deleteAccount": {
+        "label": "Konto löschen",
+        "labelDescription": "Konto und persönliche Cloud-Daten dauerhaft löschen. Andere lokale Benutzer und Arbeitsbereichsdaten bleiben erhalten.",
+        "button": "Mein Konto löschen",
+        "deleting": "Wird gelöscht...",
+        "title": "Konto löschen?",
+        "description": "Dies löscht dauerhaft Ihr Meethu-Konto und Ihre persönlichen Daten. Arbeitsbereichsdaten und Daten anderer lokaler Benutzer bleiben auf diesem Gerät erhalten.",
+        "confirmText": "Konto löschen",
+        "eraseDeviceLabel": "Auch alle Daten von diesem Gerät löschen",
+        "eraseDeviceDescription": "Löscht Notizen und Arbeitsbereichscaches aller lokalen Benutzer, heruntergeladene Modelle, Einstellungen, Kalenderverbindungen, Anmeldedaten und Aufnahmen.",
+        "eraseDeviceWarning": "Diese geräteweite Löschung kann nicht rückgängig gemacht werden und betrifft alle lokalen Benutzer.",
+        "successTitle": "Konto gelöscht",
+        "successDescription": "Ihr Konto und Ihre persönlichen Daten wurden gelöscht. Andere lokale Benutzer, Arbeitsbereiche, Modelle und Geräteeinstellungen blieben erhalten.",
+        "partialCleanupDescription": "Ihr Konto wurde gelöscht, aber ein Teil der lokalen Bereinigung konnte nicht abgeschlossen werden. Andere Benutzer und Arbeitsbereichsdaten blieben erhalten.",
+        "failedTitle": "Löschung fehlgeschlagen",
+        "failedDescription": "Die Kontolöschung konnte nicht abgeschlossen werden. Es wurde keine geräteweite Löschung gestartet. Bitte versuchen Sie es erneut."
+      },
+      "profile": {
+        "name": {
+          "label": "Anzeigename",
+          "placeholder": "Ihr Name",
+          "save": "Speichern",
+          "saving": "Wird gespeichert...",
+          "saved": "Anzeigename aktualisiert",
+          "error": "Ihr Name konnte nicht aktualisiert werden"
+        },
+        "password": {
+          "label": "Passwort",
+          "description": "Ändern Sie das Passwort, mit dem Sie sich anmelden.",
+          "change": "Passwort ändern",
+          "dialogTitle": "Passwort ändern",
+          "dialogDescription": "Geben Sie Ihr aktuelles Passwort ein und wählen Sie ein neues.",
+          "currentLabel": "Aktuelles Passwort",
+          "newLabel": "Neues Passwort",
+          "confirmLabel": "Neues Passwort bestätigen",
+          "minLength": "Passwort muss mindestens 8 Zeichen lang sein",
+          "mismatch": "Die Passwörter stimmen nicht überein",
+          "revokeOthers": "Andere Geräte abmelden",
+          "submit": "Passwort aktualisieren",
+          "saving": "Wird aktualisiert...",
+          "cancel": "Abbrechen",
+          "saved": "Passwort aktualisiert"
+        },
+        "errors": {
+          "invalidPassword": "Ihr aktuelles Passwort ist falsch.",
+          "passwordTooShort": "Passwort muss mindestens 8 Zeichen lang sein.",
+          "passwordTooLong": "Das Passwort ist zu lang.",
+          "noPassword": "Für dieses Konto ist kein Passwort festgelegt.",
+          "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+        }
+      },
+      "signInCard": {
+        "title": "Bei Meethu anmelden",
+        "description": "Melde dich an, um dein Profil zu behalten und Notizen zwischen Geräten zu synchronisieren. Der Copilot funktioniert auch ohne Konto.",
+        "button": "Anmelden"
+      }
+    },
+    "aiModels": {
+      "modes": {
+        "selfHosted": "Selbst gehostet"
+      }
+    },
+    "developer": {
+      "dataManagementDescription": "Zwischengespeicherte Modelle und App-Daten verwalten",
+      "dataManagementTitle": "Datenverwaltung",
+      "resetAll": {
+        "confirmText": "Alles löschen",
+        "description": "Dies löscht dauerhaft alle lokalen Einstellungen, Transkriptionen, Audioaufnahmen, heruntergeladene KI-Modelle, Kalenderverbindungen und zwischengespeicherte Daten. Cloud-Daten und Ihr Konto werden nicht beeinträchtigt. Die App wird nach dem Zurücksetzen neu gestartet.",
+        "failedDescription": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut oder installieren Sie die App neu.",
+        "failedTitle": "Zurücksetzen fehlgeschlagen",
+        "successDescription": "Alles wurde zurückgesetzt. Die App wird jetzt neu gestartet.",
+        "successTitle": "Fertig",
+        "title": "Alle App-Daten zurücksetzen"
+      },
+      "resetAppData": "App-Daten zurücksetzen",
+      "resetAppDataDescription": "Alle lokalen Einstellungen, Transkriptionen, Audioaufnahmen, heruntergeladene Modelle und zwischengespeicherte Daten dauerhaft löschen"
+    },
+    "general": {
+      "appearance": {
+        "auto": "Auto",
+        "dark": "Dunkel",
+        "description": "Steuern Sie das Erscheinungsbild von Meethu",
+        "light": "Hell",
+        "theme": "Design",
+        "themeDescription": "Wählen Sie zwischen Hell, Dunkel oder Systemstandard",
+        "title": "Darstellung"
+      },
+      "hotkey": {
+        "title": "Diktat-Hotkey",
+        "linuxPttPermissionDescription": "Führen Sie diesen Befehl aus und melden Sie sich ab/an: sudo usermod -aG input $USER",
+        "linuxPttSetupDescription": "Ihr Benutzer benötigt Zugriff auf die Tastatureingabegeräte."
+      },
+      "meetingHotkey": {
+        "title": "Meeting-Modus-Hotkey",
+        "layoutLabel": "Beim Auslösen per Hotkey öffnen in:",
+        "layoutFullWidth": "Volle Breite",
+        "layoutSidePanel": "Seitenleiste",
+        "startTitle": "Meeting starten",
+        "startDescription": "Startet von überall eine Meeting-Aufnahme. Der Copilot öffnet sich dazu. Während eines Meetings öffnet es die Live-Notiz."
+      },
+      "voiceAgentHotkey": {
+        "title": "Sprachassistent-Hotkey"
+      },
+      "microphone": {
+        "description": "Wähle das Eingabegerät für Meetings",
+        "title": "Mikrofon"
+      },
+      "soundEffects": {
+        "dictationSounds": "Meeting-Töne",
+        "dictationSoundsDescription": "Ein leises Zwitschern vor einem Meeting, beim Start und beim Ende. Direkt vor und nach der Aufnahme, daher nicht im Transkript",
+        "title": "Soundeffekte"
+      },
+      "notifications": {
+        "title": "Benachrichtigungen",
+        "description": "Legen Sie fest, welche Benachrichtigungen Meethu anzeigen darf",
+        "disableAll": "Alle Benachrichtigungen deaktivieren",
+        "disableAllDescription": "Alles stummschalten außer Fehlermeldungen",
+        "meetingDetection": "Meeting-Erkennung",
+        "meetingDetectionDescription": "Benachrichtigen, wenn ein Meeting erkannt wird, um die Aufnahme zu starten",
+        "calendarReminders": "Kalendererinnerungen",
+        "calendarRemindersDescription": "Benachrichtigen, wenn ein geplantes Meeting bald beginnt",
+        "autoStartOnDetection": "Aufnahme automatisch starten",
+        "autoStartOnDetectionDescription": "Wenn Meeting-Sprache erkannt wird, sofort eine Meeting-Notiz starten statt nachzufragen"
+      },
+      "startup": {
+        "launchAtLogin": "Beim Anmelden starten",
+        "launchAtLoginDescription": "Meethu bei der Anmeldung im Hintergrund starten",
+        "title": "Autostart",
+        "description": "Steuern Sie das Verhalten von Meethu beim Start",
+        "startMinimized": "Minimiert starten",
+        "startMinimizedDescription": "Starten, ohne das Einstellungsfenster anzuzeigen",
+        "needsApproval": {
+          "title": "Bestätigung in den Systemeinstellungen erforderlich",
+          "description": "macOS hat Meethu als Anmeldeobjekt registriert, wartet aber darauf, dass du es unter Anmeldeobjekte erlaubst.",
+          "action": "Anmeldeobjekte öffnen"
+        }
+      },
+      "updates": {
+        "automaticUpdates": "Automatische Updates",
+        "automaticUpdatesDescription": "Updates im Hintergrund herunterladen und installieren",
+        "badges": {
+          "dev": "Dev",
+          "latest": "Aktuell",
+          "update": "Update"
+        },
+        "checkForUpdates": "Nach Updates suchen",
+        "checking": "Wird geprüft...",
+        "currentVersion": "Aktuelle Version",
+        "devMode": "Entwicklungsmodus aktiv",
+        "dialogs": {
+          "almostThere": {
+            "description": "Das Update ist fast fertig. Bitte warten Sie einen Moment.",
+            "title": "Fast geschafft"
+          },
+          "checkFailed": {
+            "description": "Beim Suchen nach Updates ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut.",
+            "title": "Update-Prüfung fehlgeschlagen"
+          },
+          "downloadFailed": {
+            "description": "Beim Herunterladen des Updates ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+            "title": "Update-Download fehlgeschlagen"
+          },
+          "installFailed": {
+            "description": "Beim Installieren des Updates ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+            "title": "Update-Installation fehlgeschlagen"
+          },
+          "installUpdate": {
+            "confirmText": "Installieren & neu starten",
+            "description": "Meethu startet neu, um das Update anzuwenden.",
+            "title": "Update installieren"
+          },
+          "noUpdates": {
+            "description": "Sie verwenden die neueste Version.",
+            "title": "Keine Updates"
+          }
+        },
+        "downloadUpdate": "Update {{version}} herunterladen",
+        "downloading": "Wird heruntergeladen... {{progress}}%",
+        "installAndRestart": "Installieren & neu starten",
+        "latestVersion": "Sie verwenden die neueste Version",
+        "managedByPackageManager": "Updates werden über deinen Paketmanager installiert",
+        "newVersionAvailable": "Neue Version verfügbar",
+        "restarting": "Wird neu gestartet...",
+        "title": "Updates",
+        "versionPlaceholder": "—",
+        "whatsNew": "Neu in v{{version}}",
+        "easterEgg": "Meethu sagt Hallo 🦜"
+      },
+      "translationHotkey": {
+        "title": "Übersetzungs-Hotkey"
+      },
+      "copilotWindow": {
+        "title": "Copilot-Fenster",
+        "description": "Blendet das Copilot-Fenster während eines Meetings ein oder aus.",
+        "hotkeyLabel": "Hilfe-Tastenkürzel",
+        "hotkeyHelp": "Im Meeting: drücken, um Hilfe zu bekommen; der Copilot folgt dann eine Weile weiter. Außerhalb eines Meetings blendet es das Fenster ein oder aus. Klicken und dann die Tasten drücken; die Rücktaste löscht."
+      }
+    },
+    "permissions": {
+      "description": "Systemberechtigungen testen und verwalten, die Meethu für den ordnungsgemäßen Betrieb benötigt",
+      "microphoneDescription": "Erfasst deine Stimme in Meetings und bei der Spracheingabe",
+      "microphoneTitle": "Mikrofon",
+      "optional": "Optional",
+      "systemAudioTitle": "Systemaudio",
+      "systemAudioDescription": "Transkribiert Meetings, Anrufe, Vorträge, Podcasts und andere Systemaudios.",
+      "grantAccess": "Zugriff gewähren",
+      "title": "Berechtigungen"
+    },
+    "privacy": {
+      "audioStorageUsage": "Speicherverbrauch",
+      "audioStorageFiles": "{{count}} Dateien, {{size}}",
+      "audioStorageEmpty": "Keine Audiodateien gespeichert",
+      "clearAllAudio": "Alle Audiodateien löschen",
+      "leavesDescription": "Meetings, Notizen und Projektdateien werden nur hier gespeichert. Damit sie ihre Arbeit tun können, werden diese Teile verschickt:"
+    },
+    "transcription": {
+      "modes": {
+        "providers": "Cloud-Anbieter",
+        "local": "Lokal",
+        "selfHosted": "Selbst gehostet",
+        "providersDesc": "Eigenen API-Schlüssel nutzen.",
+        "localDesc": "Modelle auf dem Gerät. Voll privat.",
+        "selfHostedDesc": "Eigener Server in Ihrem Netzwerk."
+      },
+      "aec": {
+        "toggle": {
+          "title": "Echounterdrückung für Meetings",
+          "description": "Unterdrückt Meeting-Audio, das in Ihr Mikrofon gelangt. Lassen Sie dies bei Verwendung von Kopfhörern oder Ohrhörern deaktiviert – es gibt kein Echo zu unterdrücken und es kann Ihre Stimme vollständig unterdrücken."
+        }
+      }
+    },
+    "about": {
+      "title": "Über",
+      "description": "Ein Live-Copilot für Meetings: transkribiert deine Anrufe und zeigt Hilfekarten, während du sprichst."
+    }
+  },
+  "models": {
+    "learnMore": "Mehr erfahren",
+    "noneAvailable": "Keine Modelle verfügbar",
+    "descriptions": {
+      "cohere": {
+        "cohere_transcribe_03_2026": "Präzisestes lokales ASR (5,42 % durchschnittliche WER, 14 Sprachen). Keine automatische Spracherkennung"
+      },
+      "parakeet": {
+        "parakeet_tdt_0_6b_v3": "Schnelle mehrsprachige ASR mit automatischer Spracherkennung (25 Sprachen)",
+        "parakeet_unified_en_0_6b": "Englisch-only ASR mit Spitzen-Genauigkeit (5,91% durchschnittliche WER)",
+        "nemotron_speech_streaming_en_0_6b": "Englische Streaming-ASR von NVIDIA Nemotron",
+        "nemotron_3_5_asr_streaming_0_6b": "Mehrsprachige Streaming-ASR von NVIDIA Nemotron mit automatischer Spracherkennung (15 Sprachen)",
+        "orukeet": "Feinabgestimmtes Parakeet für mehrsprachige Spracherkennung"
+      },
+      "diarization": {
+        "segmentation": "Sprachgrenzerkennung für die Sprecherzuordnung",
+        "embedding_en": "Stimmerkennung zur Sprecheridentifikation"
+      },
+      "whisper": {
+        "tiny": "Am schnellsten, geringere Qualität",
+        "base": "Gute Balance",
+        "small": "Bessere Qualität, langsamer",
+        "medium": "Hohe Qualität",
+        "large": "Beste Qualität, am langsamsten",
+        "turbo": "Schnell mit guter Qualität"
+      },
+      "transcription": {
+        "openai_gpt_transcribe": "Neueste, genaueste Transkription",
+        "openai_gpt_4o_mini_transcribe": "Schnelle und genaue Transkription",
+        "openai_gpt_4o_transcribe": "Genaueste Transkription",
+        "openai_whisper_1": "Originales Whisper-Modell",
+        "groq_whisper_large_v3": "Hochpräzise Spracherkennung",
+        "groq_whisper_large_v3_turbo": "216x Echtzeitgeschwindigkeit",
+        "mistral_voxtral_mini_latest": "Schnelle mehrsprachige Transkription",
+        "gemini_3_5_transcribe": "Googles Gemini-Spracherkennung",
+        "gemini_3_5_transcribe_live": "Spracherkennung per Echtzeit-Streaming",
+        "corti_transcribe": "Medizinische Transkription in klinischer Qualität",
+        "xai_grok_stt": "Hochpräzise Spracherkennung von xAI",
+        "deepgram_nova_3": "Deepgrams genauestes Echtzeitmodell",
+        "assemblyai_universal_streaming_english": "Unveränderliche Echtzeit-Transkripte, Englisch",
+        "assemblyai_universal_streaming_multilingual": "Unveränderliche Echtzeit-Transkripte, mehrsprachig",
+        "assemblyai_universal_3_5_pro": "Höchste Genauigkeit in Echtzeit, 18 Sprachen"
+      },
+      "cloud": {
+        "openai_gpt_5_2": "Starkes Reasoning-Modell",
+        "openai_gpt_5_mini": "Schnell und kosteneffizient",
+        "openai_gpt_5_nano": "Ultraschnell, niedrige Latenz",
+        "openai_gpt_4_1": "Starke Basis, 1M Kontext",
+        "openai_gpt_4_1_mini": "Kleineres GPT-4.1-Modell",
+        "openai_gpt_4_1_nano": "GPT-4.1 mit der niedrigsten Latenz",
+        "anthropic_claude_fable_5_1": "Leistungsstärkstes Modell von Anthropic, Mythos-Klasse",
+        "anthropic_claude_fable_5": "Vorheriges Flaggschiff der Mythos-Klasse",
+        "anthropic_claude_opus_5_5": "Neuestes Opus-Modell für komplexes Reasoning, 1M Kontext",
+        "anthropic_claude_sonnet_5_5": "Neuestes Sonnet: schnell und leistungsfähig für die tägliche Arbeit, 1M Kontext",
+        "anthropic_claude_haiku_5_5": "Schnellstes und günstigstes Claude-Modell, 1M Kontext",
+        "anthropic_claude_sonnet_5": "Schnelles, leistungsfähiges Assistentenmodell zu geringeren Kosten",
+        "anthropic_claude_sonnet_4_6": "Ausgewogene Leistung",
+        "anthropic_claude_sonnet_4_5": "Vorherige Sonnet-Generation",
+        "anthropic_claude_haiku_4_5": "Schnell mit nahezu Frontier-Intelligenz",
+        "gemini_gemini_3_5_flash": "Neuestes schnelles, leistungsstarkes Gemini-Modell",
+        "gemini_gemini_3_5_flash_lite": "Schnellstes, kostengünstigstes 3.5-Modell",
+        "gemini_gemini_3_1_pro_preview": "Flaggschiff der nächsten Generation für komplexes Reasoning",
+        "gemini_gemini_3_1_flash_lite": "Leistung auf Frontier-Niveau zu geringen Kosten",
+        "gemini_gemini_3_flash_preview": "Ultraschnelles Modell der nächsten Generation mit hoher Leistungsfähigkeit",
+        "gemini_gemini_2_5_flash_lite": "Niedrigste Latenz und Kosten",
+        "gemini_gemma_4_31b_it": "Googles größtes Gemma 4, 31B dicht, 256K Kontext",
+        "gemini_gemma_4_26b_a4b_it": "Googles Gemma 4 MoE, 4B aktive Parameter, 256K Kontext",
+        "groq_openai_gpt_oss_120b": "OpenAIs Open-Source-Flaggschiff, 500 T/s",
+        "groq_qwen_qwen3_8_27b": "Schnelles Qwen-Modell, 450 T/s, 131K Kontext",
+        "groq_openai_gpt_oss_20b": "Schnelles Open-Source-Modell, 1000 T/s",
+        "openai_gpt_6_astra": "Leistungsstärkstes Modell von OpenAI für Coding und Forschung",
+        "openai_gpt_5_6_sol": "Flaggschiff-GPT-5.6 für komplexes Coding und Forschung",
+        "openai_gpt_5_6_terra": "Ausgewogenes GPT-5.6 für die tägliche Arbeit",
+        "openai_gpt_5_6_luna": "Schnellstes und günstigstes GPT-5.6",
+        "openai_gpt_5_5": "Frontier-Modell für komplexes Reasoning",
+        "anthropic_claude_opus_5": "Vorheriges Opus-Flaggschiff, 1M Kontext",
+        "anthropic_claude_opus_4_8": "Leistungsstarkes Opus-Modell für Ehrlichkeit und Zuverlässigkeit",
+        "anthropic_claude_opus_4_7": "Leistungsstarkes Opus-Modell",
+        "anthropic_claude_opus_4_6": "Vorherige Opus-Generation, 1M Kontext",
+        "anthropic_claude_opus_4_5": "Früheres Opus-Modell",
+        "corti_corti_s1_instant": "Schnelles Gesundheitsmodell, ohne Reasoning-Spur",
+        "corti_corti_s1": "Leistungsfähigstes klinisches Modell mit Reasoning",
+        "corti_corti_s1_mini_instant": "Kompaktes Gesundheitsmodell, am schnellsten und günstigsten",
+        "corti_corti_s1_mini": "Kompaktes klinisches Modell mit Reasoning zum halben Preis"
+      },
+      "enterprise": {
+        "bedrock_claude_fable_5": "Leistungsstärkstes Claude-Modell. Ideal für die schwierigsten Assistenten-Aufgaben.",
+        "bedrock_claude_haiku_4_5": "Schnell und günstig. Ideal zum Bereinigen von Text.",
+        "bedrock_claude_sonnet_5": "Ausgewogen. Empfohlener Standard für Assistenten-Aufgaben.",
+        "bedrock_claude_opus_4_8": "Höchste Intelligenz. Für komplexe Assistenten-Aufgaben.",
+        "bedrock_gpt_oss_120b": "Offenes OpenAI-Modell. Starkes Reasoning zu geringen Kosten.",
+        "bedrock_deepseek_v3_2": "Offenes Frontier-Modell. Starker Wert für Assistenten-Aufgaben.",
+        "bedrock_qwen3_next_80b": "Sparsames offenes Modell. Schnell und mehrsprachig.",
+        "vertex_gemini_2_5_flash": "Fast multimodal model via Vertex",
+        "vertex_gemini_2_5_pro": "Advanced reasoning via Vertex"
+      },
+      "local": {
+        "qwen_qwen3_5_9b_q4_k_m": "Leistungsstarkes Hybridmodell",
+        "qwen_qwen3_5_4b_q4_k_m": "Ausgewogenes Qwen3.5 für allgemeine Nutzung",
+        "qwen_qwen3_5_2b_q4_k_m": "Kompaktes Qwen3.5 für schnelle Aufgaben",
+        "qwen_qwen3_8b_q4_k_m": "Neuestes Qwen3 mit Thinking-Mode-Unterstützung",
+        "qwen_qwen3_8b_q5_k_m": "Qwen3 mit höherer Qualität und Thinking-Mode",
+        "qwen_qwen3_4b_q4_k_m": "Kompaktes Qwen3 mit Reasoning-Fähigkeiten",
+        "qwen_qwen3_1_7b_q8_0": "Kleines, aber fähiges Qwen3-Modell",
+        "qwen_qwen3_32b_q4_k_m": "Leistungsstärkstes lokales Qwen3 mit tiefem Reasoning",
+        "qwen_qwen2_5_1_5b_instruct_q5_k_m": "Kleines Modell, gut für grundlegende Aufgaben",
+        "qwen_qwen2_5_3b_instruct_q5_k_m": "Ausgewogenes Modell für den allgemeinen Einsatz",
+        "qwen_qwen2_5_7b_instruct_q4_k_m": "Großes Modell mit hoher Qualität (Q4_K_M)",
+        "qwen_qwen2_5_7b_instruct_q5_k_m": "Großes Modell, hochwertiges Reasoning (Q5_K_M)",
+        "mistral_mistral_7b_instruct_v0_3_q4_k_m": "Schnelles und effizientes Instruction-Modell",
+        "mistral_mistral_7b_instruct_v0_3_q5_k_m": "Instruction-Modell mit höherer Qualität",
+        "mistral_nemo_12b_instruct_q4_k_m": "Mistrals 12B-Modell, starke mehrsprachige Leistung",
+        "llama_llama_3_2_1b_instruct_q4_k_m": "Winziges Modell für Edge-Geräte",
+        "llama_llama_3_2_3b_instruct_q4_k_m": "Kleines, aber fähiges mehrsprachiges Modell",
+        "llama_llama_3_1_8b_instruct_q4_k_m": "Leistungsstarkes Modell mit hoher Performance",
+        "openai_oss_gpt_oss_20b_mxfp4": "Open-Weight-Modell von OpenAI für Consumer-Hardware",
+        "gemma_gemma_3_4b_it_q4_k_m": "Googles Open-Weight-Modell, gutes Gleichgewicht aus Geschwindigkeit und Qualität",
+        "gemma_gemma_4_31b_it_q4_k_m": "Googles größtes Gemma 4, beste Qualität",
+        "gemma_gemma_4_31b_it_qat_q4_0": "Offizieller QAT-Build von Google, kleiner bei gleicher Qualität",
+        "gemma_gemma_4_26b_a4b_it_q4_k_m": "Googles MoE Gemma 4, schnell mit 4B aktiven Parametern",
+        "gemma_gemma_4_26b_a4b_it_qat_q4_0": "Offizieller QAT-MoE-Build von Google, kleiner bei gleicher Qualität",
+        "gemma_gemma_4_e4b_it_q4_k_m": "Googles neuestes multimodales Modell, starkes Reasoning",
+        "gemma_gemma_4_e4b_it_qat_q4_0": "Offizieller QAT-Build von Google, starkes Reasoning, kleinere Größe",
+        "gemma_gemma_4_e2b_it_q4_k_m": "Kompaktes Gemma 4 von Google, schnell und effizient",
+        "gemma_gemma_4_e2b_it_qat_q4_0": "Kompakter offizieller QAT-Build von Google, Qualität erhalten",
+        "gemma_gemma_3_12b_it_q4_k_m": "Googles Mittelklasse-Modell, starkes Reasoning",
+        "gemma_gemma_3_1b_it_q4_k_m": "Ultraschnelles Google-Modell, ideal für kurze Diktat-Bereinigung",
+        "liquidai_lfm2_5_1_2b_instruct_q4_k_m": "Effizientes On-Device-Modell von Liquid AI, hervorragende Anweisungsbefolgung",
+        "liquidai_lfm2_5_8b_a1b_q4_k_m": "MoE von Liquid AI, hohe Qualität mit nur 1,5B aktiven Parametern",
+        "liquidai_lfm2_2_6b_q4_k_m": "Ausgewogenes LFM2 für hochwertigere Bereinigung",
+        "liquidai_lfm2_5_350m_q8_0": "Ultraleichtes Modell für schnelle Diktatbereinigung",
+        "liquidai_lfm2_5_230m_q8_0": "Winziges Modell, sofortige Bereinigung auf bescheidener Hardware"
+      }
+    }
+  },
+  "sidebar": {
+    "integrations": "Integrationen",
+    "defaultUser": "Benutzer",
+    "accountMenu": "Konto: {{name}}"
+  },
+  "chat": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "previousWeek": "Letzte 7 Tage",
+    "older": "Älter"
+  },
+  "notes": {
+    "sidebar": {
+      "newNote": "Neue Notiz"
+    },
+    "folders": {
+      "defaults": {
+        "personal": "Persönlich",
+        "meetings": "Besprechungen",
+        "videos": "Videos"
+      },
+      "folderName": "Ordnername",
+      "couldNotCreate": "Ordner konnte nicht erstellt werden"
+    },
+    "list": {
+      "newNote": "Neue Notiz",
+      "untitled": "Unbenannt",
+      "untitledNote": "Unbenannte Notiz",
+      "timeNow": "Jetzt",
+      "minutesAgo": "vor {{count}}m",
+      "hoursAgo": "vor {{count}}h",
+      "daysAgo": "vor {{count}}T"
+    },
+    "editor": {
+      "untitled": "Unbenannt",
+      "noteTitle": "Notiztitel",
+      "stop": "Stopp",
+      "transcribe": "Transkribieren",
+      "asMarkdown": "Als Markdown",
+      "asPlainText": "Als Klartext",
+      "asTranscriptText": "Als Textdatei (.txt)",
+      "asSubtitles": "Als Untertitel (.srt)",
+      "asJson": "Als JSON (.json)",
+      "asTranscriptMarkdown": "Als Markdown (.md)",
+      "aiSummary": "KI-Zusammenfassung",
+      "saving": "Wird gespeichert",
+      "transcriptEmptyTitle": "Noch kein Transkript",
+      "transcriptEmptyDescription": "Starte eine Aufnahme und Meethu fängt jedes Wort auf.",
+      "startRecording": "Aufnahme starten",
+      "startWriting": "Schreibe los...",
+      "staleIndicator": "Der Inhalt hat sich seit der Verbesserung geändert",
+      "transcript": "Transkript",
+      "notes": "Ihre Notizen",
+      "conversationWillAppear": "Gespräch wird hier angezeigt...",
+      "noFolder": "Kein Ordner",
+      "participants": "Teilnehmer",
+      "table": {
+        "actions": "Tabellenaktionen",
+        "insertRowAbove": "Zeile oberhalb einfügen",
+        "insertRowBelow": "Zeile unterhalb einfügen",
+        "insertColumnLeft": "Spalte links einfügen",
+        "insertColumnRight": "Spalte rechts einfügen",
+        "deleteRow": "Zeile löschen",
+        "deleteColumn": "Spalte löschen",
+        "deleteTable": "Tabelle löschen"
+      },
+      "format": {
+        "toolbar": "Formatierung",
+        "withShortcut": "{{action}} ({{shortcut}})",
+        "bold": "Fett",
+        "italic": "Kursiv",
+        "strike": "Durchgestrichen",
+        "code": "Code",
+        "textStyle": "Textstil",
+        "paragraph": "Normaler Text",
+        "heading1": "Überschrift 1",
+        "heading2": "Überschrift 2",
+        "heading3": "Überschrift 3",
+        "bulletList": "Aufzählung",
+        "orderedList": "Nummerierte Liste",
+        "taskList": "Checkliste",
+        "blockquote": "Zitat",
+        "table": "Tabelle einfügen"
+      },
+      "cards": "Karten"
+    },
+    "upload": {
+      "transcriptionFailed": "Transkription fehlgeschlagen"
+    },
+    "meeting": {
+      "title": "Besprechungsnotizen",
+      "unsupportedSelfHosted": "Die Notizaufnahme kann noch keinen selbst gehosteten Endpunkt verwenden. Öffne die Einstellungen und wähle Lokal oder einen Streaming-Anbieter.",
+      "unsupportedProvider": "Die Notizaufnahme kann {{provider}} nicht für die Live-Transkription verwenden. Öffne die Einstellungen und wähle Lokal oder einen Streaming-Anbieter.",
+      "noProviderSelected": "Für die Notizaufnahme ist kein Anbieter ausgewählt. Öffne die Einstellungen und wähle Lokal oder einen Streaming-Anbieter.",
+      "signInRequired": "Für die Notizaufnahme musst du angemeldet sein. Bitte melde dich an.",
+      "signInExpired": "Deine Anmeldung ist abgelaufen, daher kann die Notizaufnahme ihre Verbindung nicht erneuern und stoppt möglicherweise. Melde dich nach dem Ende dieser Aufnahme erneut an.",
+      "localTranscriptionBehind": "Dieser Computer kommt mit der lokalen Transkription nicht hinterher. Zeilen erscheinen verspätet. Ein kleineres Modell in den Einstellungen würde mithalten.",
+      "systemAudioSilent": {
+        "title": "Noch kein Meeting-Ton erkannt",
+        "description": "Bisher hat nur Ihr Mikrofon Ton aufgenommen. Sie sind in einem Videoanruf? Prüfen Sie, ob der Meeting-Ton auf diesem Computer wiedergegeben wird und nicht stummgeschaltet ist. Sie nehmen vor Ort auf? Dann können Sie diesen Hinweis ignorieren – Ihr Mikrofon nimmt den Raum auf."
+      },
+      "systemAudioInterrupted": {
+        "title": "Meeting-Ton unterbrochen",
+        "description": "Die Aufnahme des Systemtons wurde unterbrochen und startet neu. Einige Sekunden des Gesprächs können im Transkript fehlen."
+      },
+      "systemAudioStopped": {
+        "title": "Meeting-Ton gestoppt",
+        "description": "Meethu nimmt die anderen Teilnehmer nicht mehr auf. Beenden Sie die Aufnahme und starten Sie sie erneut, oder prüfen Sie Ihr Audioausgabegerät."
+      },
+      "systemAudioQuiet": {
+        "title": "Meeting-Audio ist verstummt",
+        "description": "Seit einigen Minuten war niemand zu hören. Falls das Gespräch noch läuft, prüfen Sie Ihr Audioausgabegerät."
+      },
+      "reconnecting": {
+        "title": "Transkription wird neu verbunden",
+        "description": "Die Verbindung ist abgebrochen. Der Ton wird aufbewahrt und danach transkribiert."
+      }
+    },
+    "meetingPill": {
+      "returnToNote": "Zurück zur Aufnahme",
+      "waitingForMicrophone": "Warte auf Mikrofon"
+    },
+    "empty": {
+      "title": "Noch keine Notizen hier",
+      "emptyFolder": "Keine Notizen in diesem Ordner"
+    },
+    "context": {
+      "searchFolders": "Ordner suchen...",
+      "noResults": "Keine Ordner gefunden",
+      "newFolder": "Neuer Ordner"
+    },
+    "actions": {
+      "done": "Fertig",
+      "emptyReply": "Das Modell hat eine leere Antwort zurückgegeben. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
+      "builtin": {
+        "generateNotes": {
+          "name": "KI-Zusammenfassung",
+          "description": "Notizen bereinigen, strukturieren und verbessern"
+        },
+        "followUpEmail": {
+          "name": "Follow-up-E-Mail",
+          "description": "Entwirf eine Follow-up-E-Mail aus Notizen und Transkript",
+          "cta": "Follow-up-E-Mail entwerfen"
+        },
+        "detailedNotes": {
+          "name": "Ausführliche Notizen",
+          "description": "Präzise, umfassende Meeting-Notizen mit Entscheidungen und Aufgaben"
+        },
+        "makeTodos": {
+          "name": "Aufgabenliste erstellen",
+          "description": "Alle Aufgaben und ihre Verantwortlichen im Chat auflisten"
+        },
+        "createOutline": {
+          "name": "Gliederung erstellen",
+          "description": "Die Themen der Notiz im Chat gliedern"
+        },
+        "oneOnOne": {
+          "name": "1:1",
+          "description": "Updates, Feedback, Entwicklung und nächste Schritte aus einem Einzelgespräch"
+        },
+        "standUp": {
+          "name": "Stand-up",
+          "description": "Fortschritt, Pläne und Blocker jeder Person"
+        },
+        "salesCall": {
+          "name": "Verkaufsgespräch",
+          "description": "Bedarf, Einwände, Budget und Entscheidungsprozess"
+        },
+        "userInterview": {
+          "name": "Nutzerinterview",
+          "description": "Arbeitsablauf, Probleme, Reaktionen und Zitate einer teilnehmenden Person"
+        },
+        "shorten": {
+          "name": "Notizen kürzen",
+          "description": "Die gespeicherte KI-Zusammenfassung kürzen und wichtige Fakten beibehalten",
+          "cta": "Notizen kürzen"
+        },
+        "addTldr": {
+          "name": "Kurzfassung schreiben",
+          "description": "Eine Kurzfassung mit zwei bis drei Sätzen im Chat schreiben",
+          "cta": "Kurzfassung schreiben"
+        },
+        "slackUpdate": {
+          "name": "Slack-Update",
+          "description": "Ein kurzes Team-Update für Slack schreiben",
+          "cta": "Slack-Update schreiben"
+        },
+        "lengthen": {
+          "name": "Notizen erweitern",
+          "description": "Die gespeicherte KI-Zusammenfassung mit belegten Details erweitern",
+          "cta": "Notizen erweitern"
+        }
+      },
+      "errors": {
+        "actionFailed": "Aktion fehlgeschlagen",
+        "outputTruncated": "Dem KI-Modell ging der Platz aus, bevor es fertig war. Die Notiz bleibt daher unverändert.",
+        "nothingToSummarize": "Diese Notiz enthält noch nichts zum Zusammenfassen, daher bleibt die KI-Zusammenfassung unverändert."
+      },
+      "applied": "KI-Zusammenfassung mit {{name}} aktualisiert"
+    },
+    "enhance": {
+      "title": "Verbesserungsfehler"
+    },
+    "speaker": {
+      "you": "Du",
+      "them": "Gegenüber",
+      "unknown": "Unbekannter Sprecher",
+      "label": "Sprecher {{n}}",
+      "nameOrEmailPlaceholder": "Name oder E-Mail eingeben",
+      "knownSpeakers": "Bekannte Sprecher",
+      "thisIsMe": "Das bin ich",
+      "meetingAttendees": "Meeting-Teilnehmer",
+      "createNewPrefix": "Erstellen",
+      "addContact": "Kontakt hinzufügen",
+      "emailPlaceholder": "name@beispiel.de",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "selected": "{{n}} ausgewählt",
+      "assignTo": "Zuweisen zu…",
+      "deselectAll": "Alle abwählen",
+      "state": {
+        "provisional": "Vorläufig",
+        "confirmed": "Bestätigt",
+        "suggested": "Vorgeschlagen",
+        "locked": "Fixiert"
+      },
+      "pill": {
+        "identifying": "Sprecher werden identifiziert",
+        "notLabeled": "Sprecher nicht beschriftet",
+        "finalizing": "Sprecher werden finalisiert…",
+        "justYou": "Nur du",
+        "assumedHint": "Standard: 2 — bei Bedarf anpassen",
+        "speakersLabel": "Sprecher",
+        "labelToggle": "Sprecher beschriften",
+        "toggleAria": "Sprechererkennung für diese Aufnahme umschalten",
+        "incAria": "Erwartete Sprecheranzahl erhöhen",
+        "decAria": "Erwartete Sprecheranzahl verringern"
+      },
+      "consentNotice": "Hole immer die Zustimmung ein, wenn du andere aufnimmst"
+    },
+    "assistantUndo": {
+      "applied": "Der Assistent hat „{{title}}“ aktualisiert",
+      "changed": "Diese Notiz wurde nach der Änderung des Assistenten erneut geändert. Rückgängig ist nicht mehr verfügbar.",
+      "failed": "Die Änderung konnte nicht rückgängig gemacht werden. Bitte versuche es erneut."
+    }
+  },
+  "apiKeyInput": {
+    "placeholder": "API-Schlüssel eingeben"
+  },
+  "gpu": {
+    "transcriptionBanner": "Transkription mit GPU beschleunigen",
+    "activeBackend": "{{backend}}-Beschleunigung aktiv",
+    "readyBackend": "{{backend}}-Beschleunigung bereit",
+    "activatingBackend": "{{backend}} wird aktiviert...",
+    "enableBackend": "{{backend}} aktivieren",
+    "cudaDescription": "CUDA-Beschleunigung für unterstützte NVIDIA-GPUs. Erfordert einen aktuellen kompatiblen NVIDIA-Treiber.",
+    "vulkanDescription": "Vulkan-Beschleunigung für kompatible AMD-, Intel- und NVIDIA-GPUs.",
+    "activationFailed": "GPU-Beschleunigung nicht verfügbar",
+    "activationFailedDescription": "Meethu verwendet die CPU-Transkription.",
+    "retryActivation": "GPU-Beschleunigung erneut versuchen",
+    "redownloadNeeded": "GPU-Paket muss erneut heruntergeladen werden",
+    "redownloadNeededDescription": "Diese Version von Meethu kann dein installiertes GPU-Paket nicht verwenden. Lade es erneut herunter, um die GPU-Beschleunigung wieder einzuschalten.",
+    "redownloadButton": "GPU-Paket erneut herunterladen",
+    "downloadFailed": "Das GPU-Paket konnte nicht heruntergeladen werden.",
+    "remove": "Entfernen",
+    "dismiss": "Nicht jetzt",
+    "cancel": "Abbrechen",
+    "removeConfirmTitle": "GPU-Beschleunigung entfernen?",
+    "removeConfirmDescription": "Die heruntergeladenen GPU-Laufzeitdateien werden von deinem Gerät entfernt."
+  },
+  "app": {
+    "toasts": {
+      "hotkeyChanged": {
+        "title": "Tastenkombination geändert",
+        "description": "\"{{original}}\" war nicht verfügbar. Stattdessen wird \"{{fallback}}\" verwendet. Du kannst dies in den Einstellungen ändern."
+      },
+      "hotkeyUnavailable": {
+        "title": "Tastenkombination nicht verfügbar",
+        "description": "Die ausgewählte Tastenkombination konnte nicht registriert werden. Bitte wähle eine andere in den Einstellungen."
+      },
+      "addedToDict": "{{words}} zu deinem Wörterbuch hinzugefügt",
+      "undo": "Rückgängig",
+      "accessibilityMissing": {
+        "title": "Bedienungshilfen-Berechtigungen erforderlich",
+        "description": "Meethu benötigt Bedienungshilfen-Berechtigungen, um Ihren Hotkey zu erkennen und Text einzufügen. Bitte aktivieren Sie diese in der Systemsteuerung."
+      },
+      "gpuFallback": {
+        "title": "GPU-Beschleunigung nicht verfügbar",
+        "description": "Meethu verwendet die CPU-Transkription.",
+        "retry": "GPU erneut versuchen"
+      },
+      "gpuPackMigration": {
+        "title": "GPU-Paket muss erneut heruntergeladen werden",
+        "description": "Diese Version kann dein bisheriges GPU-Paket ({{packs}}) nicht verwenden. Lade es in den Einstellungen erneut herunter, um die GPU-Beschleunigung wieder einzuschalten."
+      },
+      "cleanupFailed": {
+        "title": "Bereinigung fehlgeschlagen",
+        "description": "Dein Diktat wurde ohne KI-Bereinigung eingefügt."
+      }
+    },
+    "mic": {
+      "hotkeyToSpeak": "{{hotkey}} zum Sprechen",
+      "recording": "Aufnahme...",
+      "processing": "Verarbeitung...",
+      "clickToSpeak": "Klicken zum Sprechen",
+      "waitingForMicrophone": "Warte auf Mikrofon…"
+    },
+    "buttons": {
+      "cancelRecording": "Aufnahme abbrechen",
+      "cancelProcessing": "Verarbeitung abbrechen"
+    },
+    "commandMenu": {
+      "stopListening": "Aufnahme beenden",
+      "startListening": "Aufnahme starten",
+      "hideForNow": "Vorerst ausblenden",
+      "askAssistant": "Assistent fragen",
+      "busyRecording": "Beende zuerst die laufende Aufnahme",
+      "startMeetingRecording": "Meeting-Aufnahme starten"
+    }
+  },
+  "agentMode": {
+    "chat": {
+      "errorPrefix": "Fehler",
+      "emptyResponse": "Das Modell hat keine Antwort zurückgegeben."
+    },
+    "input": {
+      "listening": "Hört zu...",
+      "transcribing": "Transkribiert...",
+      "thinking": "Denkt nach...",
+      "typeMessage": "Nachricht eingeben...",
+      "send": "Senden",
+      "voiceDraftStreamingOnly": "Spracheingabe ist mit Ihrem Transkriptionsanbieter nicht verfügbar: Er unterstützt nur Live-Diktat. Wählen Sie unter Einstellungen → Sprache zu Text einen anderen Anbieter.",
+      "commands": "Befehle",
+      "slashNavigate": "zum Navigieren",
+      "slashSelect": "zum Auswählen",
+      "slashClose": "zum Schließen"
+    },
+    "tools": {
+      "search_notesStatus": "Notizen werden durchsucht...",
+      "email_draftStatus": "E-Mail wird vorbereitet...",
+      "find_contactStatus": "Kontakte werden gesucht...",
+      "github_search_issuesStatus": "GitHub wird durchsucht...",
+      "github_create_issueStatus": "GitHub-Issue wird vorbereitet...",
+      "github_commentStatus": "GitHub-Kommentar wird vorbereitet...",
+      "slack_send_messageStatus": "Slack-Nachricht wird vorbereitet...",
+      "linear_search_issuesStatus": "Linear wird durchsucht...",
+      "linear_create_issueStatus": "Linear-Issue wird vorbereitet...",
+      "linear_commentStatus": "Linear-Kommentar wird vorbereitet...",
+      "web_searchStatus": "Websuche...",
+      "copy_to_clipboardStatus": "In Zwischenablage kopieren...",
+      "get_calendar_eventsStatus": "Kalender wird geprüft...",
+      "get_calendar_availabilityStatus": "Verfügbarkeit wird geprüft...",
+      "get_snippetStatus": "Snippet wird abgerufen...",
+      "update_dictionaryStatus": "Wörterbuch wird aktualisiert...",
+      "update_snippetsStatus": "Snippets werden aktualisiert...",
+      "get_noteStatus": "Notiz wird gelesen...",
+      "create_noteStatus": "Notiz wird erstellt...",
+      "update_noteStatus": "Notiz wird aktualisiert...",
+      "copiedToClipboard": "In die Zwischenablage kopiert",
+      "openNote": "Notiz öffnen",
+      "search_meethu_helpStatus": "Meethu-Hilfe wird durchsucht...",
+      "read_meethu_helpStatus": "Meethu-Hilfe wird gelesen...",
+      "get_meethu_contextStatus": "Meethu-Einstellungen werden gelesen..."
+    }
+  },
+  "assistant": {
+    "toolActivity": {
+      "verbs": {
+        "invoking": "Aufruf",
+        "calling": "Abruf",
+        "using": "Nutzung"
+      },
+      "toolFallback": "Werkzeug"
+    }
+  },
+  "integrations": {
+    "googleCalendar": {
+      "title": "Google Calendar",
+      "description": "Meeting-Titel und Teilnehmer automatisch aus deinem Kalender übernehmen.",
+      "connect": "Google Calendar verbinden",
+      "connecting": "Verbinde...",
+      "connected": "Verbunden",
+      "addAnother": "Weiteren Kalender hinzufügen",
+      "primaryOnly": "Nur Hauptkalender synchronisieren",
+      "primaryOnlyDescription": "Termine aus mit dir geteilten Kalendern ignorieren.",
+      "disconnect": "Trennen",
+      "disconnectConfirm": "{{email}} trennen?",
+      "disconnectDescription": "Besprechungsnotizen werden von diesem Kalender nicht mehr aufgezeichnet.",
+      "systemAudioRequired": "Systemaudio-Berechtigung erforderlich",
+      "systemAudioDescription": "Zum Transkribieren von Meetings benötigt Meethu die Systemaudio-Berechtigung, um den Ton anderer Teilnehmer aufzunehmen. Wir nehmen Ihren Bildschirm nie auf. Sie werden zu den Systemeinstellungen weitergeleitet, um diese zu aktivieren.",
+      "openSettings": "Systemeinstellungen öffnen",
+      "connectFailed": "Verbindung fehlgeschlagen",
+      "connectFailedDescription": "Beim Verbinden mit Google Calendar ist ein Fehler aufgetreten. Bitte versuche es erneut."
+    },
+    "microsoftCalendar": {
+      "title": "Microsoft Calendar",
+      "description": "Besprechungen aus deinem Outlook- oder Microsoft 365-Kalender lesen.",
+      "connect": "Microsoft Calendar verbinden",
+      "connected": "Verbunden",
+      "addAnother": "Weiteren Kalender hinzufügen",
+      "primaryOnly": "Nur Hauptkalender synchronisieren",
+      "primaryOnlyDescription": "Termine aus mit dir geteilten Kalendern ignorieren.",
+      "disconnect": "Trennen",
+      "disconnectConfirm": "{{email}} trennen?",
+      "disconnectDescription": "Besprechungsnotizen werden von diesem Kalender nicht mehr aufgezeichnet.",
+      "connectFailed": "Verbindung fehlgeschlagen",
+      "connectFailedDescription": "Beim Verbinden mit Microsoft Calendar ist ein Fehler aufgetreten. Bitte versuche es erneut."
+    },
+    "appleCalendar": {
+      "title": "Apple Kalender",
+      "description": "Termine aus Calendar.app lesen — iCloud, Google, Exchange und Outlook an einem Ort.",
+      "connect": "Apple Kalender verbinden",
+      "connected": "Verbunden",
+      "disconnect": "Trennen",
+      "disconnectConfirm": "Apple Kalender trennen?",
+      "disconnectDescription": "Besprechungsnotizen werden von deinem Apple Kalender nicht mehr aufgezeichnet.",
+      "permissionDenied": "Kalenderzugriff erforderlich",
+      "permissionDeniedDescription": "Meethu benötigt Kalenderzugriff, um Besprechungen zu erkennen. Aktiviere Meethu in den Systemeinstellungen unter Datenschutz & Sicherheit → Kalender.",
+      "openSettings": "Systemeinstellungen öffnen",
+      "connectFailed": "Verbindung fehlgeschlagen",
+      "connectFailedDescription": "Beim Verbinden mit Calendar.app ist ein Fehler aufgetreten. Starte Meethu neu und versuche es erneut."
+    },
+    "api": {
+      "viewPlans": "Pläne ansehen"
+    },
+    "notABot": {
+      "description": "Meethu erfasst Audio direkt von deinem System — es nimmt niemals als Teilnehmer an deinen Meetings teil. Verbinde einfach deinen Kalender und mach Notizen wie gewohnt."
+    },
+    "nav": {
+      "sections": {
+        "calendars": "Kalender"
+      }
+    },
+    "readDocs": "Dokumentation lesen"
+  },
+  "noteEditor": {
+    "deleteConfirmTitle": "Notiz löschen?",
+    "deleteConfirmDescription": "Diese Notiz wird dauerhaft gelöscht und kann nicht wiederhergestellt werden.",
+    "deleteConfirm": "Löschen",
+    "deleteConfirmDescriptionWithTitle": "„{{title}}“ wird endgültig gelöscht und kann nicht wiederhergestellt werden.",
+    "export": "Exportieren"
+  },
+  "embeddedChat": {
+    "askPlaceholder": "Frag etwas zu deiner Notiz",
+    "close": "Chat schließen",
+    "newChat": "Neuer Chat",
+    "conversationSelector": "Unterhaltung wechseln",
+    "history": "Verlauf"
+  },
+  "transcript": {
+    "speaker": {
+      "you": "Du",
+      "others": "Andere"
+    },
+    "missingAudio": "[fehlendes Audio {{from}}-{{to}}]"
+  },
+  "meetingNotification": {
+    "title": "Meeting erkannt",
+    "body": {
+      "detected": "Es klingt, als wärst du in einem Meeting. Notizen aufnehmen?",
+      "starting": "Dein Meeting beginnt gleich. Notizen aufnehmen?",
+      "underway": "Es klingt, als wäre dein Meeting schon im Gange. Notizen aufnehmen?"
+    },
+    "start": "Notizen aufnehmen",
+    "join": "Beitreten & transkribieren",
+    "folders": {
+      "choose": "Besprechungsordner auswählen",
+      "search": "Ordner suchen",
+      "clear": "Suche löschen",
+      "private": "Privat",
+      "shared": "Geteilt",
+      "current": "Aktueller Speicherort",
+      "recent": "Zuletzt verwendet",
+      "folders": "Ordner",
+      "new": "Neuer Ordner",
+      "name": "Name",
+      "location": "Speicherort",
+      "cancel": "Abbrechen",
+      "create": "Erstellen und auswählen",
+      "empty": "Keine Ordner gefunden. Suche einen anderen Namen oder erstelle einen Ordner.",
+      "loading": "Ordner werden geladen…",
+      "unavailable": "Ordner konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "dismiss": "Besprechungsbenachrichtigung schließen",
+      "selected": "{{destination}} ausgewählt",
+      "linked": "Für diese Besprechung gibt es bereits eine Notiz. Beim Beitreten bleibt sie in {{destination}}.",
+      "errors": {
+        "STALE_NOTIFICATION": "Diese Benachrichtigung ist nicht mehr aktuell.",
+        "INVALID_REQUEST": "Vorgang fehlgeschlagen. Bitte erneut versuchen.",
+        "FOLDERS_UNAVAILABLE": "Ordner konnten nicht geladen werden.",
+        "FOLDER_UNAVAILABLE": "Dieser Speicherort ist nicht verfügbar. Wähle einen anderen Ordner.",
+        "SPACE_UNAVAILABLE": "Dieser Speicherort ist nicht verfügbar. Wähle einen anderen Ordner.",
+        "FOLDER_NAME_REQUIRED": "Gib einen Ordnernamen ein.",
+        "FOLDER_NAME_TAKEN": "An diesem Speicherort existiert bereits ein Ordner mit diesem Namen.",
+        "CREATE_FAILED": "Vorgang fehlgeschlagen. Bitte erneut versuchen.",
+        "LINKED_NOTE_CHANGED": "Prüfe den Speicherort und tritt erneut bei.",
+        "NOTE_UNAVAILABLE": "Diese Notiz ist nicht verfügbar. Versuche es erneut, ohne eine neue zu erstellen.",
+        "START_FAILED": "Vorgang fehlgeschlagen. Bitte erneut versuchen."
+      }
+    }
+  },
+  "providerErrors": {
+    "authFailed": "{{provider}} hat Ihren API-Schlüssel abgelehnt.",
+    "accessDenied": "{{provider}} hat den Zugriff verweigert. Ihr Schlüssel deckt dieses Modell möglicherweise nicht ab.",
+    "quotaExhausted": "Ihr {{provider}}-Konto hat kein Guthaben mehr.",
+    "rateLimited": "{{provider}} hat die Anfrage begrenzt. Warten Sie einen Moment und versuchen Sie es erneut.",
+    "modelNotFound": "{{provider}} kennt das Modell „{{model}}“ nicht.",
+    "modelNotFoundNoModel": "{{provider}} kennt das ausgewählte Modell nicht.",
+    "payloadTooLarge": "Diese Aufnahme ist für {{provider}} zu groß.",
+    "requestTooLarge": "Diese Anfrage ist für {{provider}} zu groß.",
+    "badRequest": "{{provider}} konnte diese Anfrage nicht verarbeiten.",
+    "unavailable": "{{provider}} hat derzeit Probleme. Versuchen Sie es in Kürze erneut.",
+    "timeout": "{{provider}} hat zu lange zum Antworten gebraucht.",
+    "unreachable": "{{provider}} konnte nicht erreicht werden. Überprüfen Sie Ihre Verbindung.",
+    "noResponse": "Keine Antwort von {{provider}} erhalten. Überprüfen Sie Ihren API-Schlüssel und Ihre Verbindung.",
+    "unknown": "{{provider}} hat einen unerwarteten Fehler zurückgegeben.",
+    "keyMissing": "Für {{provider}} ist kein API-Schlüssel hinterlegt. Fügen Sie ihn unter Einstellungen → Copilot hinzu.",
+    "selfHosted": {
+      "authFailed": "Ihr Server hat den API-Schlüssel abgelehnt.",
+      "accessDenied": "Ihr Server hat den Zugriff verweigert. Der Schlüssel deckt dieses Modell möglicherweise nicht ab.",
+      "quotaExhausted": "Ihr Server meldet, dass das Konto kein Guthaben mehr hat.",
+      "rateLimited": "Ihr Server hat die Anfrage begrenzt. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "modelNotFound": "Ihr Server kennt das Modell „{{model}}“ nicht.",
+      "modelNotFoundNoModel": "Ihr Server kennt das ausgewählte Modell nicht.",
+      "payloadTooLarge": "Diese Aufnahme ist für Ihren Server zu groß.",
+      "requestTooLarge": "Diese Anfrage ist für Ihren Server zu groß.",
+      "badRequest": "Ihr Server konnte diese Anfrage nicht verarbeiten.",
+      "unavailable": "Ihr Server hat derzeit Probleme. Versuchen Sie es in Kürze erneut.",
+      "timeout": "Ihr Server hat zu lange zum Antworten gebraucht.",
+      "unreachable": "Ihr Server konnte nicht erreicht werden. Überprüfen Sie, ob er läuft.",
+      "noResponse": "Keine Antwort von Ihrem Server erhalten. Überprüfen Sie seinen API-Schlüssel und ob er läuft.",
+      "unknown": "Ihr Server hat einen unerwarteten Fehler zurückgegeben."
+    },
+    "openSettings": "Einstellungen öffnen",
+    "copyDetails": "Details kopieren",
+    "titles": {
+      "transcription": "Transkription fehlgeschlagen",
+      "llm": "KI-Anfrage fehlgeschlagen"
+    },
+    "details": {
+      "provider": "Anbieter",
+      "requestId": "Anfrage-ID"
+    }
+  },
+  "oauthResult": {
+    "connected": "Kalender verbunden. Du kannst diesen Tab schließen und zu Meethu zurückkehren.",
+    "failed": "Der Kalender wurde nicht verbunden. Schließe diesen Tab und versuche es in Meethu erneut."
+  },
+  "copilotHome": {
+    "project": {
+      "fromCalendar": "Projekt aus dem Kalender",
+      "fromCalendarElse": "Aus dem Kalender, sonst {{name}}",
+      "none": "Kein Projekt"
+    }
+  },
+  "leavesThisComputer": {
+    "meetingSound": {
+      "label": "Ton des Meetings",
+      "text": "Geht live an den gewählten Spracherkennungsdienst, zum Beispiel Soniox. Mit einem lokalen Sprachmodell bleibt er hier."
+    },
+    "answer": {
+      "label": "Worte und Dateien für eine Antwort",
+      "text": "Die letzten Sätze des Gesprächs und die zur Frage passenden Stellen aus deinen Projektdateien, Notizen und deinem Code gehen über OpenRouter an das KI-Modell, nur über Anbieter, die dort als nicht datensammelnd geführt werden. Mit eigenem Anthropic-Schlüssel werden Claude-Modelle direkt angefragt."
+    },
+    "files": {
+      "label": "Projektdateien, einmalig",
+      "text": "Jede Datei, die du hinzufügst, wird von einem KI-Modell gelesen, damit sie durchsuchbar wird."
+    },
+    "web": {
+      "label": "Websuchen",
+      "text": "Wenn eine Karte das Web braucht, eine kurze Suchanfrage, die aus der Frage formuliert wird. Du kannst das in den Copilot-Einstellungen abschalten."
+    },
+    "screen": {
+      "label": "Bilder deines Bildschirms",
+      "text": "Nur wenn du das Ansehen des Bildschirms in den Copilot-Einstellungen einschaltest, und dann nur, wenn im Meeting auf den Bildschirm verwiesen wird."
+    },
+    "never": {
+      "label": "Wird nie gesendet",
+      "text": "Deine Schlüssel gehen nur an den Dienst, zu dem sie gehören. Meethu erfasst keine Nutzungsdaten."
+    }
+  }
+}

@@ -1,0 +1,174 @@
+// Realtime STT token acquisition, one entry per provider. This is the explicit
+// allowlist fetchRealtimeToken enforces: an unknown provider throws (fail-closed,
+// #1480), and the callers that rely on it — meeting prepare/start and dictation
+// streaming — resolve their provider ids in meetingTranscriptionRouting.js and
+// dictationStreamingRouting.js respectively. Dependencies are injected so the
+// table is unit-testable without Electron.
+
+const { readResponseError } = require("./cloudResponseError");
+
+const dual = (streams, factory) =>
+  streams === 2 ? Promise.all([factory(), factory()]) : factory();
+const duplicate = (streams, value) => (streams === 2 ? [value, value] : value);
+
+const REALTIME_TOKEN_PROVIDERS = {
+  "assemblyai-realtime": async (
+    { environmentManager, proxyFetch, postServerToken },
+    options,
+    streams
+  ) => {
+    if (options.mode === "byok") {
+      const apiKey = environmentManager.getAssemblyAIKey();
+      if (!apiKey) {
+        throw new Error("No AssemblyAI API key configured. Add your key in Settings.");
+      }
+      return dual(streams, async () => {
+        const response = await proxyFetch(
+          "https://streaming.assemblyai.com/v3/token?expires_in_seconds=60",
+          { headers: { Authorization: apiKey } }
+        );
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.error || `AssemblyAI token request failed: ${response.status}`);
+        }
+        const data = await response.json();
+        if (!data.token) throw new Error("No AssemblyAI token received");
+        return data.token;
+      });
+    }
+    return dual(streams, async () => {
+      const data = await postServerToken("/api/streaming-token");
+      if (!data.token) throw new Error("No AssemblyAI token received");
+      return data.token;
+    });
+  },
+
+  "deepgram-realtime": async ({ environmentManager, postServerToken }, options, streams) => {
+    if (options.mode === "byok") {
+      const apiKey = environmentManager.getDeepgramKey();
+      if (!apiKey) {
+        throw new Error("No Deepgram API key configured. Add your key in Settings.");
+      }
+      return duplicate(streams, apiKey);
+    }
+    return dual(streams, async () => {
+      const data = await postServerToken("/api/deepgram-streaming-token");
+      if (!data.token) throw new Error("No Deepgram token received");
+      return data.token;
+    });
+  },
+
+  "gemini-realtime": async ({ environmentManager, postServerToken }, options, streams) => {
+    if (options.mode === "byok") {
+      const apiKey = environmentManager.getGeminiKey();
+      if (!apiKey) {
+        throw new Error("No Gemini API key configured. Add your key in Settings.");
+      }
+      // The raw key opens the Live socket directly (BidiGenerateContent?key=)
+      // and is not consumed by a handshake, so both streams can share it.
+      return duplicate(streams, apiKey);
+    }
+    // Managed tokens are minted with uses:1, so N sockets need N mints.
+    return dual(streams, async () => {
+      const data = await postServerToken("/api/gemini-live-token");
+      if (!data.token) throw new Error("No Gemini token received");
+      return data.token;
+    });
+  },
+
+  "corti-realtime": async ({ mintCortiToken }, options, streams) => {
+    // One token covers both meeting streams; it's only used at the WSS handshake.
+    const { token } = await mintCortiToken(options);
+    return duplicate(streams, token);
+  },
+
+  // BYOK only: there is no managed Soniox token service. The key stays in main
+  // and goes in the first WebSocket message, so both streams share it.
+  "soniox-realtime": async ({ environmentManager }, options, streams) => {
+    const apiKey = environmentManager.getSonioxKey();
+    if (!apiKey) throw new Error("No Soniox API key configured. Add your key in Settings.");
+    return duplicate(streams, apiKey);
+  },
+
+  "openai-realtime": async ({ environmentManager, postServerToken }, options, streams) => {
+    if (options.mode === "byok") {
+      const apiKey = environmentManager.getOpenAIKey();
+      if (!apiKey) throw new Error("No OpenAI API key configured. Add your key in Settings.");
+      return duplicate(streams, apiKey);
+    }
+    const data = await postServerToken("/api/openai-realtime-token", {
+      model: options.model,
+      language: options.language,
+      streams: streams || 1,
+    });
+    if (streams === 2) {
+      if (!data.clientSecrets || data.clientSecrets.length < 2) {
+        throw new Error("Expected two client secrets for dual-stream");
+      }
+      return data.clientSecrets;
+    }
+    if (!data.clientSecret) throw new Error("No client secret received");
+    return data.clientSecret;
+  },
+};
+
+async function fetchRealtimeTokenForProvider(provider, deps, options, { streams } = {}) {
+  const acquire = REALTIME_TOKEN_PROVIDERS[provider];
+  if (!acquire) {
+    throw new Error(`Unsupported realtime token provider: ${provider}`);
+  }
+  return acquire(deps, options, streams);
+}
+
+// Managed tokens are minted by the Meethu API. The API answers a stale session
+// with a code-less 401 ("Invalid session"), so refusals are tagged with the codes
+// the renderer offers sign-in for: AUTH_REQUIRED (no credential) and AUTH_EXPIRED.
+function createServerTokenPoster({ getApiUrl, getAuthHeader, proxyFetch, classifyAndLog }) {
+  return async (path, body = {}) => {
+    const apiUrl = getApiUrl();
+    if (!apiUrl) {
+      const err = new Error("Meethu API URL not configured");
+      err.code = "NO_API";
+      throw err;
+    }
+    const authHeader = await getAuthHeader();
+    if (!Object.keys(authHeader).length) {
+      throw Object.assign(new Error("Not authenticated"), { code: "AUTH_REQUIRED" });
+    }
+    const url = `${apiUrl}${path}`;
+    let response;
+    try {
+      response = await proxyFetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeader },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      const classified = classifyAndLog(err, url);
+      if (classified.isNetworkError) {
+        throw Object.assign(new Error(err.message || "Network request failed"), {
+          code: "NETWORK_ERROR",
+          networkCode: classified.code,
+          messageKey: classified.messageKey,
+        });
+      }
+      throw err;
+    }
+    if (!response.ok) {
+      const error = await readResponseError(response, `Token request failed: ${response.status}`);
+      if (response.status === 401 && !error.code) error.code = "AUTH_EXPIRED";
+      throw error;
+    }
+    return response.json();
+  };
+}
+
+const isSignInRefusal = (error) =>
+  error?.code === "AUTH_EXPIRED" || error?.code === "AUTH_REQUIRED";
+
+module.exports = {
+  REALTIME_TOKEN_PROVIDERS,
+  createServerTokenPoster,
+  fetchRealtimeTokenForProvider,
+  isSignInRefusal,
+};

@@ -1,0 +1,1233 @@
+import { useState, useRef, useEffect, useMemo, useCallback, type ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Loader2,
+  FileText,
+  Sparkles,
+  AlignLeft,
+  MessageSquareText,
+  FolderOpen,
+  Search,
+  Plus,
+  Check,
+  ChevronDown,
+  Trash2,
+  ShieldCheck,
+} from "../icons";
+import { useAuth } from "../../hooks/useAuth";
+import { RichTextEditor } from "../ui/RichTextEditor";
+import type { Editor } from "@tiptap/react";
+import { MeetingTranscriptChat, SelectionBar } from "./MeetingTranscriptChat";
+import { SessionBody } from "../copilot/CopilotMeetings";
+import type { PastSessionDetail } from "../copilot/copilotApi";
+import {
+  useMeetingRecordingStore,
+  type TranscriptSegment,
+} from "../../stores/meetingRecordingStore";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "../ui/dropdown-menu";
+import { cn } from "../lib/utils";
+import { PAGE_CONTENT_WIDTH_CLASS } from "../ui/pageWidth";
+import { SPLIT_BUTTON_GROUP_CLASS, SPLIT_BUTTON_SEGMENT_CLASS } from "../ui/splitButton";
+import type { NoteItem, FolderItem, ActionItem, ActionKind } from "../../types/electron";
+import type { ActionProcessingState } from "../../hooks/useActionProcessing";
+import ActionProcessingOverlay from "./ActionProcessingOverlay";
+import NoteBottomBar from "./NoteBottomBar";
+import NoteRecordControl, { RecordingWave } from "./NoteRecordControl";
+import ThemedEmptyIllustration from "../ui/ThemedEmptyIllustration";
+import transcriptsEmptyLight from "../../assets/empty-states/notes-transcripts-light.svg";
+import transcriptsEmptyDark from "../../assets/empty-states/notes-transcripts-dark.svg";
+import { Button } from "../ui/button";
+import EmbeddedChat, { type EmbeddedChatMode } from "./EmbeddedChat";
+import { useEmbeddedChat } from "../../hooks/useEmbeddedChat";
+import {
+  getActionCta,
+  getActionName,
+  initializeActions,
+  resolveTemplate,
+  useActionsOfKind,
+} from "../../stores/actionStore";
+import { compileChatActionPrompt } from "../../helpers/templatePrompts";
+import { collectKnownPeople, type MeetingIdentity } from "../../utils/llmTranscript";
+import { noteChatTranscript } from "../../utils/transcriptEvidence";
+import { parseTranscriptSegments } from "../../utils/parseTranscriptSegments";
+import {
+  applyTranscriptSpeakerPatch,
+  lockTranscriptSpeaker,
+  serializeTranscriptSegments,
+} from "../../utils/transcriptSpeakerState";
+import { parseNoteParticipants } from "../../utils/noteAttendees";
+import { observeFloatingChatLayout } from "./floatingChatLayout";
+import {
+  NOTE_META_CHIP_CLASS,
+  defaultFolderDisplayName,
+  folderMatchesQuery,
+  shouldOfferMeetingSummary,
+} from "./shared";
+import {
+  clearMeetingSummaryPending,
+  isMeetingSummaryPending,
+} from "../../utils/pendingMeetingSummary";
+
+const SEGMENT_BUTTON_CLASS =
+  "relative z-1 flex h-[26px] items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors duration-150 @max-[400px]/note-editor:gap-1 @max-[400px]/note-editor:px-2 @max-[400px]/note-editor:text-[11px] @max-[330px]/note-editor:[&>svg]:hidden @max-[330px]/note-editor:[&>span[aria-hidden]]:hidden";
+
+const TRANSCRIPT_EXPORT_LABEL_KEYS = {
+  txt: "notes.editor.asTranscriptText",
+  srt: "notes.editor.asSubtitles",
+  md: "notes.editor.asTranscriptMarkdown",
+  json: "notes.editor.asJson",
+} as const;
+const NOTE_EXPORT_LABEL_KEYS = {
+  md: "notes.editor.asMarkdown",
+  txt: "notes.editor.asPlainText",
+} as const;
+
+export interface Enhancement {
+  content: string;
+  isStale: boolean;
+  onChange: (sourceNoteId: number, content: string) => void;
+}
+
+type MeetingViewMode = "raw" | "transcript" | "enhanced" | "cards";
+
+type SpeakerProfileOption = { id?: number; display_name: string; email: string | null };
+
+function buildKnownSpeakers(
+  profiles: SpeakerProfileOption[],
+  segments: TranscriptSegment[],
+  mappings: Record<string, string>
+): SpeakerProfileOption[] {
+  const seen = new Set<string>();
+  const list: SpeakerProfileOption[] = [];
+  for (const p of profiles) {
+    const key = p.display_name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push(p);
+  }
+  for (const segment of segments) {
+    if (!segment.speaker) continue;
+    const name = mappings[segment.speaker] || segment.speakerName;
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push({ display_name: name, email: null });
+  }
+  return list;
+}
+
+type LiveMeetingTranscriptChatProps = Omit<
+  ComponentProps<typeof MeetingTranscriptChat>,
+  | "segments"
+  | "micPartial"
+  | "systemPartial"
+  | "systemPartialSpeakerId"
+  | "systemPartialSpeakerName"
+  | "isRecording"
+>;
+
+// Subscribes to live transcript state at this leaf so per-update re-renders
+// don't reach the editor/chat (which would drop text selection).
+function LiveMeetingTranscriptChat({
+  speakerProfiles,
+  speakerMappings,
+  ...props
+}: LiveMeetingTranscriptChatProps) {
+  const segments = useMeetingRecordingStore((s) => s.segments);
+  const micPartial = useMeetingRecordingStore((s) => s.micPartial);
+  const systemPartial = useMeetingRecordingStore((s) => s.systemPartial);
+  const systemPartialSpeakerId = useMeetingRecordingStore((s) => s.systemPartialSpeakerId);
+  const systemPartialSpeakerName = useMeetingRecordingStore((s) => s.systemPartialSpeakerName);
+
+  const knownSpeakers = useMemo(
+    () => buildKnownSpeakers(speakerProfiles ?? [], segments, speakerMappings ?? {}),
+    [segments, speakerMappings, speakerProfiles]
+  );
+
+  return (
+    <MeetingTranscriptChat
+      {...props}
+      isRecording
+      segments={segments}
+      micPartial={micPartial}
+      systemPartial={systemPartial}
+      systemPartialSpeakerId={systemPartialSpeakerId}
+      systemPartialSpeakerName={systemPartialSpeakerName}
+      speakerMappings={speakerMappings}
+      speakerProfiles={knownSpeakers}
+    />
+  );
+}
+
+interface NoteEditorProps {
+  note: NoteItem;
+  onTitleChange: (sourceNoteId: number, title: string) => void;
+  onContentChange: (sourceNoteId: number, content: string) => void;
+  isSaving: boolean;
+  isRecording: boolean;
+  isProcessing: boolean;
+  onStartRecording: () => void;
+  onStopRecording: () => void;
+  onExportNote?: (format: "md" | "txt") => void;
+  onDelete?: () => void;
+  onExportTranscript?: (format: "txt" | "srt" | "json" | "md") => void;
+  enhancement?: Enhancement;
+  /** Runs a template, or an action that edits the summary, on this note. */
+  onRunNoteAction?: (action: ActionItem) => void;
+  onManageActions?: (kind: ActionKind) => void;
+  actionProcessingState?: ActionProcessingState;
+  actionName?: string | null;
+  onCancelAction?: () => void;
+  diarizationSessionId?: string | null;
+  onLiveSpeakerLock?: (speakerId: string, displayName: string) => void;
+  sessionDiarizationEnabled?: boolean;
+  sessionExpectedCount?: number;
+  userTouchedStepper?: boolean;
+  onSetSessionDiarizationEnabled?: (enabled: boolean) => void;
+  onSetSessionExpectedCount?: (count: number) => void;
+  folderName?: string | null;
+  folders?: FolderItem[];
+  onMoveToFolder?: (noteId: number, folderId: number) => void;
+  onCreateFolderAndMove?: (noteId: number, folderName: string) => void;
+}
+
+export default function NoteEditor({
+  note,
+  onTitleChange,
+  onContentChange,
+  isSaving,
+  isRecording,
+  isProcessing,
+  onStartRecording,
+  onStopRecording,
+  onExportNote,
+  onDelete,
+  onExportTranscript,
+  enhancement,
+  onRunNoteAction,
+  onManageActions,
+  actionProcessingState,
+  actionName,
+  onCancelAction,
+  diarizationSessionId,
+  onLiveSpeakerLock,
+  sessionDiarizationEnabled,
+  sessionExpectedCount,
+  userTouchedStepper,
+  onSetSessionDiarizationEnabled,
+  onSetSessionExpectedCount,
+  folderName,
+  folders,
+  onMoveToFolder,
+  onCreateFolderAndMove,
+}: NoteEditorProps) {
+  const { t } = useTranslation();
+  // An upload's transcription lives in its transcript, so until the user writes
+  // notes it opens there rather than on an empty "Your notes".
+  const opensOnTranscript =
+    note.note_type === "upload" && !!note.transcript && !note.content.trim();
+  const defaultViewMode: MeetingViewMode = enhancement
+    ? "enhanced"
+    : opensOnTranscript
+      ? "transcript"
+      : "raw";
+  const [selectedViewMode, setSelectedViewMode] = useState<MeetingViewMode>(defaultViewMode);
+  // Stored as chosen, clamped on read: AI Summary is the only tab that can stop
+  // rendering, and a tab that no longer renders can never be the current one.
+  // The Live Meeting Copilot's cards and transcript for this note, when it listened to the meeting.
+  const [copilotSession, setCopilotSession] = useState<PastSessionDetail | null>(null);
+  useEffect(() => {
+    if (isRecording) return;
+    let current = true;
+    setCopilotSession(null);
+    window.copilot?.sessions.byNote?.(note.id).then(
+      (r) => current && setCopilotSession(r && r.cards.length + r.segments.length ? r : null),
+      () => {}
+    );
+    return () => {
+      current = false;
+    };
+  }, [note.id, isRecording]);
+  const viewMode: MeetingViewMode =
+    (selectedViewMode === "enhanced" && !enhancement) ||
+    (selectedViewMode === "cards" && !copilotSession)
+      ? "raw"
+      : selectedViewMode;
+  const [chatMode, setChatMode] = useState<EmbeddedChatMode>("hidden");
+  const [chatDraft, setChatDraft] = useState("");
+  const closeChat = useCallback(() => {
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest("[data-note-chat-panel]")
+    ) {
+      document.activeElement.blur();
+    }
+    setChatMode("hidden");
+  }, []);
+  const [folderSearch, setFolderSearch] = useState("");
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [isDiarizing, setIsDiarizing] = useState(false);
+  const { user } = useAuth();
+  const [diarizedSegments, setDiarizedSegments] = useState<TranscriptSegment[] | null>(null);
+  const [speakerMappings, setSpeakerMappings] = useState<Record<string, string>>({});
+  const [speakerProfiles, setSpeakerProfiles] = useState<
+    Array<{ id: number; display_name: string; email: string | null }>
+  >([]);
+  const editorRef = useRef<Editor | null>(null);
+
+  const parsedParticipants = useMemo(
+    () => parseNoteParticipants(note.participants),
+    [note.participants]
+  );
+
+  const titleRef = useRef<HTMLDivElement>(null);
+  const prevNoteIdRef = useRef<number>(note.id);
+
+  const segmentScrollRef = useRef<HTMLDivElement>(null);
+  const segmentContainerRef = useRef<HTMLDivElement>(null);
+  const summaryTabRef = useRef<HTMLDivElement>(null);
+  const [indicatorStyle, setIndicatorStyle] = useState<React.CSSProperties>({ opacity: 0 });
+  const scheduleUiUpdate = useCallback((callback: () => void) => {
+    const frameId = window.requestAnimationFrame(callback);
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
+
+  const hasMeetingTranscript = !!note.transcript;
+
+  const filteredFolders = useMemo(
+    () =>
+      folderSearch && folders
+        ? folders.filter((f) => folderMatchesQuery(f, t, folderSearch))
+        : (folders ?? []),
+    [folders, folderSearch, t]
+  );
+
+  const displaySegments = useMemo<TranscriptSegment[]>(() => {
+    if (diarizedSegments && diarizedSegments.length > 0) return diarizedSegments;
+    return parseTranscriptSegments(note.transcript || "");
+  }, [diarizedSegments, note.transcript]);
+
+  const templates = useActionsOfKind("template");
+  const noteActions = useActionsOfKind("action");
+  // Regenerating keeps the note's template; a first summary uses the default.
+  const noteTemplate = resolveTemplate(templates, note.enhancement_template_id);
+  const isActionRunning = actionProcessingState === "processing";
+  const hasNoteMaterial = !!note.content.trim() || hasMeetingTranscript;
+  const canRunTemplate = !!onRunNoteAction && !!noteTemplate && !isRecording && hasNoteMaterial;
+  // The AI Summary tab names the template that wrote the summary, when it still exists.
+  const summaryLabel =
+    noteTemplate && noteTemplate.client_id === note.enhancement_template_id
+      ? getActionName(noteTemplate, t)
+      : t("notes.editor.aiSummary");
+
+  useEffect(() => {
+    initializeActions();
+  }, []);
+
+  const hasChatSegments = displaySegments.length > 0;
+  const showSummaryCallout =
+    canRunTemplate &&
+    shouldOfferMeetingSummary({
+      isRecording,
+      hasTranscriptSegments: hasNoteMaterial,
+      hasSummary: !!enhancement,
+      isProcessingAction: actionProcessingState === "processing",
+    });
+
+  // No "Generate AI Summary" button: a finished meeting with a transcript is summarised by itself, once.
+  useEffect(() => {
+    if (!showSummaryCallout || !hasMeetingTranscript || !noteTemplate) return;
+    if (!isMeetingSummaryPending(note.id)) return;
+    clearMeetingSummaryPending(note.id);
+    onRunNoteAction?.(noteTemplate);
+  }, [showSummaryCallout, hasMeetingTranscript, noteTemplate, note.id, onRunNoteAction]);
+
+  const knownSpeakers = useMemo(
+    () => buildKnownSpeakers(speakerProfiles, displaySegments, speakerMappings),
+    [displaySegments, speakerMappings, speakerProfiles]
+  );
+
+  const meetingIdentity = useMemo<MeetingIdentity>(
+    () => ({
+      selfName: user?.name?.trim() || null,
+      selfEmail: user?.email?.trim() || null,
+      participants: parsedParticipants,
+    }),
+    [user?.name, user?.email, parsedParticipants]
+  );
+
+  const mentionPeople = useMemo(
+    () => collectKnownPeople(meetingIdentity, speakerMappings, displaySegments),
+    [meetingIdentity, speakerMappings, displaySegments]
+  );
+
+  // The chat labels speakers as get_note does, so a name it sees can be searched
+  // for, and says whether the note taker is the user.
+  const chatTranscript = useMemo(
+    () =>
+      noteChatTranscript(displaySegments, speakerMappings, meetingIdentity) ??
+      note.transcript ??
+      undefined,
+    [displaySegments, meetingIdentity, note.transcript, speakerMappings]
+  );
+
+  const embeddedChat = useEmbeddedChat({
+    noteId: note.id,
+    folderId: note.folder_id,
+    noteTitle: note.title,
+    noteContent: note.content,
+    noteTranscript: chatTranscript,
+    noteSummary: enhancement?.content,
+    onNewChatUnsent: setChatDraft,
+  });
+
+  const refreshSpeakerProfiles = useCallback(() => {
+    window.electronAPI?.getSpeakerProfiles?.().then((profiles) => {
+      setSpeakerProfiles(
+        (profiles || []).map((profile) => ({
+          id: profile.id,
+          display_name: profile.display_name,
+          email: profile.email,
+        }))
+      );
+    });
+  }, []);
+
+  const syncSelectedSegment = useCallback(() => {
+    const container = segmentContainerRef.current;
+    if (!container) return;
+
+    const buttons = container.querySelectorAll<HTMLElement>("[data-segment-button]");
+    const activeBtn = Array.from(buttons).find((btn) => btn.dataset.segmentValue === viewMode);
+    if (!activeBtn) {
+      setIndicatorStyle((style) => ({ ...style, opacity: 0 }));
+      return;
+    }
+
+    const cr = container.getBoundingClientRect();
+    const br = activeBtn.getBoundingClientRect();
+    setIndicatorStyle({
+      width: br.width,
+      height: br.height,
+      transform: `translateX(${br.left - cr.left}px)`,
+      opacity: 1,
+    });
+
+    // Long translations can make the tab strip scroll; keep the selected tab in view.
+    const scroller = segmentScrollRef.current;
+    if (!scroller) return;
+    const sr = scroller.getBoundingClientRect();
+    if (br.left < sr.left) scroller.scrollLeft -= sr.left - br.left;
+    else if (br.right > sr.right) scroller.scrollLeft += br.right - sr.right;
+  }, [viewMode]);
+
+  useEffect(() => {
+    syncSelectedSegment();
+  }, [syncSelectedSegment]);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(() => syncSelectedSegment());
+    if (segmentContainerRef.current) observer.observe(segmentContainerRef.current);
+    if (segmentScrollRef.current) observer.observe(segmentScrollRef.current);
+    return () => observer.disconnect();
+  }, [syncSelectedSegment]);
+
+  const prevProcessingStateRef = useRef(actionProcessingState);
+  useEffect(() => {
+    let cancelScheduledUpdate: (() => void) | undefined;
+
+    if (prevProcessingStateRef.current === "processing" && actionProcessingState === "success") {
+      cancelScheduledUpdate = scheduleUiUpdate(() => setSelectedViewMode("enhanced"));
+    }
+    prevProcessingStateRef.current = actionProcessingState;
+
+    return cancelScheduledUpdate;
+  }, [actionProcessingState, scheduleUiUpdate]);
+
+  useEffect(() => {
+    if (note.id !== prevNoteIdRef.current) {
+      prevNoteIdRef.current = note.id;
+      return scheduleUiUpdate(() => {
+        setChatMode("hidden");
+        setChatDraft("");
+        setDiarizedSegments(null);
+        setIsDiarizing(false);
+        setSpeakerMappings({});
+        setSelectedViewMode(defaultViewMode);
+        if (titleRef.current && titleRef.current.textContent !== note.title) {
+          titleRef.current.textContent = note.title || "";
+        }
+        editorRef.current?.commands.focus();
+      });
+    }
+  }, [note.id, note.title, defaultViewMode, scheduleUiUpdate]);
+
+  useEffect(() => {
+    window.electronAPI?.getSpeakerMappings?.(note.id).then((mappings) => {
+      const map: Record<string, string> = {};
+      for (const m of mappings || []) map[m.speaker_id] = m.display_name;
+      setSpeakerMappings(map);
+    });
+    refreshSpeakerProfiles();
+  }, [note.id, refreshSpeakerProfiles]);
+
+  useEffect(() => {
+    if (titleRef.current && titleRef.current.textContent !== note.title) {
+      titleRef.current.textContent = note.title || "";
+    }
+  }, [note.title]);
+
+  const prevRecordingForDiarizationRef = useRef(false);
+  useEffect(() => {
+    if (prevRecordingForDiarizationRef.current && !isRecording && diarizationSessionId) {
+      const cancelScheduledUpdate = scheduleUiUpdate(() => setIsDiarizing(true));
+      prevRecordingForDiarizationRef.current = isRecording;
+      return cancelScheduledUpdate;
+    }
+    prevRecordingForDiarizationRef.current = isRecording;
+  }, [diarizationSessionId, isRecording, scheduleUiUpdate]);
+
+  // Persistence happens in meetingRecordingStore's module-level listener
+  // (#1495); this only mirrors a published result into the rendered note's UI.
+  const completedDiarization = useMeetingRecordingStore((s) => s.completedDiarization);
+  useEffect(() => {
+    if (!completedDiarization || completedDiarization.noteId !== note.id) return;
+    // Consume so a remount can't repaint this overlay over newer edits; the
+    // transcript itself is already persisted.
+    useMeetingRecordingStore.setState({ completedDiarization: null });
+    setIsDiarizing(false);
+
+    const enriched = completedDiarization.segments;
+    if (enriched.length === 0) return;
+    setDiarizedSegments(enriched);
+
+    const autoMappings: Record<string, string> = {};
+    for (const s of enriched) {
+      if (s.speakerName && s.speaker) autoMappings[s.speaker] = s.speakerName;
+    }
+    if (Object.keys(autoMappings).length > 0) {
+      setSpeakerMappings((prev) => ({ ...autoMappings, ...prev }));
+    }
+  }, [completedDiarization, note.id]);
+
+  const persistDisplaySegments = useCallback(
+    async (nextSegments: TranscriptSegment[], updateOverlay = true) => {
+      if (updateOverlay) {
+        setDiarizedSegments(nextSegments);
+      }
+      await window.electronAPI?.updateNote(note.id, {
+        transcript: serializeTranscriptSegments(nextSegments),
+      });
+    },
+    [note.id]
+  );
+
+  const handleMapSpeaker = useCallback(
+    async (
+      speakerId: string,
+      displayName: string,
+      email?: string | null,
+      profileId?: number | null
+    ) => {
+      setSpeakerMappings((prev) => ({ ...prev, [speakerId]: displayName }));
+      await window.electronAPI?.setSpeakerMapping?.(
+        note.id,
+        speakerId,
+        displayName,
+        email,
+        profileId
+      );
+
+      if (isRecording) {
+        onLiveSpeakerLock?.(speakerId, displayName);
+        refreshSpeakerProfiles();
+        return;
+      }
+
+      const currentSegments = displaySegments.map((s) =>
+        s.speaker === speakerId
+          ? lockTranscriptSpeaker(s, {
+              speakerName: displayName,
+              speaker: speakerId,
+              speakerIsPlaceholder: false,
+              suggestedName: undefined,
+              suggestedProfileId: undefined,
+            })
+          : s
+      );
+      await persistDisplaySegments(currentSegments, !!diarizedSegments || !isRecording);
+
+      refreshSpeakerProfiles();
+    },
+    [
+      diarizedSegments,
+      displaySegments,
+      isRecording,
+      note.id,
+      onLiveSpeakerLock,
+      persistDisplaySegments,
+      refreshSpeakerProfiles,
+    ]
+  );
+
+  const handleConfirmSuggestion = useCallback(
+    async (speakerId: string, suggestedName: string, profileId: number) => {
+      await handleMapSpeaker(speakerId, suggestedName, null, profileId);
+    },
+    [handleMapSpeaker]
+  );
+
+  const handleAttachSpeakerEmail = useCallback(
+    async (profileId: number, email: string | null) => {
+      const result = await window.electronAPI?.attachSpeakerEmail?.(profileId, email);
+      if (result?.success) {
+        refreshSpeakerProfiles();
+      }
+    },
+    [refreshSpeakerProfiles]
+  );
+
+  const handleDismissSuggestion = useCallback(
+    async (speakerId: string) => {
+      const currentSegments = displaySegments.map((s) =>
+        s.speaker === speakerId
+          ? applyTranscriptSpeakerPatch(s, {
+              suggestedName: undefined,
+              suggestedProfileId: undefined,
+            })
+          : s
+      );
+      await persistDisplaySegments(currentSegments, !!diarizedSegments || !isRecording);
+    },
+    [displaySegments, diarizedSegments, isRecording, persistDisplaySegments]
+  );
+
+  const [selectedSegmentIds, setSelectedSegmentIds] = useState<Set<string>>(new Set());
+  const [selectionNoteId, setSelectionNoteId] = useState(note.id);
+  if (selectionNoteId !== note.id) {
+    setSelectionNoteId(note.id);
+    setSelectedSegmentIds(new Set());
+  }
+
+  const handleToggleSelect = useCallback((segmentId: string) => {
+    setSelectedSegmentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(segmentId)) next.delete(segmentId);
+      else next.add(segmentId);
+      return next;
+    });
+  }, []);
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedSegmentIds(new Set());
+  }, []);
+
+  useEffect(() => {
+    if (selectedSegmentIds.size === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClearSelection();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedSegmentIds.size, handleClearSelection]);
+
+  const handleBulkAssignName = useCallback(
+    async (displayName: string, _email?: string | null, profileId?: number) => {
+      if (!selectedSegmentIds.size) return;
+      const nextSegments = displaySegments.map((segment) =>
+        selectedSegmentIds.has(segment.id)
+          ? lockTranscriptSpeaker(segment, {
+              speakerName: displayName,
+              speakerIsPlaceholder: false,
+              suggestedName: undefined,
+              suggestedProfileId: profileId ?? undefined,
+            })
+          : segment
+      );
+      await persistDisplaySegments(nextSegments);
+      handleClearSelection();
+    },
+    [displaySegments, selectedSegmentIds, persistDisplaySegments, handleClearSelection]
+  );
+
+  const handleTitleInput = useCallback(() => {
+    if (titleRef.current) {
+      const text = titleRef.current.textContent || "";
+      onTitleChange(note.id, text);
+    }
+  }, [note.id, onTitleChange]);
+
+  const handleTitleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      editorRef.current?.commands.focus();
+    }
+  }, []);
+
+  const handleTitlePaste = useCallback((e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData("text/plain").replace(/\n/g, " ");
+    document.execCommand("insertText", false, text);
+  }, []);
+
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+
+  const getActiveScroller = useCallback((root: HTMLDivElement): HTMLElement | null => {
+    const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))].filter(
+      (el) => el.scrollHeight - el.clientHeight > 2
+    );
+    if (!candidates.length) return null;
+    return candidates.reduce((a, b) =>
+      b.scrollHeight - b.clientHeight > a.scrollHeight - a.clientHeight ? b : a
+    );
+  }, []);
+
+  const floatingChatPanelRef = useCallback(
+    (panel: HTMLDivElement, container: HTMLElement): (() => void) | undefined => {
+      const contentRoot = contentScrollRef.current;
+      if (!contentRoot) return undefined;
+
+      return observeFloatingChatLayout({
+        panel,
+        container,
+        contentRoot,
+        getActiveScroller: (): HTMLElement | null => getActiveScroller(contentRoot),
+      });
+    },
+    [getActiveScroller]
+  );
+
+  const handleContentChange = useCallback(
+    (newValue: string) => {
+      onContentChange(note.id, newValue);
+    },
+    [note.id, onContentChange]
+  );
+
+  const handleEnhancedChange = useCallback(
+    (value: string) => {
+      enhancement?.onChange(note.id, value);
+    },
+    [enhancement, note.id]
+  );
+
+  // Whatever the ask bar sends starts a new conversation, which carries on in the docked chat.
+  const handleAskSubmit = useCallback(
+    (text: string) => {
+      setChatMode("sidebar");
+      // The chat is still replying: keep the question as the draft instead of dropping it.
+      if (embeddedChat.agentState !== "idle") {
+        setChatDraft(text);
+        return;
+      }
+      embeddedChat.sendInNewChat(text);
+    },
+    [embeddedChat]
+  );
+
+  // The chat shows the action's name while the model gets its prompt. Run from the docked
+  // chat, it continues the open conversation; from the ask bar, it starts a new one.
+  const handleChatAction = useCallback(
+    (action: ActionItem) => {
+      if (embeddedChat.agentState !== "idle") return;
+      const cta = getActionCta(action, t);
+      const options = {
+        requestText: compileChatActionPrompt(action, { fromSummary: !!enhancement }),
+        // Its result belongs in the chat: the editor promises the note stays as it is.
+        keepNotesUnchanged: true,
+      };
+      if (chatMode === "sidebar") {
+        void embeddedChat.sendMessage(cta, options);
+        return;
+      }
+      setChatMode("sidebar");
+      embeddedChat.sendInNewChat(cta, options);
+    },
+    [chatMode, embeddedChat, enhancement, t]
+  );
+
+  const runAction = useCallback(
+    (action: ActionItem) => {
+      if (action.output === "chat") {
+        handleChatAction(action);
+        return;
+      }
+      // Uncover the summary the action rewrites; a docked chat already sits beside it.
+      if (chatMode === "floating") closeChat();
+      onRunNoteAction?.(action);
+    },
+    [chatMode, closeChat, handleChatAction, onRunNoteAction]
+  );
+  // Meethu has no user-facing templates or actions: the summary uses the default template.
+  const offersActions = false;
+  // A summary action waits for a run already writing the summary; a chat action
+  // for the reply the chat is still writing.
+  const canRunAction = (action: ActionItem) =>
+    hasNoteMaterial &&
+    (action.output === "summary" ? !isActionRunning : embeddedChat.agentState === "idle");
+
+  const handleChatInputFocus = useCallback(() => {
+    if (chatMode === "hidden") {
+      setChatMode("floating");
+    }
+  }, [chatMode]);
+
+  const exportOptions = useMemo(() => {
+    if (viewMode === "transcript" && onExportTranscript) {
+      return (["txt", "srt", "md", "json"] as const).map((format) => ({
+        id: format,
+        label: t(TRANSCRIPT_EXPORT_LABEL_KEYS[format]),
+        onSelect: () => onExportTranscript(format),
+      }));
+    }
+    if (!onExportNote) return [];
+    return (["md", "txt"] as const).map((format) => ({
+      id: format,
+      label: t(NOTE_EXPORT_LABEL_KEYS[format]),
+      onSelect: () => onExportNote(format),
+    }));
+  }, [viewMode, onExportTranscript, onExportNote, t]);
+
+  return (
+    <div className="flex h-full min-h-0">
+      <div className="@container/note-editor flex-1 min-w-0 flex flex-col">
+        <div className={cn(PAGE_CONTENT_WIDTH_CLASS, "px-5 pt-5 pb-0")}>
+          <div
+            dir="auto"
+            ref={titleRef}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={handleTitleInput}
+            onKeyDown={handleTitleKeyDown}
+            onPaste={handleTitlePaste}
+            data-placeholder={t("notes.editor.untitled")}
+            className="text-3xl font-medium leading-tight text-foreground bg-transparent outline-none tracking-[-0.01em] [overflow-wrap:anywhere] @max-[400px]/note-editor:text-[26px] empty:before:content-[attr(data-placeholder)] empty:before:text-foreground/45 empty:before:pointer-events-none"
+            role="textbox"
+            aria-label={t("notes.editor.noteTitle")}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2 [&>*]:max-w-full">
+            {folders && onMoveToFolder && (
+              <DropdownMenu
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setFolderSearch("");
+                    setIsCreatingFolder(false);
+                    setNewFolderName("");
+                  }
+                }}
+              >
+                <DropdownMenuTrigger asChild>
+                  <button className={NOTE_META_CHIP_CLASS}>
+                    <FolderOpen size={14} className="shrink-0 text-foreground/60" />
+                    {folderName ? (
+                      <span dir="auto" className="truncate">
+                        {folderName}
+                      </span>
+                    ) : (
+                      t("notes.editor.noFolder")
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" sideOffset={6} className="min-w-44 p-1">
+                  {folders.length > 5 && (
+                    <>
+                      <div className="relative px-1.5 py-0.5">
+                        <Search
+                          size={9}
+                          className="absolute start-3.5 top-1/2 -translate-y-1/2 text-foreground/45 pointer-events-none"
+                        />
+                        <input
+                          dir="auto"
+                          value={folderSearch}
+                          onChange={(e) => setFolderSearch(e.target.value)}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          placeholder={t("notes.context.searchFolders")}
+                          className="input-inline w-full ps-4.5 pe-1 py-0.5 text-xs text-foreground placeholder:text-foreground/45 outline-none border-none appearance-none"
+                        />
+                      </div>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  <div className="overflow-y-auto max-h-48">
+                    {filteredFolders.map((folder) => {
+                      const isCurrent = folder.id === note.folder_id;
+                      return (
+                        <DropdownMenuItem
+                          key={folder.id}
+                          disabled={isCurrent}
+                          onClick={() => onMoveToFolder(note.id, folder.id)}
+                          className="text-xs gap-2 rounded-md px-2 py-1.5"
+                        >
+                          <FolderOpen size={11} className="text-foreground/45 shrink-0" />
+                          <span dir="auto" className="truncate flex-1">
+                            {defaultFolderDisplayName(folder, t)}
+                          </span>
+                          {isCurrent && <Check size={9} className="text-primary shrink-0" />}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                    {folderSearch && filteredFolders.length === 0 && (
+                      <p className="text-xs text-foreground/45 text-center py-1.5">
+                        {t("notes.context.noResults")}
+                      </p>
+                    )}
+                  </div>
+                  {onCreateFolderAndMove && (
+                    <>
+                      <DropdownMenuSeparator />
+                      {isCreatingFolder ? (
+                        <div className="px-1">
+                          <input
+                            dir="auto"
+                            autoFocus
+                            value={newFolderName}
+                            onChange={(e) => setNewFolderName(e.target.value)}
+                            onKeyDown={(e) => {
+                              e.stopPropagation();
+                              if (e.key === "Enter" && newFolderName.trim()) {
+                                onCreateFolderAndMove(note.id, newFolderName.trim());
+                                setNewFolderName("");
+                                setIsCreatingFolder(false);
+                              }
+                              if (e.key === "Escape") {
+                                setIsCreatingFolder(false);
+                                setNewFolderName("");
+                              }
+                            }}
+                            placeholder={t("notes.folders.folderName")}
+                            className="input-inline w-full px-2 py-1.5 rounded-md bg-transparent text-xs text-foreground placeholder:text-foreground/45 outline-none border-none appearance-none"
+                          />
+                        </div>
+                      ) : (
+                        <DropdownMenuItem
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            setIsCreatingFolder(true);
+                          }}
+                          className="text-xs gap-2 rounded-md px-2 py-1.5 text-foreground/45"
+                        >
+                          <Plus size={10} />
+                          {t("notes.context.newFolder")}
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {isSaving && (
+              <span className="inline-flex items-center gap-1 text-xs text-foreground/45 tabular-nums">
+                <Loader2 size={10} className="animate-spin" />
+                {t("notes.editor.saving")}
+              </span>
+            )}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div
+              ref={segmentScrollRef}
+              className="scrollbar-hidden flex min-w-0 max-w-full items-center overflow-x-auto"
+            >
+              <div
+                ref={segmentContainerRef}
+                className="relative flex shrink-0 items-center rounded-full bg-surface-3 p-0.5 dark:bg-surface-2"
+              >
+                <div
+                  className="pointer-events-none absolute top-0.5 left-0 rounded-full bg-background shadow-sm transition-[width,height,transform,opacity] duration-200 ease-out dark:bg-surface-3"
+                  style={indicatorStyle}
+                />
+                <button
+                  data-segment-button
+                  data-segment-value="transcript"
+                  onClick={() => setSelectedViewMode("transcript")}
+                  className={cn(
+                    SEGMENT_BUTTON_CLASS,
+                    viewMode === "transcript"
+                      ? "text-foreground"
+                      : "text-foreground/60 hover:text-foreground/80"
+                  )}
+                >
+                  {isRecording ? <RecordingWave /> : <MessageSquareText size={12} />}
+                  {t("notes.editor.transcript")}
+                </button>
+                <button
+                  data-segment-button
+                  data-segment-value="raw"
+                  onClick={() => setSelectedViewMode("raw")}
+                  className={cn(
+                    SEGMENT_BUTTON_CLASS,
+                    viewMode === "raw"
+                      ? "text-foreground"
+                      : "text-foreground/60 hover:text-foreground/80"
+                  )}
+                >
+                  <AlignLeft size={12} />
+                  {t("notes.editor.notes")}
+                </button>
+                {copilotSession && (
+                  <button
+                    data-segment-button
+                    data-segment-value="cards"
+                    onClick={() => setSelectedViewMode("cards")}
+                    className={cn(
+                      SEGMENT_BUTTON_CLASS,
+                      viewMode === "cards"
+                        ? "text-foreground"
+                        : "text-foreground/60 hover:text-foreground/80"
+                    )}
+                  >
+                    <Sparkles size={12} />
+                    {t("notes.editor.cards")}
+                  </button>
+                )}
+                {enhancement && (
+                  <div
+                    ref={summaryTabRef}
+                    data-segment-button
+                    data-segment-value="enhanced"
+                    className={cn(
+                      "relative z-1 flex items-center",
+                      viewMode === "enhanced"
+                        ? "text-foreground"
+                        : "text-foreground/60 hover:text-foreground/80"
+                    )}
+                  >
+                    <button
+                      onClick={() => setSelectedViewMode("enhanced")}
+                      className={cn(SEGMENT_BUTTON_CLASS, canRunTemplate && "pe-1")}
+                    >
+                      <Sparkles size={12} />
+                      <span className="max-w-32 truncate">{summaryLabel}</span>
+                      {enhancement.isStale && (
+                        <span
+                          className="h-1 w-1 rounded-full bg-amber-400/60"
+                          title={t("notes.editor.staleIndicator")}
+                        />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex w-full shrink-0 flex-wrap items-center gap-2 @[650px]/note-editor:w-auto">
+              {onDelete && !isRecording && (
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  title="Delete meeting"
+                  aria-label="Delete meeting"
+                  className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-foreground/50 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/40"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+              {
+                <NoteRecordControl
+                  isRecording={isRecording}
+                  isProcessing={isProcessing}
+                  onStart={onStartRecording}
+                  onStop={onStopRecording}
+                />
+              }
+              {exportOptions.length > 0 && (
+                <DropdownMenu>
+                  <div className={cn(SPLIT_BUTTON_GROUP_CLASS, "h-[30px] shrink-0")}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className={cn(SPLIT_BUTTON_SEGMENT_CLASS, "gap-1.5 ps-3 pe-2.5")}
+                      >
+                        {t("noteEditor.export")}
+                        <ChevronDown size={12} className="text-foreground/60" />
+                      </button>
+                    </DropdownMenuTrigger>
+                  </div>
+                  <DropdownMenuContent align="end" sideOffset={4}>
+                    {exportOptions.map((option) => (
+                      <DropdownMenuItem
+                        key={option.id}
+                        onClick={option.onSelect}
+                        className="gap-2 text-xs"
+                      >
+                        <FileText size={13} />
+                        {option.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 relative min-h-0">
+          <div ref={contentScrollRef} className="h-full overflow-y-auto">
+            {viewMode === "transcript" && (hasChatSegments || isRecording) ? (
+              isRecording ? (
+                <LiveMeetingTranscriptChat
+                  noteId={note.id}
+                  contentClassName={PAGE_CONTENT_WIDTH_CLASS}
+                  speakerMappings={speakerMappings}
+                  speakerProfiles={speakerProfiles}
+                  participants={parsedParticipants}
+                  isDiarizing={isDiarizing}
+                  sessionDiarizationEnabled={sessionDiarizationEnabled}
+                  sessionExpectedCount={sessionExpectedCount}
+                  userTouchedStepper={userTouchedStepper}
+                  onSetSessionDiarizationEnabled={onSetSessionDiarizationEnabled}
+                  onSetSessionExpectedCount={onSetSessionExpectedCount}
+                  onMapSpeaker={handleMapSpeaker}
+                  onConfirmSuggestion={handleConfirmSuggestion}
+                  onDismissSuggestion={handleDismissSuggestion}
+                  onAttachSpeakerEmail={handleAttachSpeakerEmail}
+                />
+              ) : (
+                <MeetingTranscriptChat
+                  noteId={note.id}
+                  contentClassName={PAGE_CONTENT_WIDTH_CLASS}
+                  segments={displaySegments}
+                  speakerMappings={speakerMappings}
+                  speakerProfiles={knownSpeakers}
+                  participants={parsedParticipants}
+                  isDiarizing={isDiarizing}
+                  sessionDiarizationEnabled={sessionDiarizationEnabled}
+                  sessionExpectedCount={sessionExpectedCount}
+                  userTouchedStepper={userTouchedStepper}
+                  onSetSessionDiarizationEnabled={onSetSessionDiarizationEnabled}
+                  onSetSessionExpectedCount={onSetSessionExpectedCount}
+                  onMapSpeaker={handleMapSpeaker}
+                  onConfirmSuggestion={handleConfirmSuggestion}
+                  onDismissSuggestion={handleDismissSuggestion}
+                  onAttachSpeakerEmail={handleAttachSpeakerEmail}
+                  selectedSegmentIds={selectedSegmentIds}
+                  onToggleSelect={handleToggleSelect}
+                />
+              )
+            ) : viewMode === "transcript" && hasMeetingTranscript ? (
+              // Each tab keys its own editor, so undo never crosses tabs: an
+              // undo step from one tab would replay over the other and save it.
+              <RichTextEditor key="transcript" value={note.transcript || ""} disabled />
+            ) : viewMode === "transcript" ? (
+              <div
+                className={cn(
+                  PAGE_CONTENT_WIDTH_CLASS,
+                  "flex min-h-80 flex-col items-center px-4 pt-16 text-center"
+                )}
+              >
+                <ThemedEmptyIllustration
+                  light={transcriptsEmptyLight}
+                  dark={transcriptsEmptyDark}
+                  width={590}
+                  height={77}
+                />
+                <h2 className="mt-12 text-xl font-semibold text-foreground">
+                  {t("notes.editor.transcriptEmptyTitle")}
+                </h2>
+                <p className="mt-2 max-w-xs text-base leading-6 text-muted-foreground">
+                  {t("notes.editor.transcriptEmptyDescription")}
+                </p>
+                <Button
+                  className="mt-6 rounded-full px-5 font-medium"
+                  onClick={onStartRecording}
+                  disabled={isProcessing}
+                >
+                  {t("notes.editor.startRecording")}
+                </Button>
+              </div>
+            ) : viewMode === "cards" && copilotSession ? (
+              <div className={cn(PAGE_CONTENT_WIDTH_CLASS, "px-4 pb-24 pt-4")}>
+                <SessionBody d={copilotSession} tab="cards" />
+              </div>
+            ) : viewMode === "enhanced" && enhancement ? (
+              <RichTextEditor
+                key="enhanced"
+                value={enhancement.content}
+                onChange={handleEnhancedChange}
+                mentionPeople={mentionPeople}
+              />
+            ) : (
+              <RichTextEditor
+                key="raw"
+                value={note.content}
+                onChange={handleContentChange}
+                editorRef={editorRef}
+                placeholder={t("notes.editor.startWriting")}
+                disabled={actionProcessingState === "processing"}
+                mentionPeople={mentionPeople}
+              />
+            )}
+          </div>
+          <ActionProcessingOverlay
+            state={actionProcessingState ?? "idle"}
+            actionName={actionName ?? null}
+            onCancel={onCancelAction}
+          />
+          <div
+            className="absolute bottom-0 left-0 right-0 h-20 pointer-events-none"
+            style={{
+              background: "linear-gradient(to bottom, transparent, var(--color-background))",
+            }}
+          />
+          {!isRecording && selectedSegmentIds.size > 0 && (
+            <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+              <SelectionBar
+                onClear={handleClearSelection}
+                speakerProfiles={knownSpeakers}
+                participants={parsedParticipants}
+                onAssignName={handleBulkAssignName}
+                selectedSegments={displaySegments.filter((segment) =>
+                  selectedSegmentIds.has(segment.id)
+                )}
+                speakerMappings={speakerMappings}
+                t={t}
+              />
+            </div>
+          )}
+          <NoteBottomBar
+            isRecording={isRecording}
+            draftText={chatDraft}
+            onDraftChange={setChatDraft}
+            onAskSubmit={handleAskSubmit}
+            onInputFocus={handleChatInputFocus}
+            onInputEscape={closeChat}
+            onClickOutside={closeChat}
+            chatOpen={chatMode === "floating"}
+            floatingPanelRef={floatingChatPanelRef}
+            footnote={
+              viewMode === "transcript" &&
+              (hasChatSegments || isRecording) && (
+                <>
+                  <ShieldCheck size={10} className="shrink-0" />
+                  <span>{t("notes.speaker.consentNotice")}</span>
+                </>
+              )
+            }
+            hideInput={chatMode === "sidebar"}
+          />
+        </div>
+      </div>
+      {chatMode === "sidebar" && (
+        <EmbeddedChat
+          onClose={closeChat}
+          messages={embeddedChat.messages}
+          agentState={embeddedChat.agentState}
+          draftText={chatDraft}
+          onDraftChange={setChatDraft}
+          onTextSubmit={embeddedChat.sendMessage}
+          onCancel={embeddedChat.cancelStream}
+          noteConversations={embeddedChat.noteConversations}
+          activeConversationId={embeddedChat.activeConversationId}
+          onSwitchConversation={embeddedChat.switchConversation}
+          onNewChat={embeddedChat.startNewChat}
+        />
+      )}
+    </div>
+  );
+}
