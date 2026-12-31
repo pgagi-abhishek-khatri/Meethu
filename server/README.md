@@ -5,7 +5,7 @@ Lets `@pgagi.in` users run the app on company keys, with a weekly limit each. Ev
 ## Deploy (Vercel)
 
 1. New project from this repo, **Root Directory** `server`, no build command.
-2. Storage → Marketplace → Upstash Redis → connect it to the project (adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`).
+2. Storage → Create → **Blob**, access **Private**, and connect it to the project.
 3. Environment variables:
 
 | Name                        | Value                                                     |

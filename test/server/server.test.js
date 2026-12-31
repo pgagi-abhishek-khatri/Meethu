@@ -2,23 +2,20 @@ const test = require("node:test");
 const assert = require("node:assert");
 
 process.env.GOOGLE_CLIENT_ID = "client";
-process.env.KV_REST_API_URL = "https://redis.example";
 
+const blob = require("../../server/lib/store");
 const session = require("../../server/api/session");
 const sonioxKey = require("../../server/api/soniox-key");
 
 function stub(t, { who, spent = 0 }) {
   const store = new Map();
   const calls = [];
+  t.mock.method(blob, "read", async (email) => store.get(email) ?? null);
+  t.mock.method(blob, "write", async (email, value) => store.set(email, value));
   t.mock.method(global, "fetch", async (url, options = {}) => {
     calls.push(String(url));
     const reply = (body) => ({ ok: true, json: async () => body });
     if (url.includes("tokeninfo")) return reply(who);
-    if (url === "https://redis.example") {
-      const [op, name, value] = JSON.parse(options.body);
-      if (op === "SET" && !store.has(name)) store.set(name, value);
-      return reply({ result: store.get(name) ?? null });
-    }
     if (url.includes("openrouter")) return reply({ key: "sk-or-made" });
     if (url.includes("usage-logs")) {
       return reply({ usage_logs: [{ client_reference_id: "a@pgagi.in", cost_usd: spent }] });

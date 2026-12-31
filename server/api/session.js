@@ -1,21 +1,10 @@
 const { handler, json } = require("../lib/shared");
+const store = require("../lib/store");
 
-// OpenRouter shows a key only when it is made, so it is kept (in Redis) to hand out again.
+// OpenRouter shows a key only when it is made, so it is kept to hand out again.
 // A new key on every sign-in would reset the person's weekly limit.
-async function redis(...command) {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  const { result } = await json(url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: JSON.stringify(command),
-  });
-  return result;
-}
-
 module.exports = handler(async (email) => {
-  const name = `openrouter:${email}`;
-  let key = await redis("GET", name);
+  let key = await store.read(email);
   if (!key) {
     const made = await json("https://openrouter.ai/api/v1/keys", {
       method: "POST",
@@ -29,9 +18,13 @@ module.exports = handler(async (email) => {
         limit_reset: "weekly",
       }),
     });
-    // NX: two sign-ins at once must end up with the same key.
-    await redis("SET", name, made.key, "NX");
-    key = await redis("GET", name);
+    key = made.key;
+    try {
+      await store.write(email, key);
+    } catch (error) {
+      key = await store.read(email); // another sign-in wrote first
+      if (!key) throw error;
+    }
   }
   return { email, openrouterKey: key };
 });
