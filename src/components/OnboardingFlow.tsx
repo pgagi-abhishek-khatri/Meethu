@@ -6,6 +6,7 @@ import CalendarConnectionsStep from "./onboarding/CalendarConnectionsStep";
 import IntroStep, { SignInHero } from "./onboarding/IntroStep";
 import AccountSignIn from "./AccountSignIn";
 import { useMeethuAccount } from "../hooks/useMeethuAccount";
+import { useSettingsStore } from "../stores/settingsStore";
 import { ONBOARDING_STEP_KEY } from "./onboarding/onboardingStep";
 import { OpenRouterKeySection } from "./copilot/CopilotSettingsTab";
 import { useCopilotSettings } from "./copilot/CopilotFields";
@@ -72,7 +73,16 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [alert, setAlert] = useState<{ title: string; description?: string } | null>(null);
   // Sign-in is offered only by a build that knows the key server.
   const { account } = useMeethuAccount();
-  const steps = STEPS.filter((id) => id !== "signin" || account?.available !== false);
+  // A calendar already connected (the company sign-in does it) is not asked for again.
+  const calendarLinked = useSettingsStore(
+    (s) => s.gcalAccounts.length > 0 || s.mcalAccounts.length > 0
+  );
+  const steps = STEPS.filter(
+    (id) =>
+      (id !== "signin" || account?.available !== false) &&
+      // Never drop the screen being looked at, e.g. right after connecting on it.
+      (id !== "calendar" || !calendarLinked || step === "calendar")
+  );
   const index = steps.indexOf(step);
   const { settings: copilot, update: updateCopilot } = useCopilotSettings();
   const speech = useMeetingAudio();

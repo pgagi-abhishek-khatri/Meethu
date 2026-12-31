@@ -48,6 +48,7 @@ export default function AccountSignIn({ onSignedIn }: { onSignedIn?: () => void 
     localStorage.setItem(ACCOUNT_STORAGE_KEY, result.email);
     await update({ apiKey: result.openrouterKey });
     const settings = useSettingsStore.getState();
+    if (result.calendar) settings.setGcalAccounts([{ email: result.email }]);
     settings.setMeetingTranscriptionMode("providers");
     settings.setMeetingCloudTranscriptionMode("byok");
     settings.switchCloudTranscriptionProvider("meeting", "soniox");

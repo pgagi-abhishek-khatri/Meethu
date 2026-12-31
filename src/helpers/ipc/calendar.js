@@ -43,6 +43,7 @@ module.exports = function registerCalendar() {
         try {
           this.googleCalendarManager.oauth.saveTokens(email, tokens);
           await this.googleCalendarManager.connect(email);
+          return true;
         } catch (error) {
           debugLogger.error("Calendar connect failed", { error: error.message }, "calendar");
         }

@@ -118,8 +118,9 @@ function signIn(onCalendarGrant) {
         const { email } = await askServer("session", got.id_token);
         write({ email, refreshToken: got.refresh_token });
         cached = { token: "", until: 0 };
-        if (got.scope?.includes("calendar.events")) await onCalendarGrant?.(email, got);
-        return { email, openrouterKey: COMPANY_KEY };
+        const calendar =
+          !!got.scope?.includes("calendar.events") && !!(await onCalendarGrant?.(email, got));
+        return { email, openrouterKey: COMPANY_KEY, calendar };
       } catch (error) {
         throw new OAuthFlowError(error.code || "server_error", error.message);
       }

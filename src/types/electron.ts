@@ -2122,6 +2122,7 @@ declare global {
       meethuAccountSignIn?: () => Promise<{
         email?: string;
         openrouterKey?: string;
+        calendar?: boolean;
         error?: string;
       }>;
       meethuAccountSignOut?: () => Promise<void>;
