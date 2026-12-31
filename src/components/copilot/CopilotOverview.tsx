@@ -1,3 +1,4 @@
+import { ACCOUNT_STORAGE_KEY } from "../../hooks/useMeethuAccount";
 import { useCallback, useEffect, useState } from "react";
 import { AudioLines, Brain, Check, ChevronRight, Home, Monitor, Sparkles, X, Zap } from "../icons";
 import { Button } from "../ui/button";
@@ -28,6 +29,7 @@ export function useMeetingAudio(): { label: string; ok: boolean; detail: string 
   const providerKey = useSettingsStore((s) =>
     keyField ? String((s as unknown as Record<string, unknown>)[keyField] ?? "") : ""
   );
+  const companySoniox = provider === "soniox" && !!localStorage.getItem(ACCOUNT_STORAGE_KEY);
   const [cloudError, setCloudError] = useState<string | null>(null);
 
   // The chosen local model counts only once it is on this computer.
@@ -96,7 +98,7 @@ export function useMeetingAudio(): { label: string; ok: boolean; detail: string 
     return { label: "Unsupported", ok: false, detail: "Pick a provider or a local model" };
   const name = getMeetingStreamingTranscriptionProviders().find((p) => p.id === provider)?.name;
   if (!name) return { label: "No provider", ok: false, detail: "Pick a provider" };
-  const hasKey = keyField ? !!providerKey.trim() : true;
+  const hasKey = keyField ? !!providerKey.trim() || companySoniox : true;
   return {
     label: name,
     ok: hasKey,

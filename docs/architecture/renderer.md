@@ -4,7 +4,7 @@
 
 - **App.jsx**: Main dictation interface with recording states
 - **ControlPanel.tsx**: Settings, history, model management UI
-- **OnboardingFlow.tsx**: First-time setup wizard, one `STEPS` list: three animated intro pages (`onboarding/IntroStep.tsx`), `openrouter`, `transcription`, `permissions`, `calendar`; the step is kept in localStorage (`ONBOARDING_STEP_KEY`). Saving the first OpenRouter key advances by itself. A first run shows no "Missing" chip. Note Recording's provider tab is the choice itself (a one-model provider such as Soniox gets no model click). Step components live in `src/components/onboarding/`
+- **OnboardingFlow.tsx**: First-time setup wizard, one `STEPS` list: three animated intro pages (`onboarding/IntroStep.tsx`), `signin` (`AccountSignIn.tsx`; only in a build with `MEETHU_SERVER_URL` and a Google client; signing in skips to `permissions`), `openrouter`, `transcription`, `permissions`, `calendar`; the step is kept in localStorage (`ONBOARDING_STEP_KEY`). Saving the first OpenRouter key advances by itself. A first run shows no "Missing" chip. Note Recording's provider tab is the choice itself (a one-model provider such as Soniox gets no model click). Step components live in `src/components/onboarding/`
 - **SettingsPage.tsx**: Comprehensive settings interface
 - **WhisperModelPicker.tsx**: Model selection and download UI
 - **ui/**: Reusable UI components (buttons, cards, inputs, etc.)

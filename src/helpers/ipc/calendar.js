@@ -32,6 +32,19 @@ module.exports = function registerCalendar() {
     }
   });
 
+  // Company sign-in (meethuAccount.js)
+  const meethuAccount = require("../meethuAccount");
+  ipcMain.handle("meethu-account-status", () => meethuAccount.status());
+  ipcMain.handle("meethu-account-sign-out", () => meethuAccount.signOut());
+  ipcMain.handle("meethu-account-sign-in", async () => {
+    try {
+      return await meethuAccount.signIn();
+    } catch (error) {
+      debugLogger.error("Company sign-in failed", { error: error.message }, "account");
+      return { error: error.message };
+    }
+  });
+
   // Google Calendar
   ipcMain.handle("gcal-start-oauth", async () => {
     try {

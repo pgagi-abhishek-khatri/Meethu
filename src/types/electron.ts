@@ -2117,6 +2117,15 @@ declare global {
       // Agent cloud tools
       agentOpenNote?: (noteId: number) => Promise<{ success: boolean; error?: string }>;
 
+      // Company sign-in
+      meethuAccountStatus?: () => Promise<{ available: boolean; email: string }>;
+      meethuAccountSignIn?: () => Promise<{
+        email?: string;
+        openrouterKey?: string;
+        error?: string;
+      }>;
+      meethuAccountSignOut?: () => Promise<void>;
+
       // Google Calendar
       gcalStartOAuth?: () => Promise<{ success: boolean; email?: string; error?: string }>;
       gcalDisconnect?: (email?: string) => Promise<{ success: boolean; error?: string }>;

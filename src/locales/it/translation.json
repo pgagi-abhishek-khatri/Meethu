@@ -252,6 +252,10 @@
         "question": "Riuscite a consegnare il report entro venerdì?",
         "reply": "Controllo a che punto siamo.",
         "card": "Sì. La bozza è pronta e venerdì lascia due giorni per la revisione."
+      },
+      "signin": {
+        "title": "Accedi",
+        "description": "Con un account aziendale non serve digitare chiavi."
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "Mai inviato",
       "text": "Le tue chiavi vanno solo al servizio a cui appartengono. Meethu non traccia l'utilizzo."
     }
+  },
+  "account": {
+    "signIn": "Accedi con Google",
+    "signingIn": "In attesa del browser…",
+    "ownKeys": "Usa le mie chiavi",
+    "signedInAs": "Accesso eseguito come {{email}}",
+    "signOut": "Esci",
+    "failed": "Accesso non completato. Riprova.",
+    "notAllowed": "Questo account Google non è un account aziendale. Usa le tue chiavi."
   }
 }

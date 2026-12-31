@@ -252,6 +252,10 @@
         "question": "¿Podéis entregar el informe el viernes?",
         "reply": "Déjame ver cómo vamos.",
         "card": "Sí. El borrador está listo y el viernes deja dos días para revisarlo."
+      },
+      "signin": {
+        "title": "Inicia sesión",
+        "description": "Con una cuenta de empresa no hay que escribir ninguna clave."
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "Nunca se envía",
       "text": "Tus claves solo van al servicio al que pertenecen. Meethu no hace seguimiento de uso."
     }
+  },
+  "account": {
+    "signIn": "Iniciar sesión con Google",
+    "signingIn": "Esperando al navegador…",
+    "ownKeys": "Usar mis propias claves",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "signOut": "Cerrar sesión",
+    "failed": "No se completó el inicio de sesión. Inténtalo de nuevo.",
+    "notAllowed": "Esta cuenta de Google no es una cuenta de empresa. Usa tus propias claves."
   }
 }

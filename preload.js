@@ -850,6 +850,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   clearSnippetCloudId: (id) => ipcRenderer.invoke("db-clear-snippet-cloud-id", id),
 
   // Google Calendar
+  meethuAccountStatus: () => ipcRenderer.invoke("meethu-account-status"),
+  meethuAccountSignIn: () => ipcRenderer.invoke("meethu-account-sign-in"),
+  meethuAccountSignOut: () => ipcRenderer.invoke("meethu-account-sign-out"),
   gcalStartOAuth: () => ipcRenderer.invoke("gcal-start-oauth"),
   gcalDisconnect: (email) => ipcRenderer.invoke("gcal-disconnect", email),
   gcalSetPrimaryOnly: (value) => ipcRenderer.invoke("gcal-set-primary-only", value),

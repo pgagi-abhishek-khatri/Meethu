@@ -252,6 +252,10 @@
         "question": "周五能交报告吗？",
         "reply": "我确认一下进度。",
         "card": "可以。草稿已经完成，周五还能留两天复核。"
+      },
+      "signin": {
+        "title": "登录",
+        "description": "使用公司账号无需输入任何密钥。"
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "从不发送",
       "text": "你的密钥只发送给它所属的服务。Meethu 不进行使用情况跟踪。"
     }
+  },
+  "account": {
+    "signIn": "使用 Google 登录",
+    "signingIn": "正在等待浏览器…",
+    "ownKeys": "使用我自己的密钥",
+    "signedInAs": "已登录：{{email}}",
+    "signOut": "退出登录",
+    "failed": "登录未完成，请重试。",
+    "notAllowed": "此 Google 账号不是公司账号。请使用您自己的密钥。"
   }
 }

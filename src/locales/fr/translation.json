@@ -252,6 +252,10 @@
         "question": "Pouvez-vous livrer le rapport vendredi ?",
         "reply": "Je vérifie où nous en sommes.",
         "card": "Oui. Le brouillon est prêt et vendredi laisse deux jours de relecture."
+      },
+      "signin": {
+        "title": "Connexion",
+        "description": "Avec un compte d’entreprise, aucune clé à saisir."
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "Jamais envoyé",
       "text": "Vos clés ne vont qu'au service auquel elles appartiennent. Meethu ne fait aucun suivi d'utilisation."
     }
+  },
+  "account": {
+    "signIn": "Se connecter avec Google",
+    "signingIn": "En attente du navigateur…",
+    "ownKeys": "Utiliser mes propres clés",
+    "signedInAs": "Connecté en tant que {{email}}",
+    "signOut": "Se déconnecter",
+    "failed": "La connexion n’a pas abouti. Réessayez.",
+    "notAllowed": "Ce compte Google n’est pas un compte d’entreprise. Utilisez vos propres clés."
   }
 }

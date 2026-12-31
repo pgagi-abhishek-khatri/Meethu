@@ -252,6 +252,10 @@
         "question": "Könnt ihr den Bericht bis Freitag liefern?",
         "reply": "Ich prüfe kurz den Stand.",
         "card": "Ja. Der Entwurf steht, und bis Freitag bleiben zwei Tage zur Prüfung."
+      },
+      "signin": {
+        "title": "Anmelden",
+        "description": "Mit einem Firmenkonto müssen keine Schlüssel eingegeben werden."
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "Wird nie gesendet",
       "text": "Deine Schlüssel gehen nur an den Dienst, zu dem sie gehören. Meethu erfasst keine Nutzungsdaten."
     }
+  },
+  "account": {
+    "signIn": "Mit Google anmelden",
+    "signingIn": "Warten auf den Browser…",
+    "ownKeys": "Eigene Schlüssel verwenden",
+    "signedInAs": "Angemeldet als {{email}}",
+    "signOut": "Abmelden",
+    "failed": "Die Anmeldung wurde nicht abgeschlossen. Bitte erneut versuchen.",
+    "notAllowed": "Dieses Google-Konto ist kein Firmenkonto. Verwenden Sie eigene Schlüssel."
   }
 }

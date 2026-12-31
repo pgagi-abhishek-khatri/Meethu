@@ -1,3 +1,4 @@
+import AccountSignIn from "../AccountSignIn";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -361,6 +362,7 @@ export function OpenRouterKeySection({ setup = false }: { setup?: boolean }) {
   };
   return (
     <>
+      {!setup && <AccountSignIn />}
       <SettingsSection
         title="OpenRouter key"
         description="One key runs every copilot model: deciding, answering, summaries and reading project files. Kept on this computer, encrypted by your system keychain."

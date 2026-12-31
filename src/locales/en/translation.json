@@ -252,6 +252,10 @@
         "question": "Can you ship the report by Friday?",
         "reply": "Let me check where we are.",
         "card": "Yes. The draft is ready, and Friday leaves two days for review."
+      },
+      "signin": {
+        "title": "Sign in",
+        "description": "With a company account there are no keys to type."
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "Never sent",
       "text": "Your keys go only to the service they belong to. Meethu has no usage tracking."
     }
+  },
+  "account": {
+    "signIn": "Sign in with Google",
+    "signingIn": "Waiting for your browser…",
+    "ownKeys": "Use my own keys",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out",
+    "failed": "Sign-in did not finish. Try again.",
+    "notAllowed": "This Google account is not a company account. Use your own keys."
   }
 }

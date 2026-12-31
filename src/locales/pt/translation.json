@@ -246,6 +246,10 @@
         "question": "Vocês conseguem entregar o relatório até sexta?",
         "reply": "Deixa eu ver em que pé estamos.",
         "card": "Sim. O rascunho está pronto e sexta deixa dois dias para revisão."
+      },
+      "signin": {
+        "title": "Entrar",
+        "description": "Com uma conta da empresa não é preciso digitar chaves."
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "Nunca enviado",
       "text": "Suas chaves vão apenas para o serviço ao qual pertencem. O Meethu não rastreia o uso."
     }
+  },
+  "account": {
+    "signIn": "Entrar com o Google",
+    "signingIn": "Aguardando o navegador…",
+    "ownKeys": "Usar minhas próprias chaves",
+    "signedInAs": "Conectado como {{email}}",
+    "signOut": "Sair",
+    "failed": "O login não foi concluído. Tente novamente.",
+    "notAllowed": "Esta conta do Google não é uma conta da empresa. Use suas próprias chaves."
   }
 }

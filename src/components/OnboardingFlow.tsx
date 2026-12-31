@@ -4,6 +4,8 @@ import OnboardingShell, { OnboardingStepHeader } from "./onboarding/OnboardingSh
 import CompactPermissionsStep from "./onboarding/CompactPermissionsStep";
 import CalendarConnectionsStep from "./onboarding/CalendarConnectionsStep";
 import IntroStep from "./onboarding/IntroStep";
+import AccountSignIn from "./AccountSignIn";
+import { useMeethuAccount } from "../hooks/useMeethuAccount";
 import { ONBOARDING_STEP_KEY } from "./onboarding/onboardingStep";
 import { OpenRouterKeySection } from "./copilot/CopilotSettingsTab";
 import { useCopilotSettings } from "./copilot/CopilotFields";
@@ -19,6 +21,7 @@ const STEPS = [
   "welcome",
   "listen",
   "help",
+  "signin",
   "openrouter",
   "transcription",
   "permissions",
@@ -27,8 +30,9 @@ const STEPS = [
 type StepId = (typeof STEPS)[number];
 
 // Resumes on the saved step: macOS asks to relaunch after the Screen Recording grant.
-function savedStepIndex(): number {
-  return Math.max(0, STEPS.indexOf(localStorage.getItem(ONBOARDING_STEP_KEY) as StepId));
+function savedStep(): StepId {
+  const saved = localStorage.getItem(ONBOARDING_STEP_KEY) as StepId;
+  return STEPS.includes(saved) ? saved : STEPS[0];
 }
 
 // Settings cannot be opened during setup, so the privacy section's list unfolds here.
@@ -63,10 +67,13 @@ interface OnboardingFlowProps {
 
 export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const { t } = useTranslation();
-  const [index, setIndex] = useState(savedStepIndex);
+  const [step, setStep] = useState(savedStep);
   const [finishing, setFinishing] = useState(false);
   const [alert, setAlert] = useState<{ title: string; description?: string } | null>(null);
-  const step = STEPS[index];
+  // Sign-in is offered only by a build that knows the key server.
+  const { account } = useMeethuAccount();
+  const steps = STEPS.filter((id) => id !== "signin" || account?.available !== false);
+  const index = steps.indexOf(step);
   const { settings: copilot, update: updateCopilot } = useCopilotSettings();
   const speech = useMeetingAudio();
   const notReady =
@@ -81,7 +88,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const hadKey = useRef(copilot?.hasKey);
   useEffect(() => {
     if (hadKey.current === false && copilot?.hasKey && step === "openrouter") {
-      setIndex((current) => current + 1);
+      setStep("transcription");
     }
     hadKey.current = copilot?.hasKey;
   }, [copilot?.hasKey, step]);
@@ -112,8 +119,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     }
   };
 
-  const back = index > 0 ? () => setIndex(index - 1) : undefined;
-  const next = () => (index < STEPS.length - 1 ? setIndex(index + 1) : void finish());
+  const back = index > 0 ? () => setStep(steps[index - 1]) : undefined;
+  const next = () => (index < steps.length - 1 ? setStep(steps[index + 1]) : void finish());
 
   const alertDialog = (
     <AlertDialog
@@ -157,6 +164,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     welcome: <IntroStep page="welcome" />,
     listen: <IntroStep page="listen" />,
     help: <IntroStep page="help" />,
+    // Signed in, there are no keys to type: straight to permissions.
+    signin: <AccountSignIn onSignedIn={() => setStep("permissions")} />,
     openrouter: <OpenRouterKeySection setup />,
     transcription: <MeetingTranscriptionPanel />,
     calendar: <CalendarConnectionsStep />,
@@ -170,10 +179,16 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         onContinue={next}
         onSkip={notReady ? next : undefined}
         skipLabel={t("onboarding.meethu.skipForNow")}
-        continueLabel={step === "calendar" ? t("onboarding.meethu.finish") : undefined}
+        continueLabel={
+          step === "calendar"
+            ? t("onboarding.meethu.finish")
+            : step === "signin"
+              ? t("account.ownKeys")
+              : undefined
+        }
         continueDisabled={notReady}
         continueLoading={finishing}
-        progress={{ index, total: STEPS.length }}
+        progress={{ index, total: steps.length }}
       >
         <div className="flex h-full min-h-0 w-full max-w-2xl flex-col gap-6">
           <OnboardingStepHeader

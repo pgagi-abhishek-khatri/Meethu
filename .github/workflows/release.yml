@@ -111,6 +111,9 @@ jobs:
       - name: Create runtime env
         run: |
           echo "GOOGLE_CALENDAR_CLIENT_ID=${{ secrets.GOOGLE_CALENDAR_CLIENT_ID }}" >> .env
+          echo "MEETHU_SERVER_URL=${{ secrets.MEETHU_SERVER_URL }}" >> .env
+          echo "MEETHU_GOOGLE_CLIENT_ID=${{ secrets.MEETHU_GOOGLE_CLIENT_ID }}" >> .env
+          echo "MEETHU_GOOGLE_CLIENT_SECRET=${{ secrets.MEETHU_GOOGLE_CLIENT_SECRET }}" >> .env
           echo "GOOGLE_CALENDAR_CLIENT_SECRET=${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}" >> .env
           echo "MICROSOFT_CALENDAR_CLIENT_ID=${{ secrets.MICROSOFT_CALENDAR_CLIENT_ID }}" >> .env
 
@@ -210,6 +213,9 @@ jobs:
         shell: bash
         run: |
           echo "GOOGLE_CALENDAR_CLIENT_ID=${{ secrets.GOOGLE_CALENDAR_CLIENT_ID }}" >> .env
+          echo "MEETHU_SERVER_URL=${{ secrets.MEETHU_SERVER_URL }}" >> .env
+          echo "MEETHU_GOOGLE_CLIENT_ID=${{ secrets.MEETHU_GOOGLE_CLIENT_ID }}" >> .env
+          echo "MEETHU_GOOGLE_CLIENT_SECRET=${{ secrets.MEETHU_GOOGLE_CLIENT_SECRET }}" >> .env
           echo "GOOGLE_CALENDAR_CLIENT_SECRET=${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}" >> .env
           echo "MICROSOFT_CALENDAR_CLIENT_ID=${{ secrets.MICROSOFT_CALENDAR_CLIENT_ID }}" >> .env
 
@@ -330,6 +336,9 @@ jobs:
       - name: Create runtime env
         run: |
           echo "GOOGLE_CALENDAR_CLIENT_ID=${{ secrets.GOOGLE_CALENDAR_CLIENT_ID }}" >> .env
+          echo "MEETHU_SERVER_URL=${{ secrets.MEETHU_SERVER_URL }}" >> .env
+          echo "MEETHU_GOOGLE_CLIENT_ID=${{ secrets.MEETHU_GOOGLE_CLIENT_ID }}" >> .env
+          echo "MEETHU_GOOGLE_CLIENT_SECRET=${{ secrets.MEETHU_GOOGLE_CLIENT_SECRET }}" >> .env
           echo "GOOGLE_CALENDAR_CLIENT_SECRET=${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}" >> .env
           echo "MICROSOFT_CALENDAR_CLIENT_ID=${{ secrets.MICROSOFT_CALENDAR_CLIENT_ID }}" >> .env
 

@@ -252,6 +252,10 @@
         "question": "週五能交報告嗎？",
         "reply": "我確認一下進度。",
         "card": "可以。草稿已經完成，週五還能留兩天複核。"
+      },
+      "signin": {
+        "title": "登入",
+        "description": "使用公司帳號不需輸入任何金鑰。"
       }
     }
   },
@@ -1630,5 +1634,14 @@
       "label": "從不傳送",
       "text": "你的金鑰只會傳給它所屬的服務。Meethu 不追蹤使用情況。"
     }
+  },
+  "account": {
+    "signIn": "使用 Google 登入",
+    "signingIn": "正在等待瀏覽器…",
+    "ownKeys": "使用我自己的金鑰",
+    "signedInAs": "已登入：{{email}}",
+    "signOut": "登出",
+    "failed": "登入未完成，請再試一次。",
+    "notAllowed": "此 Google 帳號不是公司帳號。請使用您自己的金鑰。"
   }
 }
