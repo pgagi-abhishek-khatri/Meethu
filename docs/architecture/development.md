@@ -63,6 +63,8 @@ UI icons come from `src/components/icons/` (vendored Nucleo core outline compone
 
 ### Testing Checklist
 
+Checks run locally before every push (`.githooks/pre-push`, enabled by `npm install`). GitHub runs the desktop build and OKF validation only when started by hand, and CodeQL weekly.
+
 The automated suite is deliberately small (a few hundred tests): data ownership, secrets and navigation safety, updates and packaging, meeting audio and transcription, copilot guards, translations, OKF. Everything else is checked by hand. Older notes that name a test file not in `test/` refer to one that was removed.
 
 - [ ] Test both local and cloud processing modes

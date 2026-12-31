@@ -1,21 +1,8 @@
 name: OKF Bundle Validation
 
+# Checks run before each push (.githooks/pre-push), to save Actions minutes.
 on:
-  push:
-    branches:
-      - main
-      - "feat/**"
-    paths:
-      - "OKF/**"
-      - "scripts/validate-okf.js"
-      - "test/okf/**"
-      - ".github/workflows/okf-validation.yml"
-  pull_request:
-    paths:
-      - "OKF/**"
-      - "scripts/validate-okf.js"
-      - "test/okf/**"
-      - ".github/workflows/okf-validation.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

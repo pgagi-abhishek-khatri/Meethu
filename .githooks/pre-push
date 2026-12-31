@@ -1,0 +1,8 @@
+#!/bin/sh
+# The checks GitHub used to run on every push. Skip once with: git push --no-verify
+set -e
+npm run -s quality-check
+npm run -s lint -- --quiet
+npm run -s i18n:check
+npm audit --omit=dev --audit-level=high
+npm test

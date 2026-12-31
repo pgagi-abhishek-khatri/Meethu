@@ -1,14 +1,7 @@
 name: Build and Notarize
 
+# Checks run before each push (.githooks/pre-push), to save Actions minutes.
 on:
-  push:
-    branches: [main, develop]
-    paths-ignore:
-      - "**.md"
-      - "LICENSE"
-      - ".github/ISSUE_TEMPLATE/**"
-      - "meethu-mobile/**"
-  pull_request:
   workflow_dispatch:
 
 concurrency:

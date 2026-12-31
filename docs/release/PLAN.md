@@ -20,7 +20,7 @@ Goal: PGAGI teammates install Meethu, sign in with Google, try it and send feedb
 ## Done
 
 - Google audience set to Internal.
-- CI green on `main`.
+- Checks moved from GitHub to a pre-push hook.
 - One public repo, detached from the fork, history cleared, `main` protected.
 - Onboarding fixes and intro screens.
 - Sign in with a company account, key server, weekly limits.
