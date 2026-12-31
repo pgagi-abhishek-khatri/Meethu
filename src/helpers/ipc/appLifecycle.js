@@ -200,6 +200,7 @@ module.exports = function registerAppLifecycle() {
         ".system-audio-permission",
         "account-scope-binding.json",
         "paid-key-checks.json",
+        "meethu-account", // company sign-in
       ]) {
         fs.rmSync(path.join(app.getPath("userData"), fileName), { force: true });
       }
