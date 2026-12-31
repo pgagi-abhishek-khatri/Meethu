@@ -4,11 +4,10 @@ Goal: PGAGI teammates install Meethu, sign in with Google, try it and send feedb
 
 ## Now
 
-- [ ] **1. Google audience: Internal.** Google Cloud → Google Auth Platform → Audience → Make internal. Only company accounts sign in with Google (everyone else uses own keys), so nothing has to be published or reviewed.
+- [ ] **2. Vercel: new project** from this repo, Root Directory `server`. Deploy; storage and settings come next.
 
 ## Next
 
-- [ ] 2. Vercel: new project from this repo, Root Directory `server`.
 - [ ] 3. Vercel: create a private Blob store and connect it.
 - [ ] 4. Vercel: add the three settings and deploy ([server/README.md](../../server/README.md)).
 - [ ] 5. Put the server address in `.env` and test Google sign-in on this computer.
@@ -20,6 +19,8 @@ Goal: PGAGI teammates install Meethu, sign in with Google, try it and send feedb
 
 ## Done
 
+- Google audience set to Internal.
+- CI green on `main`.
 - One public repo, detached from the fork, history cleared, `main` protected.
 - Onboarding fixes and intro screens.
 - Sign in with a company account, key server, weekly limits.
